@@ -165,3 +165,57 @@
 - **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
 - **活动墙钟**：约 3.5 分钟
 - **下一步**：交 `c=3` 独立验收者复验 `M-02`。
+
+### c=3（核对 M-02.S1 续修产物与派发 c=3 验收者前） | 主 agent
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：核对 `M-02.S1` 续用工作者（`Gemini Helium (High)`，约 3 分钟）已留下干净检查点提交（`b407419`、`4cd277b`，已推送 `origin/web-preview-devtools-and-replay`）、先红后绿证据与完整「工作者提案」（重新提审 `M-02` 为 `待审`）。按模型放置表新起独立验收者（`Gemini Neon (High)`）执行 `c=3` 独立复验。
+- **对上一轮预期的逐条核对**：无（交验收者独立核验）。
+- **本轮写下的预期与预计投入**：沿用 `c=2` 验收者写下的 `c=3` 预期。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、提交 `b407419` / `4cd277b`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟（`02:04`）
+- **下一步**：等待 `c=3` 独立验收者完成干净克隆复验并给出结论。
+
+### c=3（M-02 续修独立验收） | 验收者
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：**`接受`**。在最后代码提交 `b407419` 的干净克隆上独立复验 `DEF-M02-01`、`DEF-M02-02` 修复与 `M-02` 全量门禁、R8 红线及真实 Headless Chrome CDP 对抗探针全部通过，0 项未闭合阻塞缺陷；已将 `M-02` 标为 `已完成`（`milestones: 2/4`），退休风险 `R-04`（`risks: 4/5`），记录 `m02_blocking_defects_remaining=0` 并将 `current-milestone` 切换至 `M-03`、换量为 `m03_inspector_gates_remaining(down): 3`（理由：`M-02` 全部检查与阻塞缺陷归零关闭，切入 `M-03` 3 项 Inspect/UX Audit 与全仓门禁检查），`cycle` 推进至 `3/6`，`next-step` 置为 `M-03.S1`。
+- **缺陷检索行**：
+  - `缺陷 | R4 / D-03（Alt+D Light/Dark 快捷键） | 上游契约不符·platforms/web_ui | macOS 物理 Option+D 派发 key="∂", code="KeyD" 而非 key="d"/"D" | DEF-M02-01（已关闭） | b407419 / docs/web-preview-devtools-and-replay/evidence/cycle-3/accept-c3.txt`
+  - `缺陷 | R1 / R4（环境模拟与单步/重置重放联动） | 多副本漂移·platforms/web_ui | main.js 中 Step/Reset 入口遗漏 toolbar.syncFromEnv 导致视口与外框/软键盘叠层撕裂失步 | DEF-M02-02（已关闭） | b407419 / docs/web-preview-devtools-and-replay/evidence/cycle-3/accept-c3.txt`
+- **对上一轮预期的逐条核对**：
+  1. 「续用工作者闭合 `DEF-M02-01` 与 `DEF-M02-02`（含 `main.js` 单一同步收口与先红后绿回归测试），留有检查点提交与『工作者提案』并将 `M-02` 标为 `待审`；验收者在干净克隆上复跑 `bash scripts/test-web-ui.sh` 22/22 全通且 2 项缺陷归零（`m02_blocking_defects_remaining=0`）」：**命中**（代码提交 `b407419`、文档提交 `4cd277b`，先红后绿证据落盘 `evidence/cycle-3/{red-before-fix,green-and-gates,test-web-ui}.txt`；干净克隆 `bash scripts/test-web-ui.sh` 实测 `passed=22 failed=0 unknown=0 m02_env_checks_passed=4/4 m02_env_checks_remaining=0`，`m02_blocking_defects_remaining=0`，证据见 `evidence/cycle-3/accept-c3.txt`）。
+  2. 「验收者在干净克隆上复验 `check-ui-facade.py`、R8 红线及真实 Headless Chrome CDP（覆盖 macOS `Option+D` `key="∂", code="KeyD"`、`Step`/`Reset` 同步与缩放交互）全部通过，将 `M-02` 标为 `已完成` 并退休风险 `R-04`」：**命中**（`check-ui-facade.py` 正向 + `--self-test-mutations` 17/17 负向拒检、`tools/basis_tool` `--deny-warn`、全部 R8 红线及 4 `.deps/*` 洁净；真实 Headless Chrome CDP 实测 `visualScale=0.4147 -> 0.6422` 缩放点击命中 `viewId=12` 与 `resize` 0 帧隔离、macOS `Option+D` 来回切换及焦点/`isComposing` 负向拦截、多环境轨迹 `import -> Step x4 -> Reset` 全部 6 态 `hostEnv===toolbarEnv` 与 `rectDelta=(0.00,0.00)`、`dispose()` `clean=1` 全计数归零、0 运行期异常；证据见 `evidence/cycle-3/accept-c3.txt`）。
+  3. 「预计投入：1 次续用工作者会话（`Gemini Helium (High)`，约 `4–8` 分钟活动墙钟）+ 1 次验收者会话（`Gemini Neon (High)`，约 `5–8` 分钟活动墙钟）」：**命中**（续用工作者 1 次约 `3.5` 分钟，验收者 1 次约 `4` 分钟，全部主要预期命中）。
+  - 工作者运行记录说明核对：无偏离。
+- **本轮写下的预期与预计投入**：
+  1. 工作者完成 `M-03.S1`、留有检查点提交与「工作者提案」并将 `M-03` 标为 `待审`；验收者在干净克隆上复跑 `bash scripts/test-web-ui.sh` 实测 25/25 全通（`m03_inspector_gates_remaining=0, failed=0, unknown=0`）。
+  2. 验收者在干净克隆上复验 `python3 scripts/check-ui-facade.py --self-test-mutations`、全部 R8 红线、真实 Headless Chrome CDP（Inspect 盒模型/间距/双格式色值/视图树检索/缩放拾取/屏蔽穿透及活跃层 UX Audit 正负向零误报）与全量 7/7 `bash scripts/ci.sh` 均通过，将 `M-03` 标为 `已完成` 并退休风险 `R-05`。
+  3. 预计投入：1 次工作者会话（`Gemini Helium (High)`，约 `30–45` 分钟活动墙钟［含串行全量 `ci.sh` ~19.5 分钟］）+ 1 次验收者会话（`Gemini Neon (High)`，约 `25–30` 分钟活动墙钟［含干净克隆全量 `ci.sh` ~19.5 分钟］）。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/evidence/cycle-3/accept-c3.txt`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay.md`。
+- **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
+- **活动墙钟**：约 4 分钟
+- **下一步**：主 agent 按状态头派发新工作者执行 `M-03.S1`。
+
+### c=4（处理 c=3 验收结论与派发 M-03.S1 工作者前） | 主 agent
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：收到 `c=3` 独立验收者结论 `接受`（`DEF-M02-01`、`DEF-M02-02` 已闭合，`M-02` 标为 `已完成`，`R-04` 退休，`milestones: 2/4`，`risks: 4/5`，`cycle: 3/6`，`progress: m03_inspector_gates_remaining(down): 5, 0 || 4, 0 || 2, 0 || 3`，真实 Headless Chrome CDP 复验全绿）。核对状态头与验收记录「下一步要达成的结果」均指向 `M-03.S1`，完全一致。按模型放置表新起工作者（`Gemini Helium (High)`）执行 `M-03.S1`。
+- **对上一轮预期的逐条核对**：无（由 `c=3` 验收者已完成核对）。
+- **本轮写下的预期与预计投入**：沿用 `c=3` 验收者写下的 `c=4` 预期。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/evidence/cycle-3/accept-c3.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟（`02:09`）
+- **下一步**：等待 `M-03.S1` 工作者完成检查点提交、全量 7/7 `ci.sh` 与「工作者提案」。
+
+### c=4（M-03.S1） | 工作者
+- **使用的模型与强度**：Gemini Helium (High) / High
+- **结论**：完成 `M-03.S1`（代码提交 `d8d518a`），`M-03` 提审为 `待审`。新增 `platforms/web_ui/inspector.js`，更新 `index.html`/`styles.css`/`main.js` 集成 Inspect 盒模型/父壁与兄弟间距标尺/双格式色值/可折叠视图树检索与一键 UX Audit 活跃层叠层；扩展 `scripts/test-web-ui.sh` 新增 M-03 3 项回归（含真实外部多包 `BottomSheet`/`ModalDialog` 两级隔离与 `--watch` HMR 联动）。实测 `test-web-ui.sh` 25/25 通过（`m03_inspector_gates_remaining=0`）、`check-ui-facade.py --self-test-mutations` 17/17 通过、R8 红线全绿、真实 Headless Chrome CDP 探针通过、本机串行全量 7/7 `bash scripts/ci.sh`（19m1s）零警告通过。
+- **对上一轮预期的逐条核对**：无（待 `c=4` 验收者核对）。
+- **本轮写下的预期与预计投入**：提请 `c=4` 验收者干净克隆复验通过并退休 `R-05`、进入 `M-04`。
+- **偏离某项做法时目的怎样仍被满足**：为避免向 Git 提交 2.1MB 原始构建日志，保留 `evidence/cycle-4/ci-summary.txt`（含全部 `[0/7]..[7/7]` 与子阶段结果及结尾 `==> All basis CI gates passed.`）并删除临时 `ci.txt`；另说明 `styles.css` 首次 edit 因 `word-break: break-word;` 命中两处导致重复块，提交前已精确移除重复并校验 909 行无重复。
+- **证据位置**：`docs/web-preview-devtools-and-replay/evidence/cycle-4/{check-ui-facade,test-web-ui,r8-and-cdp,ci-summary}.txt`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`。
+- **本轮用量**：无
+- **活动墙钟**：约 26 分钟（`02:09–02:35`，含全量 `ci.sh` `19m1s`）
+- **下一步**：交由 `c=4` 验收者独立核验 `M-03.S1`。
