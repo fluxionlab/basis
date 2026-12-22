@@ -8,14 +8,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if TARGET_OS_SIMULATOR
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 static NSInteger gBasisUiActiveCallDepth = 0;
 
 void BasisUIEnsureMoonBitInit(void) {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        moonbit_init();
-    });
+    [[BasisUIBackend staticBackend] ensureMoonBitInitialized];
 }
 
 static NSString *stringFromUTF16LE(const uint8_t *bytes, int32_t units) {
@@ -368,6 +369,73 @@ static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
     return img;
 }
 
+static UIImage * _Nullable basisUICreateImageFromFilePathUncached(NSString *filePath) {
+    if (filePath == nil || filePath.length == 0U) {
+        return nil;
+    }
+    BOOL isDir = NO;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:filePath isDirectory:&isDir] || isDir) {
+        return nil;
+    }
+    NSData *data = [NSData dataWithContentsOfFile:filePath options:NSDataReadingUncached error:nil];
+    if (data == nil || data.length == 0U) {
+        return nil;
+    }
+    return basisUICreateImageFromEncodedData(data);
+}
+
+static NSString * _Nullable basisUIResolveSafeFileInDir(
+    NSString * _Nullable baseDir,
+    NSString * _Nullable relPath) {
+    if (baseDir == nil || baseDir.length == 0U || !basisUIIsSafeRelativeAssetPath(relPath)) {
+        return nil;
+    }
+    NSString *rootResolved = [baseDir stringByResolvingSymlinksInPath];
+    NSString *candidate = [rootResolved stringByAppendingPathComponent:relPath];
+    NSString *candidateResolved = [candidate stringByResolvingSymlinksInPath];
+    NSString *rootPrefix = [rootResolved hasSuffix:@"/"]
+                               ? rootResolved
+                               : [rootResolved stringByAppendingString:@"/"];
+    if (![candidateResolved hasPrefix:rootPrefix]) {
+        return nil;
+    }
+    return candidateResolved;
+}
+
+static NSString * _Nullable basisUIResolveAssetFilePath(
+    NSString *relPath,
+    NSString * _Nullable devAssetsDir,
+    NSBundle * _Nullable bundle) {
+    if (!basisUIIsSafeRelativeAssetPath(relPath)) {
+        return nil;
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (devAssetsDir.length > 0U) {
+        NSString *devCandidate = basisUIResolveSafeFileInDir(devAssetsDir, relPath);
+        BOOL isDir = NO;
+        if (devCandidate != nil &&
+            [fm fileExistsAtPath:devCandidate isDirectory:&isDir] &&
+            !isDir) {
+            return devCandidate;
+        }
+    }
+    NSString *resRoot = bundle.resourcePath;
+    if (resRoot.length > 0U) {
+        NSString *assetsCandidate = [[resRoot stringByAppendingPathComponent:@"assets"]
+            stringByAppendingPathComponent:relPath];
+        BOOL isDir = NO;
+        if ([fm fileExistsAtPath:assetsCandidate isDirectory:&isDir] && !isDir) {
+            return assetsCandidate;
+        }
+        NSString *rootCandidate = [resRoot stringByAppendingPathComponent:relPath];
+        isDir = NO;
+        if ([fm fileExistsAtPath:rootCandidate isDirectory:&isDir] && !isDir) {
+            return rootCandidate;
+        }
+    }
+    return nil;
+}
+
 @interface BasisUIHost () {
     basis_text_pool_t _pool;
     BOOL _poolInitialized;
@@ -384,9 +452,11 @@ static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
     NSMutableDictionary<NSNumber *, NSNumber *> *_nextNavTxByViewId;
     NSMutableDictionary<NSNumber *, BasisUIRegisteredImage *> *_registeredImages;
     NSLock *_imageRegistryLock;
+    NSUInteger _assetReloadGeneration;
     UITapGestureRecognizer *_keyboardDismissTapGesture;
 }
 
+@property (nonatomic, strong, readwrite) BasisUIBackend *backend;
 @property (nonatomic, assign, readwrite) int32_t lastSeq;
 @property (nonatomic, assign, readwrite) int32_t cfAllocCount;
 @property (nonatomic, assign, readwrite) int32_t cfReleaseCount;
@@ -510,9 +580,20 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 - (instancetype)initWithHostGen:(int32_t)hostGen
                     poolStartId:(int32_t)poolStartId
               rootContainerView:(UIView *)rootContainerView {
+    return [self initWithHostGen:hostGen
+                     poolStartId:poolStartId
+               rootContainerView:rootContainerView
+                         backend:nil];
+}
+
+- (instancetype)initWithHostGen:(int32_t)hostGen
+                    poolStartId:(int32_t)poolStartId
+              rootContainerView:(UIView *)rootContainerView
+                        backend:(BasisUIBackend * _Nullable)backend {
     self = [super init];
     if (self != nil) {
-        BasisUIEnsureMoonBitInit();
+        _backend = backend ?: [BasisUIBackend staticBackend];
+        [_backend ensureMoonBitInitialized];
         _hostGen = hostGen;
         _lastSeq = 0;
         _nextEventSeq = 1;
@@ -526,6 +607,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _nextNavTxByViewId = [NSMutableDictionary dictionary];
         _registeredImages = [NSMutableDictionary dictionary];
         _imageRegistryLock = [[NSLock alloc] init];
+        _assetReloadGeneration = 0U;
         _assetBundle = [NSBundle mainBundle];
         int32_t rc = basis_text_pool_init(
             &_pool, poolStartId, basisUIPoolDestroyFn, (__bridge void *)self);
@@ -629,6 +711,44 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     [_imageRegistryLock unlock];
 }
 
+- (nullable NSString *)resolvedAssetPathForURI:(NSString *)uri {
+    if (uri == nil || ![uri hasPrefix:@"asset://"]) {
+        return nil;
+    }
+    NSString *relPath = [uri substringFromIndex:8U];
+    return basisUIResolveAssetFilePath(
+        relPath, self.devAssetsDir, self.assetBundle ?: [NSBundle mainBundle]);
+}
+
+- (NSUInteger)reloadActiveAssets {
+    _assetReloadGeneration += 1U;
+    NSMutableArray<BasisUIImageView *> *assetViews = [NSMutableArray array];
+    for (NSNumber *key in _viewsById) {
+        BasisUINodeView *node = _viewsById[key];
+        if ([node isKindOfClass:[BasisUIImageView class]]) {
+            BasisUIImageView *iv = (BasisUIImageView *)node;
+            if (iv.imageRequestId > 0 && [iv.imageSource hasPrefix:@"asset://"]) {
+                [assetViews addObject:iv];
+            }
+        }
+    }
+    [assetViews sortUsingComparator:^NSComparisonResult(BasisUIImageView *a, BasisUIImageView *b) {
+        if (a.viewId < b.viewId) {
+            return NSOrderedAscending;
+        }
+        if (a.viewId > b.viewId) {
+            return NSOrderedDescending;
+        }
+        return NSOrderedSame;
+    }];
+    for (BasisUIImageView *iv in assetViews) {
+        [self scheduleAsyncImageLoadForViewId:iv.viewId
+                                    requestId:iv.imageRequestId
+                                       source:iv.imageSource];
+    }
+    return assetViews.count;
+}
+
 - (void)scheduleAsyncImageLoadForViewId:(int32_t)viewId
                               requestId:(int32_t)requestId
                                  source:(NSString *)source {
@@ -638,8 +758,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     }
     BasisUIWakeBox *box = _wakeBox;
     int32_t capturedHostGen = self.hostGen;
+    NSUInteger capturedAssetGen = _assetReloadGeneration;
     NSString *capturedSource = [source ?: @"" copy];
     NSBundle *capturedBundle = self.assetBundle ?: [NSBundle mainBundle];
+    NSString *capturedDevAssetsDir = self.devAssetsDir;
+    BOOL isAssetSource = [capturedSource hasPrefix:@"asset://"];
 
     dispatch_async(basisUIImageDecodeQueue(), ^{
         if (atomic_load_explicit(&box->disposed, memory_order_acquire) != 0) {
@@ -664,23 +787,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                         }
                     }
                 }
-            } else if ([capturedSource hasPrefix:@"asset://"]) {
+            } else if (isAssetSource) {
                 NSString *relPath = [capturedSource substringFromIndex:8U];
-                if (basisUIIsSafeRelativeAssetPath(relPath)) {
-                    NSString *resRoot = capturedBundle.resourcePath;
-                    if (resRoot.length > 0U) {
-                        NSString *assetsCandidate = [[resRoot stringByAppendingPathComponent:@"assets"]
-                            stringByAppendingPathComponent:relPath];
-                        if ([[NSFileManager defaultManager] fileExistsAtPath:assetsCandidate]) {
-                            decodedImage = basisUICreateImageFromFilePath(assetsCandidate);
-                        } else {
-                            NSString *rootCandidate = [resRoot stringByAppendingPathComponent:relPath];
-                            decodedImage = basisUICreateImageFromFilePath(rootCandidate);
-                        }
-                        if (decodedImage != nil && decodedImage.CGImage != NULL) {
-                            logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
-                            logicalH = (double)CGImageGetHeight(decodedImage.CGImage);
-                        }
+                NSString *resolvedPath =
+                    basisUIResolveAssetFilePath(relPath, capturedDevAssetsDir, capturedBundle);
+                if (resolvedPath != nil) {
+                    decodedImage = (capturedDevAssetsDir.length > 0U)
+                                       ? basisUICreateImageFromFilePathUncached(resolvedPath)
+                                       : basisUICreateImageFromFilePath(resolvedPath);
+                    if (decodedImage != nil && decodedImage.CGImage != NULL) {
+                        logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
+                        logicalH = (double)CGImageGetHeight(decodedImage.CGImage);
                     }
                 }
             } else if ([capturedSource hasPrefix:@"file:///"]) {
@@ -704,6 +821,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             }
             BasisUIHost *strongHost = box.host;
             if (strongHost == nil || strongHost.hostGen != capturedHostGen) {
+                return;
+            }
+            if (isAssetSource && strongHost->_assetReloadGeneration != capturedAssetGen) {
                 return;
             }
             BasisUINodeView *node = strongHost->_viewsById[@(viewId)];
@@ -772,7 +892,21 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     }
     int32_t bound = _boundWakeInstance;
     _boundWakeInstance = 0;
-    basis_ui_unregister_wake(bound, (__bridge void *)_wakeBox);
+    if (_backend->fn_basis_ui_unregister_wake != NULL) {
+        _backend->fn_basis_ui_unregister_wake(bound, (__bridge void *)_wakeBox);
+    }
+}
+
+- (void)prepareWakeDrainForInstance:(int32_t)instance {
+    if (_wakeBox != nil) {
+        atomic_store_explicit(&_wakeBox->disposed, 1, memory_order_release);
+        _wakeBox.host = nil;
+    }
+    _boundWakeInstance = 0;
+    _activeInstance = 0;
+    if (instance > 0 && _backend->fn_basis_ui_unregister_wake_all != NULL) {
+        _backend->fn_basis_ui_unregister_wake_all(instance);
+    }
 }
 
 - (void)setActiveInstance:(int32_t)activeInstance {
@@ -784,13 +918,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     _activeInstance = normalized;
     if (oldBound > 0 && oldBound != normalized) {
         _boundWakeInstance = 0;
-        basis_ui_unregister_wake(oldBound, (__bridge void *)_wakeBox);
+        if (_backend->fn_basis_ui_unregister_wake != NULL) {
+            _backend->fn_basis_ui_unregister_wake(oldBound, (__bridge void *)_wakeBox);
+        }
     }
     if (normalized > 0 &&
         _wakeBox != nil &&
-        atomic_load_explicit(&_wakeBox->disposed, memory_order_acquire) == 0) {
+        atomic_load_explicit(&_wakeBox->disposed, memory_order_acquire) == 0 &&
+        _backend->fn_basis_ui_register_wake != NULL) {
         _boundWakeInstance = normalized;
-        basis_ui_register_wake(normalized, basisUIWakeCB, (__bridge void *)_wakeBox);
+        _backend->fn_basis_ui_register_wake(normalized, basisUIWakeCB, (__bridge void *)_wakeBox);
     }
 }
 
@@ -836,7 +973,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (int32_t)statForInstance:(int32_t)instance field:(int32_t)field {
-    return basis_ui_stat(instance, field);
+    if (_backend->fn_basis_ui_stat == NULL) {
+        return 0;
+    }
+    return _backend->fn_basis_ui_stat(instance, field);
 }
 
 - (NSUInteger)activeViewCount {
@@ -1582,16 +1722,19 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (int32_t)tickInstance:(int32_t)instance {
+    if (_backend->fn_basis_ui_install == NULL || _backend->fn_basis_ui_flush == NULL) {
+        return 0;
+    }
     int32_t prevActive = _activeInstance;
     if (prevActive <= 0 && instance > 0) {
         _activeInstance = instance;
     }
     [self synchronizeDirtyInputsForInstance:instance];
     gBasisUiActiveCallDepth += 1;
-    basis_ui_install([self callbacks]);
-    int32_t ok = basis_ui_flush(instance);
+    _backend->fn_basis_ui_install([self callbacks]);
+    int32_t ok = _backend->fn_basis_ui_flush(instance);
     BasisUiCallbacks empty = {0};
-    basis_ui_install(empty);
+    _backend->fn_basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
     if (prevActive <= 0) {
         _activeInstance = prevActive;
@@ -1610,9 +1753,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _activeInstance = 0;
     }
     [self destroyAllViews];
+    if (_backend->fn_basis_ui_install == NULL || _backend->fn_basis_ui_reconnect == NULL) {
+        return 0;
+    }
     gBasisUiActiveCallDepth += 1;
-    basis_ui_install([self callbacks]);
-    int32_t ok = basis_ui_reconnect(
+    _backend->fn_basis_ui_install([self callbacks]);
+    int32_t ok = _backend->fn_basis_ui_reconnect(
         instance,
         newHostGen,
         (double)size.width,
@@ -1624,7 +1770,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         (double)safeArea.bottom,
         (double)safeArea.right);
     BasisUiCallbacks empty = {0};
-    basis_ui_install(empty);
+    _backend->fn_basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
     return ok;
 }
@@ -1642,9 +1788,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _activeInstance = 0;
     }
     [self destroyAllViews];
+    if (_backend->fn_basis_ui_install == NULL || _backend->fn_basis_ui_reconnect_ext == NULL) {
+        return 0;
+    }
     gBasisUiActiveCallDepth += 1;
-    basis_ui_install([self callbacks]);
-    int32_t ok = basis_ui_reconnect_ext(
+    _backend->fn_basis_ui_install([self callbacks]);
+    int32_t ok = _backend->fn_basis_ui_reconnect_ext(
         instance,
         newHostGen,
         (double)size.width,
@@ -1658,7 +1807,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         keyboardInset,
         fontScale);
     BasisUiCallbacks empty = {0};
-    basis_ui_install(empty);
+    _backend->fn_basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
     return ok;
 }
@@ -1669,11 +1818,14 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _activeInstance = 0;
     }
     [self destroyAllViews];
+    if (_backend->fn_basis_ui_install == NULL || _backend->fn_basis_ui_dispose == NULL) {
+        return 0;
+    }
     gBasisUiActiveCallDepth += 1;
-    basis_ui_install([self callbacks]);
-    int32_t ok = basis_ui_dispose(instance);
+    _backend->fn_basis_ui_install([self callbacks]);
+    int32_t ok = _backend->fn_basis_ui_dispose(instance);
     BasisUiCallbacks empty = {0};
-    basis_ui_install(empty);
+    _backend->fn_basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
     return ok;
 }
@@ -1722,11 +1874,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         free(heapBuf);
         return 0;
     }
-    moonbit_bytes_t bytes = moonbit_make_bytes_raw((int32_t)wireLen);
+    if (_backend->fn_moonbit_make_bytes_raw == NULL ||
+        _backend->fn_basis_ui_enqueue_event == NULL ||
+        _backend->fn_moonbit_decref == NULL) {
+        free(heapBuf);
+        return 0;
+    }
+    moonbit_bytes_t bytes = _backend->fn_moonbit_make_bytes_raw((int32_t)wireLen);
     memcpy(bytes, wire, wireLen);
     free(heapBuf);
-    int32_t ok = basis_ui_enqueue_event(instance, bytes, (int32_t)wireLen);
-    moonbit_decref(bytes);
+    int32_t ok = _backend->fn_basis_ui_enqueue_event(instance, bytes, (int32_t)wireLen);
+    _backend->fn_moonbit_decref(bytes);
     return ok;
 }
 
@@ -1878,10 +2036,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      kind:(int32_t)kind
                                     point:(CGPoint)point
                                  instance:(int32_t)instance {
-    if (instance <= 0) {
+    if (instance <= 0 || _backend->fn_basis_ui_canvas_pointer == NULL) {
         return -1;
     }
-    return basis_ui_canvas_pointer(
+    return _backend->fn_basis_ui_canvas_pointer(
         instance, self.hostGen, viewId, pointerId, kind, (double)point.x, (double)point.y);
 }
 
@@ -2865,7 +3023,132 @@ static const BasisUINavCanvasProbeSpec kBasisUISparklineCanvasProbes[] = {
 @property (nonatomic, assign) double lastEnvFontScale;
 @property (nonatomic, assign) double currentKeyboardInset;
 @property (nonatomic, assign) BOOL scheduledEnvSync;
+#if TARGET_OS_SIMULATOR
+@property (nonatomic, assign, readwrite) BOOL devModeEnabled;
+@property (nonatomic, strong, readwrite, nullable) UIView *businessContainerView;
+@property (nonatomic, copy, readwrite, nullable) NSString *devPreviewDir;
+@property (nonatomic, copy, nullable) NSString *currentDevAssetsDir;
+@property (nonatomic, assign, readwrite) int32_t reloadRounds;
+@property (nonatomic, assign, readwrite) int64_t lastAppliedSeq;
+@property (nonatomic, assign, readwrite) int64_t lastAppliedAssetsSeq;
+@property (nonatomic, assign) int32_t lastHostGen;
+@property (nonatomic, strong, nullable) dispatch_source_t devMailboxTimer;
+@property (nonatomic, assign) BOOL lastManifestStatValid;
+@property (nonatomic, assign) int64_t lastManifestMtimeSec;
+@property (nonatomic, assign) int64_t lastManifestMtimeNsec;
+@property (nonatomic, assign) int64_t lastManifestSize;
+@property (nonatomic, assign) uint64_t lastManifestIno;
+@property (nonatomic, strong, nullable) UIView *errorBannerView;
+@property (nonatomic, strong, nullable) UITextView *errorBannerTextView;
+@property (nonatomic, copy, readwrite, nullable) NSString *lastBuildErrorMessage;
+#endif
 @end
+
+#if TARGET_OS_SIMULATOR
+static BOOL basisUIIsDevModeEnabledFromProcess(void) {
+    const char *env = getenv("BASIS_DEV_MODE");
+    if (env != NULL && strcmp(env, "1") == 0) {
+        return YES;
+    }
+    NSArray<NSString *> *args = [NSProcessInfo processInfo].arguments;
+    for (NSString *arg in args) {
+        if ([arg isEqualToString:@"--basis-dev-mode"]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static NSString *basisUIDefaultDevPreviewDir(void) {
+    NSString *caches =
+        NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    if (caches.length == 0U) {
+        caches = NSTemporaryDirectory();
+    }
+    return [caches stringByAppendingPathComponent:@"BasisPreview"];
+}
+
+static NSString *basisUIUnescapeManifestValue(NSString *raw) {
+    if (raw.length == 0U || ![raw containsString:@"\\"]) {
+        return raw ?: @"";
+    }
+    NSMutableString *out = [NSMutableString stringWithCapacity:raw.length];
+    NSUInteger len = raw.length;
+    for (NSUInteger i = 0U; i < len; i++) {
+        unichar c = [raw characterAtIndex:i];
+        if (c == '\\' && i + 1U < len) {
+            unichar next = [raw characterAtIndex:i + 1U];
+            if (next == 'n') {
+                [out appendString:@"\n"];
+                i += 1U;
+                continue;
+            }
+            if (next == 'r') {
+                [out appendString:@"\r"];
+                i += 1U;
+                continue;
+            }
+            if (next == 't') {
+                [out appendString:@"\t"];
+                i += 1U;
+                continue;
+            }
+            if (next == '\\') {
+                [out appendString:@"\\"];
+                i += 1U;
+                continue;
+            }
+        }
+        [out appendFormat:@"%C", c];
+    }
+    return out;
+}
+
+static NSDictionary<NSString *, NSString *> *basisUIParseManifestString(NSString *contents) {
+    NSMutableDictionary<NSString *, NSString *> *dict = [NSMutableDictionary dictionary];
+    NSArray<NSString *> *lines = [contents componentsSeparatedByCharactersInSet:
+                                               [NSCharacterSet newlineCharacterSet]];
+    for (NSString *rawLine in lines) {
+        NSString *line = [rawLine stringByTrimmingCharactersInSet:
+                                      [NSCharacterSet whitespaceCharacterSet]];
+        if (line.length == 0U || [line hasPrefix:@"#"]) {
+            continue;
+        }
+        NSRange eq = [line rangeOfString:@"="];
+        if (eq.location == NSNotFound || eq.location == 0U) {
+            continue;
+        }
+        NSString *key = [[line substringToIndex:eq.location]
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        NSString *val = [line substringFromIndex:eq.location + 1U];
+        if (key.length > 0U) {
+            dict[key] = val;
+        }
+    }
+    return dict;
+}
+
+static BOOL basisUIParseStrictInt64(NSString * _Nullable s, int64_t *outVal) {
+    if (s == nil || outVal == NULL) {
+        return NO;
+    }
+    NSString *trimmed = [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if (trimmed.length == 0U) {
+        return NO;
+    }
+    const char *cstr = trimmed.UTF8String;
+    if (cstr == NULL || cstr[0] == '\0') {
+        return NO;
+    }
+    char *endptr = NULL;
+    long long parsed = strtoll(cstr, &endptr, 10);
+    if (endptr == cstr || *endptr != '\0' || parsed < 0) {
+        return NO;
+    }
+    *outVal = (int64_t)parsed;
+    return YES;
+}
+#endif
 
 static double basisUIDynamicTypeFontScale(void) {
     CGFloat scaled = [[UIFontMetrics defaultMetrics] scaledValueForValue:16.0];
@@ -2887,6 +3170,15 @@ static double basisUIDynamicTypeFontScale(void) {
     self.currentKeyboardInset = 0.0;
     self.lastEnvKeyboardInset = 0.0;
     self.lastEnvFontScale = 1.0;
+#if TARGET_OS_SIMULATOR
+    if (!self.devModeEnabled && basisUIIsDevModeEnabledFromProcess()) {
+        self.devModeEnabled = YES;
+        self.devPreviewDir = basisUIDefaultDevPreviewDir();
+    }
+    if (self.devModeEnabled) {
+        [self ensureBusinessContainerView];
+    }
+#endif
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     [nc addObserver:self
            selector:@selector(handleKeyboardFrameNotification:)
@@ -2952,6 +3244,15 @@ static double basisUIDynamicTypeFontScale(void) {
     [self scheduleSyncEnvironment];
 }
 
+- (UIView *)activeHostContainerView {
+#if TARGET_OS_SIMULATOR
+    if (self.devModeEnabled) {
+        return [self ensureBusinessContainerView];
+    }
+#endif
+    return self.view;
+}
+
 - (void)mountIfNeeded {
     if (self.mounted) {
         return;
@@ -2960,25 +3261,41 @@ static double basisUIDynamicTypeFontScale(void) {
     if (size.width <= 0.0 || size.height <= 0.0) {
         return;
     }
-    BasisUIEnsureMoonBitInit();
+#if TARGET_OS_SIMULATOR
+    if (!self.devModeEnabled && basisUIIsDevModeEnabledFromProcess()) {
+        self.devModeEnabled = YES;
+        self.devPreviewDir = basisUIDefaultDevPreviewDir();
+    }
+#endif
+    BasisUIBackend *backend = [BasisUIBackend staticBackend];
+    [backend ensureMoonBitInitialized];
     double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
     BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
     UIEdgeInsets sa = self.view.safeAreaInsets;
+    int32_t initialHostGen = 1;
 
-    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:initialHostGen
                                                  poolStartId:1
-                                           rootContainerView:self.view];
+                                           rootContainerView:[self activeHostContainerView]
+                                                     backend:backend];
     host.autoFlushInteractiveEvents = YES;
-    int32_t inst = basis_ui_mount(
-        1,
-        (double)size.width,
-        (double)size.height,
-        scale,
-        dark ? 1 : 0,
-        (double)sa.top,
-        (double)sa.left,
-        (double)sa.bottom,
-        (double)sa.right);
+#if TARGET_OS_SIMULATOR
+    if (self.devModeEnabled && self.currentDevAssetsDir.length > 0U) {
+        host.devAssetsDir = self.currentDevAssetsDir;
+    }
+#endif
+    int32_t inst = (backend->fn_basis_ui_mount != NULL)
+                       ? backend->fn_basis_ui_mount(
+                             initialHostGen,
+                             (double)size.width,
+                             (double)size.height,
+                             scale,
+                             dark ? 1 : 0,
+                             (double)sa.top,
+                             (double)sa.left,
+                             (double)sa.bottom,
+                             (double)sa.right)
+                       : 0;
     if (inst <= 0) {
         [host deinitPool];
         return;
@@ -2987,6 +3304,9 @@ static double basisUIDynamicTypeFontScale(void) {
     self.uiHost = host;
     self.instanceId = inst;
     self.mounted = YES;
+#if TARGET_OS_SIMULATOR
+    self.lastHostGen = initialHostGen;
+#endif
     self.lastEnvSize = size;
     self.lastEnvSafeArea = sa;
     self.lastEnvDarkMode = dark;
@@ -3010,7 +3330,601 @@ static double basisUIDynamicTypeFontScale(void) {
            host.acceptedFrames,
            inst);
     fflush(stdout);
+#if TARGET_OS_SIMULATOR
+    if (self.devModeEnabled) {
+        [self ensureDevPreviewDirExists];
+        [self writeDevAckWithSeq:self.lastAppliedSeq
+                           dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:YES
+                    cleanDispose:YES
+                       poolClean:YES
+                       dlcloseOk:YES
+                  reloadedAssets:0U
+                           error:@""];
+        [self startDevMailboxTimerIfNeeded];
+        [self pollDevMailbox];
+    }
+#endif
 }
+
+#if TARGET_OS_SIMULATOR
+- (UIView *)ensureBusinessContainerView {
+    if (self.businessContainerView != nil) {
+        return self.businessContainerView;
+    }
+    UIView *container = [[UIView alloc] initWithFrame:self.view.bounds];
+    container.backgroundColor = UIColor.clearColor;
+    container.autoresizingMask =
+        UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.view insertSubview:container atIndex:0];
+    self.businessContainerView = container;
+    return container;
+}
+
+- (void)ensureDevPreviewDirExists {
+    if (self.devPreviewDir.length == 0U) {
+        self.devPreviewDir = basisUIDefaultDevPreviewDir();
+    }
+    [[NSFileManager defaultManager] createDirectoryAtPath:self.devPreviewDir
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+}
+
+- (void)enableDevModeWithPreviewDir:(NSString *)previewDir {
+    self.devModeEnabled = YES;
+    self.devPreviewDir =
+        (previewDir.length > 0U) ? [previewDir copy] : basisUIDefaultDevPreviewDir();
+    [self ensureDevPreviewDirExists];
+    if (self.isViewLoaded) {
+        [self ensureBusinessContainerView];
+    }
+    if (self.mounted) {
+        [self startDevMailboxTimerIfNeeded];
+    }
+}
+
+- (void)stopDevMailboxTimer {
+    if (self.devMailboxTimer != nil) {
+        dispatch_source_cancel(self.devMailboxTimer);
+        self.devMailboxTimer = nil;
+    }
+}
+
+- (void)startDevMailboxTimerIfNeeded {
+    if (!self.devModeEnabled || self.devMailboxTimer != nil) {
+        return;
+    }
+    [self ensureDevPreviewDirExists];
+    dispatch_source_t timer =
+        dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    if (timer == nil) {
+        return;
+    }
+    dispatch_source_set_timer(
+        timer,
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(50 * NSEC_PER_MSEC)),
+        (uint64_t)(50 * NSEC_PER_MSEC),
+        (uint64_t)(10 * NSEC_PER_MSEC));
+    __weak typeof(self) weakSelf = self;
+    dispatch_source_set_event_handler(timer, ^{
+        [weakSelf pollDevMailbox];
+    });
+    self.devMailboxTimer = timer;
+    dispatch_resume(timer);
+}
+
+- (void)pollDevMailbox {
+    if (!self.devModeEnabled || self.devPreviewDir.length == 0U) {
+        return;
+    }
+    NSString *manifestPath = [self.devPreviewDir stringByAppendingPathComponent:@"manifest.txt"];
+    const char *cPath = manifestPath.fileSystemRepresentation;
+    if (cPath == NULL) {
+        return;
+    }
+    struct stat st;
+    if (stat(cPath, &st) != 0 || !S_ISREG(st.st_mode)) {
+        return;
+    }
+    int64_t mtimeSec = (int64_t)st.st_mtimespec.tv_sec;
+    int64_t mtimeNsec = (int64_t)st.st_mtimespec.tv_nsec;
+    int64_t fsize = (int64_t)st.st_size;
+    uint64_t ino = (uint64_t)st.st_ino;
+    if (self.lastManifestStatValid &&
+        mtimeSec == self.lastManifestMtimeSec &&
+        mtimeNsec == self.lastManifestMtimeNsec &&
+        fsize == self.lastManifestSize &&
+        ino == self.lastManifestIno) {
+        return;
+    }
+    self.lastManifestStatValid = YES;
+    self.lastManifestMtimeSec = mtimeSec;
+    self.lastManifestMtimeNsec = mtimeNsec;
+    self.lastManifestSize = fsize;
+    self.lastManifestIno = ino;
+    (void)[self processDevManifestAtPath:manifestPath];
+}
+
+- (void)writeDevAckWithSeq:(int64_t)seq
+                     dylib:(NSString *)dylibName
+                 assetsSeq:(int64_t)assetsSeq
+                 assetsDir:(NSString *)assetsDirName
+                        ok:(BOOL)ok
+              cleanDispose:(BOOL)cleanDispose
+                 poolClean:(BOOL)poolClean
+                 dlcloseOk:(BOOL)dlcloseOk
+            reloadedAssets:(NSUInteger)reloadedAssets
+                     error:(NSString *)errorMessage {
+    if (self.devPreviewDir.length == 0U) {
+        return;
+    }
+    [self ensureDevPreviewDirExists];
+    NSMutableString *json = [NSMutableString stringWithCapacity:512];
+    [json appendFormat:@"{\"pid\":%d,\"seq\":%" PRId64 ",\"dylib\":", (int)getpid(), seq];
+    appendJSONString(json, dylibName ?: @"");
+    [json appendFormat:@",\"assets_seq\":%" PRId64 ",\"assets_dir\":", assetsSeq];
+    appendJSONString(json, assetsDirName ?: @"");
+    [json appendFormat:@",\"ok\":%s,\"mounted\":%s,\"views\":%lu,\"accepted_frames\":%" PRId32
+                       @",\"host_gen\":%" PRId32 ",\"instance\":%" PRId32
+                       @",\"clean_dispose\":%d,\"pool_clean\":%d,\"dlclose_ok\":%d"
+                       @",\"is_dynamic\":%d,\"reloaded_assets\":%lu,\"reload_rounds\":%" PRId32
+                       @",\"error\":",
+                       ok ? "true" : "false",
+                       self.mounted ? "true" : "false",
+                       (unsigned long)(self.uiHost != nil ? [self.uiHost activeViewCount] : 0U),
+                       self.uiHost != nil ? self.uiHost.acceptedFrames : 0,
+                       self.uiHost != nil ? self.uiHost.hostGen : 0,
+                       self.instanceId,
+                       cleanDispose ? 1 : 0,
+                       poolClean ? 1 : 0,
+                       dlcloseOk ? 1 : 0,
+                       (self.uiHost != nil && self.uiHost.backend.isDynamic) ? 1 : 0,
+                       (unsigned long)reloadedAssets,
+                       self.reloadRounds];
+    appendJSONString(json, errorMessage ?: @"");
+    [json appendString:@"}\n"];
+
+    NSString *ackPath = [self.devPreviewDir stringByAppendingPathComponent:@"ack.json"];
+    NSString *tmpPath = [self.devPreviewDir
+        stringByAppendingPathComponent:[NSString stringWithFormat:@".ack.tmp.%d", (int)getpid()]];
+    NSError *writeErr = nil;
+    if ([json writeToFile:tmpPath atomically:NO encoding:NSUTF8StringEncoding error:&writeErr]) {
+        const char *src = tmpPath.fileSystemRepresentation;
+        const char *dst = ackPath.fileSystemRepresentation;
+        if (src != NULL && dst != NULL) {
+            (void)rename(src, dst);
+        }
+    }
+}
+
+- (BOOL)isErrorBannerVisible {
+    return self.errorBannerView != nil && !self.errorBannerView.hidden;
+}
+
+- (void)handleErrorBannerDismissTapped:(UIButton *)sender {
+    (void)sender;
+    [self hideBuildErrorBanner];
+}
+
+- (void)showBuildErrorBanner:(NSString *)message {
+    NSString *safeMsg = (message.length > 0U) ? [message copy] : @"Unknown hot reload build error";
+    self.lastBuildErrorMessage = safeMsg;
+    if (!self.isViewLoaded) {
+        return;
+    }
+    if (self.errorBannerView == nil) {
+        UIView *banner = [[UIView alloc] initWithFrame:CGRectZero];
+        banner.backgroundColor = [UIColor colorWithRed:0.42 green:0.08 blue:0.10 alpha:0.95];
+        banner.layer.cornerRadius = 12.0;
+        banner.layer.borderColor =
+            [UIColor colorWithRed:0.98 green:0.45 blue:0.45 alpha:0.85].CGColor;
+        banner.layer.borderWidth = 1.0;
+        banner.accessibilityIdentifier = @"BasisDevErrorBanner";
+        banner.accessibilityLabel = @"Hot Reload Compile Error";
+
+        UILabel *title = [[UILabel alloc] initWithFrame:CGRectZero];
+        title.text = @"Hot Reload Compile Error";
+        title.textColor = UIColor.whiteColor;
+        title.font = [UIFont boldSystemFontOfSize:13.0];
+        title.tag = 1001;
+        [banner addSubview:title];
+
+        UIButton *dismiss = [UIButton buttonWithType:UIButtonTypeSystem];
+        [dismiss setTitle:@"Dismiss" forState:UIControlStateNormal];
+        [dismiss setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+        dismiss.titleLabel.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold];
+        dismiss.tag = 1002;
+        [dismiss addTarget:self
+                      action:@selector(handleErrorBannerDismissTapped:)
+            forControlEvents:UIControlEventTouchUpInside];
+        [banner addSubview:dismiss];
+
+        UITextView *textView = [[UITextView alloc] initWithFrame:CGRectZero];
+        textView.backgroundColor = UIColor.clearColor;
+        textView.textColor = [UIColor colorWithRed:1.0 green:0.92 blue:0.92 alpha:1.0];
+        textView.font = [UIFont monospacedSystemFontOfSize:11.0 weight:UIFontWeightRegular];
+        textView.editable = NO;
+        textView.selectable = YES;
+        textView.textContainerInset = UIEdgeInsetsMake(4.0, 0.0, 4.0, 0.0);
+        textView.accessibilityIdentifier = @"BasisDevErrorBannerText";
+        [banner addSubview:textView];
+
+        [self.view addSubview:banner];
+        self.errorBannerView = banner;
+        self.errorBannerTextView = textView;
+    }
+    self.errorBannerTextView.text = safeMsg;
+    self.errorBannerView.hidden = NO;
+    [self.view bringSubviewToFront:self.errorBannerView];
+    [self layoutErrorBannerIfNeeded];
+}
+
+- (void)layoutErrorBannerIfNeeded {
+    if (self.errorBannerView == nil || self.errorBannerView.hidden) {
+        return;
+    }
+    UIEdgeInsets sa = self.view.safeAreaInsets;
+    CGFloat margin = 12.0;
+    CGFloat width = MAX(120.0, self.view.bounds.size.width - margin * 2.0);
+    CGFloat height = MIN(220.0, MAX(96.0, self.view.bounds.size.height * 0.28));
+    CGFloat top = sa.top + 8.0;
+    self.errorBannerView.frame = CGRectMake(margin, top, width, height);
+
+    UIView *title = [self.errorBannerView viewWithTag:1001];
+    UIView *dismiss = [self.errorBannerView viewWithTag:1002];
+    title.frame = CGRectMake(12.0, 8.0, width - 92.0, 22.0);
+    dismiss.frame = CGRectMake(width - 76.0, 4.0, 64.0, 30.0);
+    self.errorBannerTextView.frame = CGRectMake(12.0, 34.0, width - 24.0, height - 42.0);
+}
+
+- (void)hideBuildErrorBanner {
+    self.lastBuildErrorMessage = nil;
+    if (self.errorBannerView != nil) {
+        self.errorBannerView.hidden = YES;
+    }
+}
+
+- (BOOL)hotSwapToDylibAtPath:(NSString *)dylibPath
+                         seq:(int64_t)seq
+                       error:(NSError * _Nullable * _Nullable)outError {
+    if (!self.devModeEnabled) {
+        if (outError != NULL) {
+            *outError = [NSError errorWithDomain:BasisUIBackendErrorDomain
+                                            code:BasisUIBackendErrorInvalidPath
+                                        userInfo:@{
+                                            NSLocalizedDescriptionKey :
+                                                @"hotSwapToDylibAtPath requires devModeEnabled"
+                                        }];
+        }
+        return NO;
+    }
+    NSError *loadErr = nil;
+    BasisUIBackend *newBackend = [BasisUIBackend loadDylibAtPath:dylibPath error:&loadErr];
+    if (newBackend == nil) {
+        NSString *msg = loadErr.localizedDescription ?: @"Failed to load dynamic library";
+        if (outError != NULL) {
+            *outError = loadErr;
+        }
+        [self showBuildErrorBanner:msg];
+        [self writeDevAckWithSeq:seq
+                           dylib:dylibPath.lastPathComponent ?: @""
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:NO
+                    cleanDispose:YES
+                       poolClean:YES
+                       dlcloseOk:YES
+                  reloadedAssets:0U
+                           error:msg];
+        return NO;
+    }
+
+    // Strict teardown order (D-04):
+    // 1. Dispose wakeBox + basis_ui_unregister_wake_all
+    // 2. destroyAllViews
+    // 3. basis_ui_dispose == 1
+    // 4. isPoolClean && deinitPool == 0
+    // 5. dlclose == 0
+    BasisUIHost *oldHost = self.uiHost;
+    BasisUIBackend *oldBackend = oldHost.backend;
+    NSString *oldDylibPath = (oldBackend != nil && oldBackend.isDynamic) ? oldBackend.dylibPath : nil;
+    int32_t oldInst = self.instanceId;
+    BOOL cleanDispose = YES;
+    BOOL poolClean = YES;
+    BOOL dlcloseOk = YES;
+
+    if (oldHost != nil) {
+        [oldHost prepareWakeDrainForInstance:oldInst];
+        [oldHost destroyAllViews];
+        if (oldInst > 0) {
+            int32_t disposeRc = [oldHost disposeInstance:oldInst];
+            cleanDispose = (disposeRc == 1);
+        }
+        BOOL isClean = [oldHost isPoolClean];
+        size_t leaked = [oldHost deinitPool];
+        poolClean = isClean && (leaked == 0U);
+    }
+    self.uiHost = nil;
+    self.instanceId = 0;
+    self.mounted = NO;
+    if (oldBackend != nil && oldBackend.isDynamic) {
+        dlcloseOk = [oldBackend closeDynamicLibrary];
+    }
+    oldHost = nil;
+    oldBackend = nil;
+
+    // Remove previous dylib strictly inside devPreviewDir after dlclose succeeds (N-02).
+    if (dlcloseOk && oldDylibPath.length > 0U && self.devPreviewDir.length > 0U) {
+        NSString *resolvedRoot = [self.devPreviewDir stringByResolvingSymlinksInPath];
+        NSString *resolvedOld = [oldDylibPath stringByResolvingSymlinksInPath];
+        NSString *resolvedNew = [dylibPath stringByResolvingSymlinksInPath];
+        NSString *rootPrefix = [resolvedRoot hasSuffix:@"/"]
+                                   ? resolvedRoot
+                                   : [resolvedRoot stringByAppendingString:@"/"];
+        if ([resolvedOld hasPrefix:rootPrefix] && ![resolvedOld isEqualToString:resolvedNew]) {
+            [[NSFileManager defaultManager] removeItemAtPath:resolvedOld error:nil];
+        }
+    }
+
+    int32_t nextHostGen = (self.lastHostGen >= 1 && self.lastHostGen < INT32_MAX)
+                              ? (self.lastHostGen + 1)
+                              : 1;
+    self.lastHostGen = nextHostGen;
+
+    CGSize size = self.view.bounds.size;
+    if (size.width <= 0.0 || size.height <= 0.0) {
+        size = (self.lastEnvSize.width > 0.0 && self.lastEnvSize.height > 0.0)
+                   ? self.lastEnvSize
+                   : CGSizeMake(390.0, 844.0);
+    }
+    double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
+    BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    UIEdgeInsets sa = self.view.safeAreaInsets;
+    double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
+    double fs = basisUIDynamicTypeFontScale();
+
+    BasisUIHost *newHost = [[BasisUIHost alloc] initWithHostGen:nextHostGen
+                                                    poolStartId:1
+                                              rootContainerView:[self activeHostContainerView]
+                                                        backend:newBackend];
+    newHost.autoFlushInteractiveEvents = YES;
+    if (self.currentDevAssetsDir.length > 0U) {
+        newHost.devAssetsDir = self.currentDevAssetsDir;
+    }
+
+    int32_t newInst = (newBackend->fn_basis_ui_mount != NULL)
+                          ? newBackend->fn_basis_ui_mount(
+                                nextHostGen,
+                                (double)size.width,
+                                (double)size.height,
+                                scale,
+                                dark ? 1 : 0,
+                                (double)sa.top,
+                                (double)sa.left,
+                                (double)sa.bottom,
+                                (double)sa.right)
+                          : 0;
+    if (newInst <= 0) {
+        [newHost deinitPool];
+        (void)[newBackend closeDynamicLibrary];
+        NSString *msg = @"New dylib basis_ui_mount returned <= 0";
+        if (outError != NULL) {
+            *outError = [NSError errorWithDomain:BasisUIBackendErrorDomain
+                                            code:BasisUIBackendErrorOpenFailed
+                                        userInfo:@{NSLocalizedDescriptionKey : msg}];
+        }
+        [self showBuildErrorBanner:msg];
+        [self writeDevAckWithSeq:seq
+                           dylib:dylibPath.lastPathComponent ?: @""
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:NO
+                    cleanDispose:cleanDispose
+                       poolClean:poolClean
+                       dlcloseOk:dlcloseOk
+                  reloadedAssets:0U
+                           error:msg];
+        return NO;
+    }
+
+    newHost.activeInstance = newInst;
+    self.uiHost = newHost;
+    self.instanceId = newInst;
+    self.mounted = YES;
+    self.lastEnvSize = size;
+    self.lastEnvSafeArea = sa;
+    self.lastEnvDarkMode = dark;
+    self.lastEnvKeyboardInset = kb;
+    self.lastEnvFontScale = fs;
+
+    if (kb > 0.0 || fabs(fs - 1.0) > 0.001) {
+        (void)[newHost enqueueEnvironmentDarkMode:dark
+                                             size:size
+                                            scale:scale
+                                         safeArea:sa
+                                    keyboardInset:kb
+                                        fontScale:fs
+                                         instance:newInst];
+    }
+    int32_t tickOk = [newHost tickInstance:newInst];
+    BOOL overallOk = (tickOk == 1) && cleanDispose && poolClean && dlcloseOk;
+    if (seq > self.lastAppliedSeq) {
+        self.lastAppliedSeq = seq;
+    }
+    if (overallOk) {
+        self.reloadRounds += 1;
+        [self hideBuildErrorBanner];
+    }
+    NSString *errMsg = overallOk ? @""
+                                 : [NSString stringWithFormat:
+                                                 @"Hot swap degraded: tick=%d clean_dispose=%d pool_clean=%d dlclose_ok=%d",
+                                                 tickOk,
+                                                 cleanDispose ? 1 : 0,
+                                                 poolClean ? 1 : 0,
+                                                 dlcloseOk ? 1 : 0];
+    if (!overallOk) {
+        [self showBuildErrorBanner:errMsg];
+    }
+    [self writeDevAckWithSeq:seq
+                       dylib:dylibPath.lastPathComponent ?: @""
+                   assetsSeq:self.lastAppliedAssetsSeq
+                   assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                          ok:overallOk
+                cleanDispose:cleanDispose
+                   poolClean:poolClean
+                   dlcloseOk:dlcloseOk
+              reloadedAssets:0U
+                       error:errMsg];
+    printf("BASIS_UI_IOS_DEV_RELOAD seq=%" PRId64 " pid=%d ok=%d clean_dispose=%d "
+           "pool_clean=%d dlclose_ok=%d views=%lu dylib=%s\n",
+           seq,
+           (int)getpid(),
+           overallOk ? 1 : 0,
+           cleanDispose ? 1 : 0,
+           poolClean ? 1 : 0,
+           dlcloseOk ? 1 : 0,
+           (unsigned long)[newHost activeViewCount],
+           (dylibPath.lastPathComponent ?: @"").UTF8String ?: "");
+    fflush(stdout);
+    return overallOk;
+}
+
+- (BOOL)processDevManifestAtPath:(NSString *)manifestPath {
+    if (!self.devModeEnabled || manifestPath.length == 0U) {
+        return NO;
+    }
+    NSError *readErr = nil;
+    NSString *contents = [NSString stringWithContentsOfFile:manifestPath
+                                                   encoding:NSUTF8StringEncoding
+                                                      error:&readErr];
+    if (contents == nil) {
+        return NO;
+    }
+    NSDictionary<NSString *, NSString *> *kv = basisUIParseManifestString(contents);
+    int64_t seq = self.lastAppliedSeq;
+    (void)basisUIParseStrictInt64(kv[@"seq"], &seq);
+    int64_t assetsSeq = self.lastAppliedAssetsSeq;
+    (void)basisUIParseStrictInt64(kv[@"assets_seq"], &assetsSeq);
+
+    NSString *dylibRel = [kv[@"dylib"] ?: @""
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *assetsRel = [kv[@"assets_dir"] ?: @""
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+
+    NSString *buildError = @"";
+    NSString *errB64 = [kv[@"build_error_b64"] ?: @""
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if (errB64.length > 0U) {
+        NSData *decoded =
+            [[NSData alloc] initWithBase64EncodedString:errB64
+                                                options:NSDataBase64DecodingIgnoreUnknownCharacters];
+        if (decoded != nil) {
+            buildError = [[NSString alloc] initWithData:decoded encoding:NSUTF8StringEncoding] ?: @"";
+        }
+    } else if (kv[@"build_error"].length > 0U) {
+        buildError = basisUIUnescapeManifestValue(kv[@"build_error"]);
+    }
+
+    NSString *baseDir = [manifestPath stringByDeletingLastPathComponent];
+    BOOL seqAdvanced = (seq > self.lastAppliedSeq);
+    BOOL assetsAdvanced = (assetsSeq > self.lastAppliedAssetsSeq);
+
+    if (seqAdvanced && buildError.length > 0U) {
+        self.lastAppliedSeq = seq;
+        [self showBuildErrorBanner:buildError];
+        [self writeDevAckWithSeq:seq
+                           dylib:dylibRel
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:NO
+                    cleanDispose:YES
+                       poolClean:YES
+                       dlcloseOk:YES
+                  reloadedAssets:0U
+                           error:buildError];
+        return NO;
+    }
+
+    BOOL willSwapDylib = (seqAdvanced && dylibRel.length > 0U);
+    NSUInteger reloadedAssets = 0U;
+    if (assetsAdvanced) {
+        NSString *resolvedAssetsDir = nil;
+        if (assetsRel.length > 0U) {
+            resolvedAssetsDir = basisUIResolveSafeFileInDir(baseDir, assetsRel);
+            BOOL isDir = NO;
+            if (resolvedAssetsDir == nil ||
+                ![[NSFileManager defaultManager] fileExistsAtPath:resolvedAssetsDir
+                                                      isDirectory:&isDir] ||
+                !isDir) {
+                NSString *msg =
+                    [NSString stringWithFormat:@"Invalid or missing assets_dir: %@", assetsRel];
+                self.lastAppliedAssetsSeq = assetsSeq;
+                [self showBuildErrorBanner:msg];
+                [self writeDevAckWithSeq:seq
+                                   dylib:dylibRel
+                               assetsSeq:assetsSeq
+                               assetsDir:assetsRel
+                                      ok:NO
+                            cleanDispose:YES
+                               poolClean:YES
+                               dlcloseOk:YES
+                          reloadedAssets:0U
+                                   error:msg];
+                return NO;
+            }
+        }
+        self.currentDevAssetsDir = resolvedAssetsDir;
+        self.lastAppliedAssetsSeq = assetsSeq;
+        if (!willSwapDylib && self.uiHost != nil) {
+            self.uiHost.devAssetsDir = resolvedAssetsDir;
+            reloadedAssets = [self.uiHost reloadActiveAssets];
+            [self writeDevAckWithSeq:self.lastAppliedSeq
+                               dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
+                           assetsSeq:assetsSeq
+                           assetsDir:assetsRel
+                                  ok:YES
+                        cleanDispose:YES
+                           poolClean:YES
+                           dlcloseOk:YES
+                      reloadedAssets:reloadedAssets
+                               error:@""];
+            printf("BASIS_UI_IOS_DEV_ASSETS seq=%" PRId64 " pid=%d reloaded=%lu dir=%s\n",
+                   assetsSeq,
+                   (int)getpid(),
+                   (unsigned long)reloadedAssets,
+                   assetsRel.UTF8String ?: "");
+            fflush(stdout);
+        }
+    }
+
+    if (willSwapDylib) {
+        NSString *resolvedDylib = basisUIResolveSafeFileInDir(baseDir, dylibRel);
+        if (resolvedDylib == nil) {
+            NSString *msg = [NSString stringWithFormat:@"Invalid dylib relative path: %@", dylibRel];
+            self.lastAppliedSeq = seq;
+            [self showBuildErrorBanner:msg];
+            [self writeDevAckWithSeq:seq
+                               dylib:dylibRel
+                           assetsSeq:self.lastAppliedAssetsSeq
+                           assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                                  ok:NO
+                        cleanDispose:YES
+                           poolClean:YES
+                           dlcloseOk:YES
+                      reloadedAssets:0U
+                               error:msg];
+            return NO;
+        }
+        NSError *swapErr = nil;
+        return [self hotSwapToDylibAtPath:resolvedDylib seq:seq error:&swapErr];
+    }
+
+    return YES;
+}
+#endif
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
@@ -3019,6 +3933,9 @@ static double basisUIDynamicTypeFontScale(void) {
     } else {
         [self syncEnvironmentNow];
     }
+#if TARGET_OS_SIMULATOR
+    [self layoutErrorBannerIfNeeded];
+#endif
 }
 
 - (void)viewSafeAreaInsetsDidChange {
@@ -3069,16 +3986,25 @@ static double basisUIDynamicTypeFontScale(void) {
 }
 
 - (BOOL)closeHost {
+#if TARGET_OS_SIMULATOR
+    [self stopDevMailboxTimer];
+#endif
     if (!self.mounted || self.uiHost == nil || self.instanceId <= 0) {
         return YES;
     }
+    BasisUIBackend *oldBackend = self.uiHost.backend;
+    [self.uiHost prepareWakeDrainForInstance:self.instanceId];
+    [self.uiHost destroyAllViews];
     int32_t ok = [self.uiHost disposeInstance:self.instanceId];
     BOOL poolClean = [self.uiHost isPoolClean];
     size_t leaked = [self.uiHost deinitPool];
     self.uiHost = nil;
     self.instanceId = 0;
     self.mounted = NO;
-    return ok == 1 && poolClean && leaked == 0U;
+    BOOL dlcloseOk = (oldBackend != nil && oldBackend.isDynamic)
+                         ? [oldBackend closeDynamicLibrary]
+                         : YES;
+    return ok == 1 && poolClean && leaked == 0U && dlcloseOk;
 }
 
 - (void)dealloc {

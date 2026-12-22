@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 
+#import "BasisUIBackend.h"
 #import "BasisUITextParagraph.h"
 #import "BasisUIViews.h"
 
@@ -22,7 +23,9 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, assign) BOOL autoLoadImages;
 @property (nonatomic, assign) BOOL autoFlushInteractiveEvents;
 @property (nonatomic, assign) BOOL enableSystemHaptics;
+@property (nonatomic, strong, readonly) BasisUIBackend *backend;
 @property (nonatomic, strong, nullable) NSBundle *assetBundle;
+@property (atomic, copy, nullable) NSString *devAssetsDir;
 @property (nonatomic, readonly) NSUInteger activeRegisteredImageCount;
 
 @property (nonatomic, readonly) int32_t cfAllocCount;
@@ -46,7 +49,11 @@ void BasisUIEnsureMoonBitInit(void);
 
 - (instancetype)initWithHostGen:(int32_t)hostGen
                     poolStartId:(int32_t)poolStartId
-              rootContainerView:(UIView *)rootContainerView NS_DESIGNATED_INITIALIZER;
+              rootContainerView:(UIView *)rootContainerView
+                        backend:(BasisUIBackend * _Nullable)backend NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithHostGen:(int32_t)hostGen
+                    poolStartId:(int32_t)poolStartId
+              rootContainerView:(UIView *)rootContainerView;
 - (instancetype)init NS_UNAVAILABLE;
 
 - (basis_text_pool_t *)textPool;
@@ -78,6 +85,9 @@ void BasisUIEnsureMoonBitInit(void);
                   keyboardInset:(double)keyboardInset
                       fontScale:(double)fontScale;
 - (int32_t)disposeInstance:(int32_t)instance;
+- (void)prepareWakeDrainForInstance:(int32_t)instance;
+- (NSUInteger)reloadActiveAssets;
+- (nullable NSString *)resolvedAssetPathForURI:(NSString *)uri;
 
 - (void)destroyAllViews;
 - (size_t)deinitPool;
@@ -176,6 +186,25 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, readonly, nullable) BasisUIHost *uiHost;
 @property (nonatomic, readonly) int32_t instanceId;
 @property (nonatomic, readonly) BOOL mounted;
+
+#if TARGET_OS_SIMULATOR
+@property (nonatomic, readonly) BOOL devModeEnabled;
+@property (nonatomic, readonly, nullable) UIView *businessContainerView;
+@property (nonatomic, copy, readonly, nullable) NSString *devPreviewDir;
+@property (nonatomic, readonly) BOOL isErrorBannerVisible;
+@property (nonatomic, copy, readonly, nullable) NSString *lastBuildErrorMessage;
+@property (nonatomic, readonly) int32_t reloadRounds;
+@property (nonatomic, readonly) int64_t lastAppliedSeq;
+@property (nonatomic, readonly) int64_t lastAppliedAssetsSeq;
+
+- (void)enableDevModeWithPreviewDir:(NSString *)previewDir;
+- (BOOL)processDevManifestAtPath:(NSString *)manifestPath;
+- (BOOL)hotSwapToDylibAtPath:(NSString *)dylibPath
+                         seq:(int64_t)seq
+                       error:(NSError * _Nullable * _Nullable)outError;
+- (void)showBuildErrorBanner:(NSString *)message;
+- (void)hideBuildErrorBanner;
+#endif
 
 - (BOOL)closeHost;
 - (void)syncEnvironmentNow;

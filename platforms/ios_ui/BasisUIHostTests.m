@@ -6967,6 +6967,305 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
+#if TARGET_OS_SIMULATOR
+static NSData *createSolidPNGData(CGSize size, UIColor *color) {
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.scale = 1.0;
+    fmt.opaque = YES;
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt];
+    UIImage *img = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [color setFill];
+        [ctx fillRect:CGRectMake(0.0, 0.0, size.width, size.height)];
+    }];
+    return UIImagePNGRepresentation(img);
+}
+
+static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void)) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeoutSec];
+    while ([deadline timeIntervalSinceNow] > 0.0) {
+        if (predicate()) {
+            return YES;
+        }
+        [[NSRunLoop currentRunLoop]
+            runMode:NSDefaultRunLoopMode
+         beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    }
+    return predicate();
+}
+
+- (void)testBasisUIBackendStaticAndDynamicValidation {
+    BasisUIBackend *staticBackend = [BasisUIBackend staticBackend];
+    XCTAssertNotNil(staticBackend);
+    XCTAssertFalse(staticBackend.isDynamic);
+    XCTAssertTrue(staticBackend.isOpen);
+    XCTAssertNil(staticBackend.dylibPath);
+    [staticBackend ensureMoonBitInitialized];
+    XCTAssertTrue(staticBackend.moonbitInitialized);
+    XCTAssertTrue(staticBackend->fn_moonbit_init != NULL);
+    XCTAssertTrue(staticBackend->fn_moonbit_make_bytes_raw != NULL);
+    XCTAssertTrue(staticBackend->fn_moonbit_decref != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_install != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_register_wake != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_unregister_wake != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_unregister_wake_all != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_select_root != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_mount != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_enqueue_event != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_canvas_pointer != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_flush != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_reconnect != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_reconnect_ext != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_dispose != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_stat != NULL);
+    XCTAssertTrue([staticBackend closeDynamicLibrary]);
+    XCTAssertTrue(staticBackend.isOpen);
+
+    // Reject empty, missing, directory, and corrupt non-Mach-O paths cleanly.
+    NSError *err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:@"" error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:@"/tmp/basis_nonexistent_hot_reload_xyz.dylib"
+                                           error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    NSString *tmpDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-backend-test-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    XCTAssertTrue([[NSFileManager defaultManager] createDirectoryAtPath:tmpDir
+                                            withIntermediateDirectories:YES
+                                                             attributes:nil
+                                                                  error:nil]);
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:tmpDir error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    NSString *fakeDylib = [tmpDir stringByAppendingPathComponent:@"fake.dylib"];
+    XCTAssertTrue([@"not a mach-o dylib" writeToFile:fakeDylib
+                                          atomically:YES
+                                            encoding:NSUTF8StringEncoding
+                                               error:nil]);
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:fakeDylib error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorOpenFailed);
+    [[NSFileManager defaultManager] removeItemAtPath:tmpDir error:nil];
+
+    // Verify prepareWakeDrainForInstance drains wake and supports strict teardown order.
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    XCTAssertEqual(host.backend, staticBackend);
+    XCTAssertEqual(staticBackend->fn_basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+    int32_t inst = staticBackend->fn_basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host.activeInstance = inst;
+    XCTAssertEqual([host tickInstance:inst], 1);
+    XCTAssertGreaterThan(host.activeViewCount, 0U);
+
+    [host prepareWakeDrainForInstance:inst];
+    XCTAssertEqual(host.activeInstance, 0);
+    [host destroyAllViews];
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host disposeInstance:inst], 1);
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual([host deinitPool], 0U);
+}
+
+- (void)testDevAssetsDirOverrideTraversalGuardAndLiveReload {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *baseDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-dev-assets-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    NSString *assetsDir = [baseDir stringByAppendingPathComponent:@"assets"];
+    NSString *outsideFile = [baseDir stringByAppendingPathComponent:@"secret.png"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsDir
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+    NSData *png12x8 = createSolidPNGData(CGSizeMake(12.0, 8.0), UIColor.redColor);
+    NSData *png32x24 = createSolidPNGData(CGSizeMake(32.0, 24.0), UIColor.blueColor);
+    XCTAssertNotNil(png12x8);
+    XCTAssertNotNil(png32x24);
+    XCTAssertTrue([png12x8 writeToFile:outsideFile atomically:YES]);
+
+    NSString *badgePath = [assetsDir stringByAppendingPathComponent:@"badge.png"];
+    XCTAssertTrue([png12x8 writeToFile:badgePath atomically:YES]);
+    NSString *symlinkEscape = [assetsDir stringByAppendingPathComponent:@"escape_link.png"];
+    XCTAssertTrue([fm createSymbolicLinkAtPath:symlinkEscape
+                           withDestinationPath:outsideFile
+                                         error:nil]);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    host.deterministicMeasure = NO;
+    host.autoLoadImages = YES;
+    host.devAssetsDir = assetsDir;
+
+    // Unsafe asset:// paths must all be strictly rejected.
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://../secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub/../../secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset:///secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub\\badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub//badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://./badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://badge.png/"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://escape_link.png"]);
+
+    // Safe asset:// resolves inside devAssetsDir.
+    NSString *resolved = [host resolvedAssetPathForURI:@"asset://badge.png"];
+    XCTAssertEqualObjects(resolved, [badgePath stringByResolvingSymlinksInPath]);
+
+    // Mount an image view via downlink frame and verify initial 12x8 decode.
+    uint8_t frame[512];
+    size_t off = 32U;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_IMAGE);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 80.0, 80.0);
+    off += appendSetImageASCII(frame + off, 1, 10, 0U, "asset://badge.png");
+    initDownlinkHeader(frame, (uint32_t)off, 1, 1, 0, 4, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUIImageView *imgView = (BasisUIImageView *)[host viewForId:1];
+    XCTAssertTrue([imgView isKindOfClass:[BasisUIImageView class]]);
+    XCTAssertTrue(waitForCondition(2.0, ^BOOL {
+        return imgView.loadedImage != nil &&
+               imgView.loadedImage.CGImage != NULL &&
+               CGImageGetWidth(imgView.loadedImage.CGImage) == 12U &&
+               CGImageGetHeight(imgView.loadedImage.CGImage) == 8U;
+    }));
+
+    // Replace badge.png in place with 32x24 and trigger reloadActiveAssets.
+    XCTAssertTrue([png32x24 writeToFile:badgePath atomically:YES]);
+    XCTAssertEqual([host reloadActiveAssets], 1U);
+    XCTAssertTrue(waitForCondition(2.0, ^BOOL {
+        return imgView.loadedImage != nil &&
+               imgView.loadedImage.CGImage != NULL &&
+               CGImageGetWidth(imgView.loadedImage.CGImage) == 32U &&
+               CGImageGetHeight(imgView.loadedImage.CGImage) == 24U;
+    }));
+
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual([host deinitPool], 0U);
+    [fm removeItemAtPath:baseDir error:nil];
+}
+
+- (void)testDevModeMailboxErrorBannerAssetsAndInvalidDylibPreservesLiveApp {
+    // 1. Default non-dev controller must have zero dev container or error banner.
+    UIWindow *nonDevWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHostViewController *nonDevVC = [[BasisUIHostViewController alloc] init];
+    nonDevWindow.rootViewController = nonDevVC;
+    [nonDevWindow makeKeyAndVisible];
+    [nonDevVC.view setNeedsLayout];
+    [nonDevVC.view layoutIfNeeded];
+    XCTAssertFalse(nonDevVC.devModeEnabled);
+    XCTAssertNil(nonDevVC.businessContainerView);
+    XCTAssertFalse(nonDevVC.isErrorBannerVisible);
+    XCTAssertTrue(nonDevVC.mounted);
+    XCTAssertEqual(nonDevVC.uiHost.rootContainerView, nonDevVC.view);
+    XCTAssertTrue([nonDevVC closeHost]);
+
+    // 2. Dev-mode controller isolates businessContainerView, writes ack.json, shows error banner
+    // without tearing down the live app, rejects traversal, updates devAssetsDir, and preserves
+    // live app on bad dylib.
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-vc-dev-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    NSString *assetsV1 = [previewDir stringByAppendingPathComponent:@"assets_v1"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsV1
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+    NSString *manifestPath = [previewDir stringByAppendingPathComponent:@"manifest.txt"];
+    NSString *ackPath = [previewDir stringByAppendingPathComponent:@"ack.json"];
+
+    UIWindow *devWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHostViewController *vc = [[BasisUIHostViewController alloc] init];
+    [vc enableDevModeWithPreviewDir:previewDir];
+    devWindow.rootViewController = vc;
+    [devWindow makeKeyAndVisible];
+    [vc.view setNeedsLayout];
+    [vc.view layoutIfNeeded];
+
+    XCTAssertTrue(vc.devModeEnabled);
+    XCTAssertNotNil(vc.businessContainerView);
+    XCTAssertEqual(vc.uiHost.rootContainerView, vc.businessContainerView);
+    XCTAssertTrue(vc.mounted);
+    NSUInteger initialViews = [vc.uiHost activeViewCount];
+    XCTAssertGreaterThan(initialViews, 0U);
+    BasisUIHost *initialHost = vc.uiHost;
+
+    NSData *ackData0 = [NSData dataWithContentsOfFile:ackPath];
+    XCTAssertNotNil(ackData0);
+    NSDictionary *ack0 = [NSJSONSerialization JSONObjectWithData:ackData0 options:0 error:nil];
+    XCTAssertEqual([ack0[@"pid"] intValue], (int)getpid());
+    XCTAssertEqualObjects(ack0[@"ok"], @YES);
+    XCTAssertEqualObjects(ack0[@"is_dynamic"], @0);
+
+    // Inject compile error via base64 diagnostic.
+    NSString *diag = @"syntax error line 42\nexpected }";
+    NSString *diagB64 =
+        [[diag dataUsingEncoding:NSUTF8StringEncoding] base64EncodedStringWithOptions:0];
+    NSString *m1 = [NSString stringWithFormat:@"seq=1\ndylib=\nbuild_error_b64=%@\n", diagB64];
+    XCTAssertTrue([m1 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+    XCTAssertEqualObjects(vc.lastBuildErrorMessage, diag);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+    XCTAssertEqual([vc.uiHost activeViewCount], initialViews);
+
+    NSDictionary *ack1 =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ack1[@"ok"], @NO);
+    XCTAssertEqual([ack1[@"seq"] longLongValue], 1LL);
+    XCTAssertTrue([ack1[@"error"] containsString:@"syntax error line 42"]);
+
+    // Reject path traversal in dylib field.
+    NSString *m2 = @"seq=2\ndylib=../escape.dylib\nbuild_error=\n";
+    XCTAssertTrue([m2 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+
+    // Update assets_dir via manifest without tearing down app.
+    NSString *mAssets = @"seq=2\nassets_seq=1\nassets_dir=assets_v1\nbuild_error=\n";
+    XCTAssertTrue(
+        [mAssets writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertEqual(vc.lastAppliedAssetsSeq, 1LL);
+    XCTAssertEqualObjects(vc.uiHost.devAssetsDir, [assetsV1 stringByResolvingSymlinksInPath]);
+    NSDictionary *ackAssets =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ackAssets[@"ok"], @YES);
+    XCTAssertEqual([ackAssets[@"assets_seq"] longLongValue], 1LL);
+
+    // Missing dylib leaves old app intact and shows error banner.
+    NSString *m3 = @"seq=3\ndylib=missing_v3.dylib\nbuild_error=\n";
+    XCTAssertTrue([m3 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+
+    [vc hideBuildErrorBanner];
+    XCTAssertFalse(vc.isErrorBannerVisible);
+    XCTAssertTrue([vc closeHost]);
+    [fm removeItemAtPath:previewDir error:nil];
+}
+#endif
+
 @end
 
 typedef struct BasisUICustomTreeScan {
