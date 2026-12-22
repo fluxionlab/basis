@@ -1,0 +1,8 @@
+--- iphoneos BasisUI.app dl_* matches ---
+_dlsym
+--- iphoneos BasisUIDevHUD.o symbols ---
+0000000000000000 t ltmp0
+0000000000000000 s ltmp1
+--- iphoneos BasisUIHost.o / BasisUIBackend.o dl_* matches ---
+BasisUIBackend.o: 0 dl syms
+BasisUIHost.o: 0 dl syms

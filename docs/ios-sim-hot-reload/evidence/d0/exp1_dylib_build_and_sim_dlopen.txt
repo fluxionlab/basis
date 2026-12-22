@@ -1,0 +1,24 @@
+cache_precompile_sec=0.404
+cold_moon_codegen_sec=0.942
+release_c_bytes=16117875
+v1_clang_O0_dylib_sign_sec=1.014
+incr_iter2: moon=0.449s clang+sign=1.022s total=1.471s
+incr_iter3: moon=0.453s clang+sign=1.027s total=1.48s
+incr_iter4: moon=0.451s clang+sign=1.012s total=1.463s
+incr_iter5: moon=0.453s clang+sign=1.025s total=1.478s
+incr_iter6: moon=0.449s clang+sign=1.016s total=1.465s
+static_host_moonbit_init_count=1
+simulator_udid=72082763-F9D0-4597-9569-6E702C6D3097
+STATIC_BASELINE pid=70297 inst=1 flush=1 views=15 dispose=1 pool_leaked=0
+SIM_DLOPEN_START pid=70297 count=10
+round=1 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 1 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=2 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 2 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=3 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 3 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=4 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 4 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=5 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 5 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=6 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 6 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=7 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 1 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=8 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 2 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=9 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 3 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+round=10 pid=70297 inst=1 flush=1 enq=1 flush2=1 views=3 text=[Version 4 Count: 1] dispose=1 pool_clean=1 leaked=0 dlclose=0
+SIM_DLOPEN_OK rounds=10 frames=21 pid=70297

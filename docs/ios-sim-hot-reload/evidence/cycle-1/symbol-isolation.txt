@@ -1,0 +1,23 @@
+=== BasisUIBackend.o (iphoneos) dl* symbols ===
+CLEAN: 0 dl* symbols
+=== BasisUIBackend.o (iphonesimulator) dl* symbols ===
+_dlclose
+_dlerror
+_dlopen
+_dlsym
+=== BasisUIHost.o (iphoneos) dl* / dev mailbox symbols ===
+CLEAN: 0 dl* symbols
+CLEAN: 0 simulator dev symbols in iphoneos BasisUIHost.o
+=== BasisUI.app (iphoneos) _moonbit_init count ===
+iphoneos_moonbit_init=1
+=== BasisUI.app (iphonesimulator) _moonbit_init count ===
+iphonesimulator_moonbit_init=1
+=== BasisUIHost.m direct C-ABI calls check ===
+CLEAN: 0 direct C-ABI calls in BasisUIHost.m
+=== iphoneos _dlsym weak/library check ===
+                 (undefined) external _dlsym (from libSystem)
+=== readonly deps check ===
+delta: 0 dirty
+layout: 0 dirty
+locus: 0 dirty
+headless: 0 dirty

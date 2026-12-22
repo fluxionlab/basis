@@ -1,0 +1,8 @@
+=== iphoneos BasisUIDevReplay.o ===
+iphoneos BasisUIDevReplay.o: 0 dev/replay/dl symbols
+=== iphoneos BasisUIHost.o ===
+iphoneos BasisUIHost.o: 0 dev/replay/dl symbols
+=== iphoneos BasisUIBackend.o ===
+iphoneos BasisUIBackend.o: 0 dl symbols
+=== iphoneos BasisUIViews.o ===
+iphoneos BasisUIViews.o: 0 replay symbols

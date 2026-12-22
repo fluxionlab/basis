@@ -1,0 +1,5 @@
+host_failures_rejected=311
+iphoneos_dev_syms=0
+iphoneos_dl_syms=0
+iphoneos_moonbit_init=1
+ci_all_gates_passed=1

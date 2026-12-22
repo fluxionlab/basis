@@ -1,0 +1,273 @@
+=== Cycle 3 Independent Clean-Clone Verification (Commit 8348440) ===
+Date: 2026-12-22T04:59:42Z
+Cloning into '/tmp/basis-c3-verify.wMe9EV/repo'...
+done.
+HEAD is now at 8348440 feat(ios-replay): add BasisUIDevReplay bounded recorder, dev cmd mailbox, and M-02 E2E verifier
+Verified HEAD: 834844059bba9d85503e1a201aa2939ca8155892
+
+--- 1. Locked paths & src/ diff check (df2e03b..8348440) ---
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIBackend.h
+platforms/ios_ui/BasisUIBackend.m
+platforms/ios_ui/BasisUIDevReplay.h
+platforms/ios_ui/BasisUIDevReplay.m
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/ios_ui/BasisUIViews.h
+platforms/ios_ui/BasisUIViews.m
+scripts/preview-ios-ui.sh
+scripts/test-ios-preview.sh
+tools/basis_tool/src/fs.mbt
+tools/basis_tool/src/fs_stub.c
+tools/basis_tool/src/main.mbt
+tools/basis_tool/src/pkg.generated.mbti
+tools/basis_tool/src/preview.mbt
+LOCKED_PATHS_CHECK_OK
+
+--- 2. UI Facade check (positive + 17 negative mutations) ---
+UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+  [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+  [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::mount'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+  [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpcoxqrura/showcase.mbt:[216])
+  [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpcoxqrura/README_bad.mbt.md:[262])
+  [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+  [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+  [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_missing_whitelisted_method: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::on_press'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_opaque_struct_public_field_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['opaque_field:UiApp.core_state : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_opaque_struct_missing_private_marker: src/ui/pkg.generated.mbti violation: leaked=1 (['missing_private_fields:ViewCtx']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_public_struct_forbidden_field_word: src/ui/pkg.generated.mbti violation: leaked=1 (['field:UiStats.debug_hook_raw : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] endurance_demo_missing_required: missing required UI business blueprint: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpsibumjx5/src/ui_demos/endurance_demo.mbt
+  [PASS positive control] string_literal_ignore_allowed
+  [PASS negative mutation rejected] ignore_after_string_and_char_quote: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpsibumjx5/bad_after_str.mbt:[216])
+  [PASS negative mutation rejected] ignore_inside_string_interpolation: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpsibumjx5/bad_interp.mbt:[216])
+UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+
+--- 3. tools/basis_tool strict check (MoonBit + C11) ---
+Finished. moon: ran 3 tasks, now up to date
+BASIS_TOOL_STRICT_OK
+
+--- 4. test-ios-ui.sh (dual SDK + _moonbit_init == 1 + 39 XCTest + 3 goldens + 200-round soak) ---
+==> [ios_ui] Building src/ui_native release artifact...
+Finished. moon: ran 65 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-c3-verify.wMe9EV/repo/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+Finished. moon: ran 33 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /private/tmp/basis-c3-verify.wMe9EV/repo/_build/basis_tool/native/release/build/basis_tool.exe
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-22 13:00:04.158 xcodebuild[40716:114965224] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7697c4a440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-c3-verify.wMe9EV/repo/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c3-verify.wMe9EV/repo/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-c3-verify.wMe9EV/repo/_build/hosts/ui_native/ios/run.2uWkur/tests.xcresult
+
+2026-12-22 13:00:55.711 xcodebuild[40844:114966038] [MT] IDETestOperationsObserverDebug: 35.352 elapsed -- Testing started completed.
+2026-12-22 13:00:55.711 xcodebuild[40844:114966038] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-22 13:00:55.711 xcodebuild[40844:114966038] [MT] IDETestOperationsObserverDebug: 35.352 sec, +35.352 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 39 of 39
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore', 'Passed'), ('BasisUIHostTests/testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect', 'Passed'), ('BasisUIHostTests/testBasisUIBackendStaticAndDynamicValidation', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCanvasTouchAutoFlushRedrawsWithoutManualTick', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety', 'Passed'), ('BasisUIHostTests/testCoreTextTypographyWeightAlignMaxLinesAndEllipsis', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testDevAssetsDirOverrideTraversalGuardAndLiveReload', 'Passed'), ('BasisUIHostTests/testDevModeMailboxErrorBannerAssetsAndInvalidDylibPreservesLiveApp', 'Passed'), ('BasisUIHostTests/testDevReplayCoalescingCapCancellationAndNonDevZeroOverhead', 'Passed'), ('BasisUIHostTests/testDevReplayFallbackDeletedNodeToleranceAndCommandMailbox', 'Passed'), ('BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks', 'Passed'), ('BasisUIHostTests/testEventSeqSaturationAtInt32Max', 'Passed'), ('BasisUIHostTests/testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow', 'Passed'), ('BasisUIHostTests/testImageDecodePrecheckRejectsOversizedPngAndAlphaZeroTintUntinted', 'Passed'), ('BasisUIHostTests/testKeyboardDismissOnTapOutsideScrollDragButtonPreservationAndInputSwitching', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance', 'Passed'), ('BasisUIHostTests/testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks', 'Passed'), ('BasisUIHostTests/testModalDialogRealTouchBackdropAndMultiPageBottomSheetGestureDismissEndToEnd', 'Passed'), ('BasisUIHostTests/testModalDialogRolesTwoLevelIsolationFocusRestoreAndMultiPageBottomSheet', 'Passed'), ('BasisUIHostTests/testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore', 'Passed'), ('BasisUIHostTests/testMultilineTextFieldVisiblePlaceholderLabel', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testNonButtonBoxPointerEventsTouchAndContainerPassthrough', 'Passed'), ('BasisUIHostTests/testReconnectExtPreservesKeyboardInsetAndFontScale', 'Passed'), ('BasisUIHostTests/testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27838.1 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+/tmp/basis-c3-verify.wMe9EV/repo/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c3-verify.wMe9EV/repo/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=39 golden_reconciled=3 failed=0 unknown=0
+
+
+
+--- 5. iphoneos strict symbol isolation check ---
+iphoneos BasisUIBackend.o: dl_syms=0 dev_syms=0
+iphoneos BasisUIDevReplay.o: dl_syms=0 dev_syms=0
+iphoneos BasisUIHost.o: dl_syms=0 dev_syms=0
+iphoneos BasisUIViews.o: dl_syms=0 dev_syms=0
+iphonesimulator BasisUIDevReplay.o strict -Wall -Wextra -Werror -Wswitch-enum: OK
+
+--- 6. test-ios-preview.sh (full --phase all: M-01 + M-02, poisoned python3/npm) ---
+==> [test-ios-preview] Running negative discrimination self-checks...
+NEGATIVE_SELF_CHECK_OK rejected=7
+Finished. moon: ran 33 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /private/tmp/basis-c3-verify2.Wr5AkP/repo/_build/basis_tool/native/release/build/basis_tool.exe
+==> [test-ios-preview] Verifying unsafe asset:// URI and symlink escape rejections...
+UNSAFE_ASSET_GUARD_OK
+==> [test-ios-preview] Launching read-only external multi-package module under poisoned python3/npm PATH...
+PREVIEW_READY pid=42397 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewtest preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/10F8CCC3-8E2F-44A5-8AAE-C45FA68FAC16/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/10F8CCC3-8E2F-44A5-8AAE-C45FA68FAC16/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.Gvq5KO/preview_out/sim.stdout seq=0 assets_seq=0
+INITIAL_MOUNT_OK pid=42397 text=ExtV1 bg=#1d4ed8ff asset=12x8
+COLD_START_COUNTS xcodebuild=1 simctl_install=1
+==> [test-ios-preview] Phase A: Source style/text hot reload...
+PREVIEW_RELOAD_OK seq=1 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=484 clang_ms=1043 swap_ms=148 total_ms=1675 dylib=app_v1.dylib
+==> [test-ios-preview] Phase B: Compile error injection and recovery...
+PREVIEW_RELOAD_ERROR seq=2 pid=42397 stage=moon error=Error: [4074] Missing type annotation for the parameter .
+PREVIEW_RELOAD_OK seq=3 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=488 clang_ms=1056 swap_ms=169 total_ms=1713 dylib=app_v3.dylib
+==> [test-ios-preview] Phase C: Live assets/ PNG replacement...
+PREVIEW_ASSETS_OK assets_seq=1 pid=42397 ok=true staged=1 reloaded=1 dir=assets_v1 total_ms=168
+ASSETS_CLEANUP_OK assets_v1_removed=1
+==> [test-ios-preview] Phase D: 10 consecutive hot-reload rounds...
+PREVIEW_RELOAD_OK seq=4 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1052 swap_ms=153 total_ms=1682 dylib=app_v4.dylib
+PREVIEW_RELOAD_OK seq=5 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=472 clang_ms=1035 swap_ms=157 total_ms=1664 dylib=app_v5.dylib
+PREVIEW_RELOAD_OK seq=6 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=471 clang_ms=1043 swap_ms=155 total_ms=1669 dylib=app_v6.dylib
+PREVIEW_RELOAD_OK seq=7 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=469 clang_ms=1025 swap_ms=159 total_ms=1653 dylib=app_v7.dylib
+PREVIEW_RELOAD_OK seq=8 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1031 swap_ms=151 total_ms=1659 dylib=app_v8.dylib
+PREVIEW_RELOAD_OK seq=9 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=478 clang_ms=1027 swap_ms=154 total_ms=1659 dylib=app_v9.dylib
+PREVIEW_RELOAD_OK seq=10 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=466 clang_ms=1027 swap_ms=153 total_ms=1646 dylib=app_v10.dylib
+PREVIEW_RELOAD_OK seq=11 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1028 swap_ms=147 total_ms=1652 dylib=app_v11.dylib
+PREVIEW_RELOAD_OK seq=12 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1022 swap_ms=152 total_ms=1651 dylib=app_v12.dylib
+PREVIEW_RELOAD_OK seq=13 pid=42397 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=472 clang_ms=1026 swap_ms=153 total_ms=1651 dylib=app_v13.dylib
+DYLIB_CLEANUP_OK remaining=1
+==> [test-ios-preview] Verifying explicit --assets-dir override and zero caller mutation...
+EXPLICIT_ASSETS_OVERRIDE_OK
+==> [test-ios-preview] Verifying --custom single-file mode...
+CUSTOM_MODE_OK caller_untouched=1
+RELOAD_TIMINGS_MS samples=[1682 1664 1669 1653 1659 1659 1646 1652 1651 1651] min=1646ms median=1653ms max=1682ms
+M01_PASS pid=42397 rounds=10 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0 median_ms=1653 max_ms=1682
+==> [test-ios-preview] Starting M-02 composite deep-state replay verification...
+PREVIEW_READY pid=49866 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewm02 preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/4ECFF194-35B5-4B1E-9FBC-3CBA2655CA4B/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/4ECFF194-35B5-4B1E-9FBC-3CBA2655CA4B/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.Gvq5KO/m02_out/sim.stdout seq=0 assets_seq=0
+==> [test-ios-preview] M-02: Driving composite deep interaction...
+M02_INTERACTION_OK recorded_events=4 scroll_y=180 text=DeepHello42
+==> [test-ios-preview] M-02: Hot Reload #1 (style/text + viewId drift + deep state preservation)...
+PREVIEW_RELOAD_OK seq=1 pid=49866 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=480 clang_ms=1041 swap_ms=165 total_ms=1686 dylib=app_v1.dylib
+M02_RELOAD_PRESERVE_OK replayed=4 skipped=0 fallback=4 scroll_y=180 asset_loads=4
+==> [test-ios-preview] M-02: Hot Reload #2 (deleted node tolerance)...
+PREVIEW_RELOAD_OK seq=2 pid=49866 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=502 clang_ms=1043 swap_ms=159 total_ms=1704 dylib=app_v2.dylib
+M02_DELETED_NODE_TOLERANCE_OK replayed=3 skipped=1
+==> [test-ios-preview] M-02: Resetting state back to root...
+M02_RESET_STATE_OK
+M02_PASS pid=49866 replayed=4 fallback=4 skipped_on_delete=1 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0
+REPO_BUILD_UNPOLLUTED_OK
+iOS Simulator preview verification passed: phase=all failed=0 unknown=0
+
+--- 7. test-ios-preview.sh --phase m02 standalone ---
+==> [test-ios-preview] Running negative discrimination self-checks...
+NEGATIVE_SELF_CHECK_OK rejected=7
+==> [test-ios-preview] Starting M-02 composite deep-state replay verification...
+PREVIEW_READY pid=52652 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewm02 preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/CB1C5DFF-CCCE-46F0-9712-B3462DA35A67/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/CB1C5DFF-CCCE-46F0-9712-B3462DA35A67/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.mYPYZg/m02_out/sim.stdout seq=0 assets_seq=0
+==> [test-ios-preview] M-02: Driving composite deep interaction...
+M02_INTERACTION_OK recorded_events=4 scroll_y=180 text=DeepHello42
+==> [test-ios-preview] M-02: Hot Reload #1 (style/text + viewId drift + deep state preservation)...
+PREVIEW_RELOAD_OK seq=1 pid=52652 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=476 clang_ms=1029 swap_ms=166 total_ms=1671 dylib=app_v1.dylib
+M02_RELOAD_PRESERVE_OK replayed=4 skipped=0 fallback=4 scroll_y=180 asset_loads=4
+==> [test-ios-preview] M-02: Hot Reload #2 (deleted node tolerance)...
+PREVIEW_RELOAD_OK seq=2 pid=52652 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=489 clang_ms=1068 swap_ms=152 total_ms=1709 dylib=app_v2.dylib
+M02_DELETED_NODE_TOLERANCE_OK replayed=3 skipped=1
+==> [test-ios-preview] M-02: Resetting state back to root...
+M02_RESET_STATE_OK
+M02_PASS pid=52652 replayed=4 fallback=4 skipped_on_delete=1 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0
+REPO_BUILD_UNPOLLUTED_OK
+iOS Simulator preview verification passed: phase=m02 failed=0 unknown=0
+
+--- 8. Non-regression: test-external-app.sh & test-ui-native.sh --c11-only ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod (relative paths from external dir)...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 68 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native/tmp/ext-wrapper.RR3A2h/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native archive=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native/ui_native.a generated=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native/ui_native.c roundtrip=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Verifying build-ui-root.sh --custom relative path & @headless auto-import...
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+Finished. moon: ran 36 tasks, now up to date
+Finished. moon: ran 35 tasks, now up to date
+Finished. moon: ran 35 tasks, now up to date
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Finished. moon: ran 66 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_custom_rel/tmp/build.lpxj4p/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_custom_rel archive=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_custom_rel/ui_native.a generated=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_custom_rel/ui_native.c roundtrip=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_custom_rel/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=2 views=3 texts=1 buttons=1 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+C11 external feature probe passed: bold=1 secure_submit=1 asset_png=24x24 canvas_pointer=1 nav_stack=1 bottom_sheet=1 wakes=4 clean=1
+==> [external_app] Building & smoke-testing standalone iOS Simulator .app with external PNG asset...
+==> [ios_standalone] Using custom root C source: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_native/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.external.fieldnotes, app_name=FieldNotes)...
+==> [ios_standalone] Bundling external assets from /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/assets into /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_ios/FieldNotes.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_ios/FieldNotes.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.external.fieldnotes...
+BASIS_UI_IOS_SMOKE_OK views=17 accepted_frames=1 instance=1 assets=asset://icons/badge.png(24x24) alive=1
+iOS UI standalone app verified: app=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1/out_ios/FieldNotes.app bundle_id=lab.fluxion.external.fieldnotes app_name=FieldNotes moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+External multi-package app E2E passed: ext_root=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ext-e2e.yin3R1 pkgs=2 readonly=1 c11=1 ios=1 android=0 failed=0 unknown=0
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: ran 65 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-c3-verify2.Wr5AkP/repo/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=35012608 rss_80=35012608 rss_120=35045376 rss_160=35045376 rss_200=35045376 peak_rss=35045376 net_delta=32768 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=128237568 rss_80=163414016 rss_120=198754304 rss_160=233865216 rss_200=269156352 peak_rss=269156352 net_delta=140918784 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+
+--- 9. Read-only upstream deps clean check ---
+dep delta: rev=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e dirty=0
+dep layout: rev=4639a577273d97fd9635fa73a875f631819d268f dirty=0
+dep locus: rev=51ecabf64e1aa16a222e028e22092f531191ebab dirty=0
+dep headless: rev=c0b970aba56d39059986fb3fc1bf9ca65e6ab001 dirty=0
+
+=== ALL CLEAN-CLONE VERIFICATION CHECKS PASSED ===

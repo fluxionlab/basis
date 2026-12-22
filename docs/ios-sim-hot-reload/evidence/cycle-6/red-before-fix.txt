@@ -1,0 +1,17 @@
+=== RED BEFORE FIX (9e93809 MOON_AR shim) ===
+--- old_ar.sh content ---
+#!/usr/bin/env bash
+if [[ $# -ge 2 ]]; then
+  mkdir -p "$(dirname "$2")"
+  : > "$2"
+fi
+exit 0
+--- test 1: separated flags (-r -c -s target/ui_native.a foo.o) ---
+repo_ls=-c
+.git
+out_exists=0
+git_status=?? -c
+--- test 2: verify_worktree_clean rejection on ?? -c ---
+RED_CAUGHT: stray '-c' rejected (status='?? -c')
+--- test 3: real moon build argv probe (separated flags confirmed) ---
+MOON_AR_ARGV: [$1]=-r [$2]=-c [$3]=-s [$4]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/fluxionlab/basis/ui_native/ui_native.a [$5]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/fluxionlab/basis/ui_native/__moonbit_link_core__/ui_native.o [$6]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/fluxionlab/basis/ui_native/stub.o [$7]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-backtrace.o [$8]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-c_buffer.o [$9]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-dir.o [$10]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-env.o [$11]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-epoll.o [$12]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-event_bus.o [$13]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-fd_util.o [$14]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-fs.o [$15]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-io_unix.o [$16]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-io_windows.o [$17]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-iocp.o [$18]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-kqueue.o [$19]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-openssl.o [$20]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-process.o [$21]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-runtime.o [$22]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-schannel.o [$23]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-signal.o [$24]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-socket.o [$25]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-stdio.o [$26]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-sync_io.o [$27]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-thread_pool.o [$28]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-tty.o [$29]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-utf.o [$30]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-watch_inotify.o [$31]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-watch_kqueue.o [$32]=/private/tmp/basis-ar-red.fbtu2g/target/native/release/build/runtime-watch_windows.o [$33]=/Users/draco/.moon/lib/moonbit_simdutf.o [$34]=/Users/draco/.moon/lib/simdutf.o

@@ -1,0 +1,46 @@
+=== PR Merge Verification ===
+origin/main=bb2c229efc8ffff47ea854516905efb4ee42c025
+head=796d4e436759d99c9ff2d0690ca9b28ecc0f7d73
+HEAD_IN_ORIGIN_MAIN=1
+796d4e436759d99c9ff2d0690ca9b28ecc0f7d73	refs/heads/ios-sim-hot-reload
+=== Changed files e4dcc5b..origin/main ===
+README.mbt.md
+docs/agent-project-profile.md
+docs/ios-sim-hot-reload/ios-sim-hot-reload-task.md
+docs/mobile-architecture-overview.md
+docs/ui-v2/run.md
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIBackend.h
+platforms/ios_ui/BasisUIBackend.m
+platforms/ios_ui/BasisUIDevHUD.h
+platforms/ios_ui/BasisUIDevHUD.m
+platforms/ios_ui/BasisUIDevReplay.h
+platforms/ios_ui/BasisUIDevReplay.m
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/ios_ui/BasisUIViews.h
+platforms/ios_ui/BasisUIViews.m
+scripts/preview-ios-ui.sh
+scripts/test-ios-preview.sh
+scripts/test-native-hosts.sh
+tools/basis_tool/src/fs.mbt
+tools/basis_tool/src/fs_stub.c
+tools/basis_tool/src/main.mbt
+tools/basis_tool/src/pkg.generated.mbti
+tools/basis_tool/src/preview.mbt
+=== Locked path & src/ check ===
+locked_hits_count=0
+=== Private path check ===
+priv_hits_count=0
+=== Upstream .deps cleanliness ===
+deps.delta.dirty=0
+deps.layout.dirty=0
+deps.locus.dirty=0
+deps.headless.dirty=0
+=== Worktree status ===
+?? docs/ios-sim-hot-reload/evidence/
+?? docs/ios-sim-hot-reload/ios-sim-hot-reload-acceptance.md
+?? docs/ios-sim-hot-reload/ios-sim-hot-reload-review.md
+?? docs/ios-sim-hot-reload/ios-sim-hot-reload.md
+?? docs/ios-sim-hot-reload/retro.md

@@ -1,0 +1,14 @@
+==> iphoneos symbol isolation check
+iphoneos BasisUI.app: dl_syms=1 dev_syms=0 moonbit_init=1
+==> iphonesimulator BasisUIDevHUD.o strict -Wswitch-enum -Werror check
+iphonesimulator BasisUIDevHUD.o: strict_warnings_ok=1
+==> iphoneos BasisUIDevHUD.o strict empty check
+iphoneos BasisUIDevHUD.o: non_empty_syms=2
+==> Phase 1 locked paths & src/ public facade zero-touch check
+locked_path_hits=0
+==> Read-only upstream repos cleanliness check
+dep=delta dirty=0
+dep=layout dirty=0
+dep=locus dirty=0
+dep=headless dirty=0
+ISOLATION_AND_LOCK_CHECK_OK

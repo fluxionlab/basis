@@ -1,0 +1,9 @@
+=== GREEN AFTER FIX (patched MOON_AR shim) ===
+CASE_1_SEPARATED_OK archive=sep.a stray=0
+CASE_2_COMBINED_OK archive=comb.a stray=0
+CASE_3_DASH_COMBINED_OK archive=dashcomb.a stray=0
+CASE_4_DOUBLE_DASH_OK archive=nested/dd.a stray=0
+CASE_5_NO_EXT_OK archive=noext_lib stray=0
+CASE_6_FLAGS_ONLY_OK stray=0
+CASE_7_REAL_MOON_BUILD_OK archive=/tmp/basis-ar-green.BnwVwq/target/native/release/build/fluxionlab/basis/ui_native/ui_native.a stray_dash_c=0
+GREEN_AR_SHIM_ALL_OK

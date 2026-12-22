@@ -1,0 +1,29 @@
+builtin_target_dir_codegen_sec=1.447
+builtin_c_exists=1
+repo_build_unpolluted=1
+==> [ios_standalone] Building src/ui_native release artifact...
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/ios-sim-hot-reload/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.basis.exp.d0, app_name=BasisExpD0)...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.basis.exp.d0...
+BASIS_UI_IOS_SMOKE_OK views=15 accepted_frames=1 instance=1 assets=none alive=1
+iOS UI standalone app verified: app=/tmp/basis-exp-d0e.g4KFby/ios_out/BasisExpD0.app bundle_id=lab.fluxion.basis.exp.d0 app_name=BasisExpD0 moonbit_init=1 assets=0 smoke=1 failed=0 unknown=0
+full_build_and_smoke_baseline_sec=21.664
+app_data_container=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/E532EE6A-C7F9-4A8F-9403-237FAA4444D2
+container_writable_from_host=1
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34373632 rss_80=34406400 rss_120=35045376 rss_160=35045376 rss_200=35045376 peak_rss=35045376 net_delta=671744 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=128286720 rss_80=163479552 rss_120=198819840 rss_160=233930752 rss_200=269221888 peak_rss=269221888 net_delta=140935168 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1

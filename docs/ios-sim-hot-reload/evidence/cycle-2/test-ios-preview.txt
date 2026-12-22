@@ -1,0 +1,35 @@
+==> [test-ios-preview] Running negative discrimination self-checks...
+NEGATIVE_SELF_CHECK_OK rejected=4
+==> [test-ios-preview] Verifying unsafe asset:// URI and symlink escape rejections...
+UNSAFE_ASSET_GUARD_OK
+==> [test-ios-preview] Launching read-only external multi-package module under poisoned python3/npm PATH...
+PREVIEW_READY pid=91162 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewtest preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/40CFD1C6-3DAB-400E-91F5-C38FC7CB057D/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/40CFD1C6-3DAB-400E-91F5-C38FC7CB057D/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.MFKAEF/preview_out/sim.stdout seq=0 assets_seq=0
+INITIAL_MOUNT_OK pid=91162 text=ExtV1 bg=#1d4ed8ff asset=12x8
+COLD_START_COUNTS xcodebuild=1 simctl_install=1
+==> [test-ios-preview] Phase A: Source style/text hot reload...
+PREVIEW_RELOAD_OK seq=1 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=490 clang_ms=1040 swap_ms=162 total_ms=1692 dylib=app_v1.dylib
+==> [test-ios-preview] Phase B: Compile error injection and recovery...
+PREVIEW_RELOAD_ERROR seq=2 pid=91162 stage=moon error=Error: [4074] Missing type annotation for the parameter .
+PREVIEW_RELOAD_OK seq=3 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=489 clang_ms=1078 swap_ms=164 total_ms=1731 dylib=app_v3.dylib
+==> [test-ios-preview] Phase C: Live assets/ PNG replacement...
+PREVIEW_ASSETS_OK assets_seq=1 pid=91162 ok=true staged=1 reloaded=1 dir=assets_v1 total_ms=173
+ASSETS_CLEANUP_OK assets_v1_removed=1
+==> [test-ios-preview] Phase D: 10 consecutive hot-reload rounds...
+PREVIEW_RELOAD_OK seq=4 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=500 clang_ms=1040 swap_ms=167 total_ms=1707 dylib=app_v4.dylib
+PREVIEW_RELOAD_OK seq=5 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=479 clang_ms=1038 swap_ms=169 total_ms=1686 dylib=app_v5.dylib
+PREVIEW_RELOAD_OK seq=6 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=482 clang_ms=1046 swap_ms=64 total_ms=1592 dylib=app_v6.dylib
+PREVIEW_RELOAD_OK seq=7 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=472 clang_ms=1031 swap_ms=166 total_ms=1669 dylib=app_v7.dylib
+PREVIEW_RELOAD_OK seq=8 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=479 clang_ms=1033 swap_ms=163 total_ms=1675 dylib=app_v8.dylib
+PREVIEW_RELOAD_OK seq=9 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=481 clang_ms=1033 swap_ms=161 total_ms=1675 dylib=app_v9.dylib
+PREVIEW_RELOAD_OK seq=10 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=482 clang_ms=1039 swap_ms=65 total_ms=1586 dylib=app_v10.dylib
+PREVIEW_RELOAD_OK seq=11 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=488 clang_ms=1034 swap_ms=156 total_ms=1678 dylib=app_v11.dylib
+PREVIEW_RELOAD_OK seq=12 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=478 clang_ms=1028 swap_ms=156 total_ms=1662 dylib=app_v12.dylib
+PREVIEW_RELOAD_OK seq=13 pid=91162 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=478 clang_ms=1033 swap_ms=164 total_ms=1675 dylib=app_v13.dylib
+DYLIB_CLEANUP_OK remaining=1
+==> [test-ios-preview] Verifying explicit --assets-dir override and zero caller mutation...
+EXPLICIT_ASSETS_OVERRIDE_OK
+==> [test-ios-preview] Verifying --custom single-file mode...
+CUSTOM_MODE_OK caller_untouched=1
+REPO_BUILD_UNPOLLUTED_OK
+RELOAD_TIMINGS_MS samples=[1707 1686 1592 1669 1675 1675 1586 1678 1662 1675] min=1586ms median=1675ms max=1707ms
+iOS Simulator preview M-01 verification passed: pid=91162 rounds=10 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0 median_ms=1675 max_ms=1707 failed=0 unknown=0

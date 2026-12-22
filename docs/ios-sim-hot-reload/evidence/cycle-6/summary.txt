@@ -1,0 +1,60 @@
+=== CYCLE-6 CI SUMMARY ===
+UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=42 golden_reconciled=3 failed=0 unknown=0
+NEGATIVE_SELF_CHECK_OK rejected=12
+EXTERNAL_TMP_ROOT_OK
+UNSAFE_ASSET_GUARD_OK
+INITIAL_MOUNT_OK pid=8687 text=ExtV1 bg=#1d4ed8ff asset=12x8
+ASSETS_CLEANUP_OK assets_v1_removed=1
+DYLIB_CLEANUP_OK remaining=1
+EXPLICIT_ASSETS_OVERRIDE_OK
+CUSTOM_MODE_OK caller_untouched=1
+DEFAULT_MODE_OK pid=15727 views=15 hud_reload_preserve=1
+RELOAD_TIMINGS_MS samples=[1684 1567 1666 1667 1684 1669 1716 1727 1683 1679] min=1567ms median=1679ms max=1727ms
+M01_PASS pid=8687 rounds=10 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0 median_ms=1679 max_ms=1727
+M02_PASS pid=17044 replayed=4 fallback=4 skipped_on_delete=1 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0
+M03_INSPECT_OK views=10 id=4 card_border=#2563ebff(2) frame=8,8,244x48 lines=2 font_size=20 text_w=94.89
+M03_AUDIT_ISOLATION_OK sheet=1 modal=1 closed_restore=1
+M03_ENV_OVERRIDE_OK dark=#111827ff font_size=20->30 text_w=94.89->141.52
+M03_PASS pid=19835 views=10 font_size=20->30 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0
+REPO_BUILD_UNPOLLUTED_OK
+WORKTREE_UNPOLLUTED_OK
+iOS Simulator preview verification passed: phase=all failed=0 unknown=0
+==> All basis CI gates passed.
+host_failures_rejected=311
+=== DEPS ===
+delta: dirty=0
+layout: dirty=0
+locus: dirty=0
+headless: dirty=0
+=== PRIVATE PATHS ===
+NO_PRIVATE_PATHS=1
+=== STRAY -c ===
+FOUND_STRAY_DASH_C=0
+=== DIFF SCOPE ===
+README.mbt.md
+docs/agent-project-profile.md
+docs/mobile-architecture-overview.md
+docs/ui-v2/run.md
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIBackend.h
+platforms/ios_ui/BasisUIBackend.m
+platforms/ios_ui/BasisUIDevHUD.h
+platforms/ios_ui/BasisUIDevHUD.m
+platforms/ios_ui/BasisUIDevReplay.h
+platforms/ios_ui/BasisUIDevReplay.m
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/ios_ui/BasisUIViews.h
+platforms/ios_ui/BasisUIViews.m
+scripts/preview-ios-ui.sh
+scripts/test-ios-preview.sh
+scripts/test-native-hosts.sh
+tools/basis_tool/src/fs.mbt
+tools/basis_tool/src/fs_stub.c
+tools/basis_tool/src/main.mbt
+tools/basis_tool/src/pkg.generated.mbti
+tools/basis_tool/src/preview.mbt
+=== README DOCTESTS ===
+9

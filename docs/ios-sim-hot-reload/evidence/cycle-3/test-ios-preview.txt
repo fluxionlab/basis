@@ -1,0 +1,49 @@
+==> [test-ios-preview] Running negative discrimination self-checks...
+NEGATIVE_SELF_CHECK_OK rejected=7
+==> [test-ios-preview] Verifying unsafe asset:// URI and symlink escape rejections...
+UNSAFE_ASSET_GUARD_OK
+==> [test-ios-preview] Launching read-only external multi-package module under poisoned python3/npm PATH...
+PREVIEW_READY pid=30497 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewtest preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/A01A3990-CEF3-4025-8758-3FB1646D633D/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/A01A3990-CEF3-4025-8758-3FB1646D633D/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.QSSJKI/preview_out/sim.stdout seq=0 assets_seq=0
+INITIAL_MOUNT_OK pid=30497 text=ExtV1 bg=#1d4ed8ff asset=12x8
+COLD_START_COUNTS xcodebuild=1 simctl_install=1
+==> [test-ios-preview] Phase A: Source style/text hot reload...
+PREVIEW_RELOAD_OK seq=1 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=504 clang_ms=1088 swap_ms=152 total_ms=1744 dylib=app_v1.dylib
+==> [test-ios-preview] Phase B: Compile error injection and recovery...
+PREVIEW_RELOAD_ERROR seq=2 pid=30497 stage=moon error=Error: [4074] Missing type annotation for the parameter .
+PREVIEW_RELOAD_OK seq=3 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=483 clang_ms=1076 swap_ms=151 total_ms=1710 dylib=app_v3.dylib
+==> [test-ios-preview] Phase C: Live assets/ PNG replacement...
+PREVIEW_ASSETS_OK assets_seq=1 pid=30497 ok=true staged=1 reloaded=1 dir=assets_v1 total_ms=74
+ASSETS_CLEANUP_OK assets_v1_removed=1
+==> [test-ios-preview] Phase D: 10 consecutive hot-reload rounds...
+PREVIEW_RELOAD_OK seq=4 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=491 clang_ms=1073 swap_ms=164 total_ms=1728 dylib=app_v4.dylib
+PREVIEW_RELOAD_OK seq=5 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1034 swap_ms=66 total_ms=1577 dylib=app_v5.dylib
+PREVIEW_RELOAD_OK seq=6 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=480 clang_ms=1049 swap_ms=159 total_ms=1688 dylib=app_v6.dylib
+PREVIEW_RELOAD_OK seq=7 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=480 clang_ms=1035 swap_ms=64 total_ms=1579 dylib=app_v7.dylib
+PREVIEW_RELOAD_OK seq=8 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=478 clang_ms=1030 swap_ms=158 total_ms=1666 dylib=app_v8.dylib
+PREVIEW_RELOAD_OK seq=9 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=491 clang_ms=1055 swap_ms=157 total_ms=1703 dylib=app_v9.dylib
+PREVIEW_RELOAD_OK seq=10 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=492 clang_ms=1053 swap_ms=156 total_ms=1701 dylib=app_v10.dylib
+PREVIEW_RELOAD_OK seq=11 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=495 clang_ms=1039 swap_ms=158 total_ms=1692 dylib=app_v11.dylib
+PREVIEW_RELOAD_OK seq=12 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=477 clang_ms=1048 swap_ms=157 total_ms=1682 dylib=app_v12.dylib
+PREVIEW_RELOAD_OK seq=13 pid=30497 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=473 clang_ms=1030 swap_ms=152 total_ms=1655 dylib=app_v13.dylib
+DYLIB_CLEANUP_OK remaining=1
+==> [test-ios-preview] Verifying explicit --assets-dir override and zero caller mutation...
+EXPLICIT_ASSETS_OVERRIDE_OK
+==> [test-ios-preview] Verifying --custom single-file mode...
+CUSTOM_MODE_OK caller_untouched=1
+RELOAD_TIMINGS_MS samples=[1728 1577 1688 1579 1666 1703 1701 1692 1682 1655] min=1577ms median=1682ms max=1728ms
+M01_PASS pid=30497 rounds=10 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0 median_ms=1682 max_ms=1728
+==> [test-ios-preview] Starting M-02 composite deep-state replay verification...
+PREVIEW_READY pid=37907 device=72082763-F9D0-4597-9569-6E702C6D3097 bundle_id=lab.fluxion.basis.ui.previewm02 preview_dir=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/A32962C6-5EF7-4A0A-AFC1-5DF4269B5D4D/Library/Caches/BasisPreview ack=/Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Data/Application/A32962C6-5EF7-4A0A-AFC1-5DF4269B5D4D/Library/Caches/BasisPreview/ack.json sim_stdout=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T//basis-ios-preview-test.QSSJKI/m02_out/sim.stdout seq=0 assets_seq=0
+==> [test-ios-preview] M-02: Driving composite deep interaction...
+M02_INTERACTION_OK recorded_events=4 scroll_y=180 text=DeepHello42
+==> [test-ios-preview] M-02: Hot Reload #1 (style/text + viewId drift + deep state preservation)...
+PREVIEW_RELOAD_OK seq=1 pid=37907 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=482 clang_ms=1023 swap_ms=160 total_ms=1665 dylib=app_v1.dylib
+M02_RELOAD_PRESERVE_OK replayed=4 skipped=0 fallback=4 scroll_y=180 asset_loads=4
+==> [test-ios-preview] M-02: Hot Reload #2 (deleted node tolerance)...
+PREVIEW_RELOAD_OK seq=2 pid=37907 ok=true is_dynamic=1 clean_dispose=1 pool_clean=1 dlclose_ok=1 moon_ms=496 clang_ms=1047 swap_ms=161 total_ms=1704 dylib=app_v2.dylib
+M02_DELETED_NODE_TOLERANCE_OK replayed=3 skipped=1
+==> [test-ios-preview] M-02: Resetting state back to root...
+M02_RESET_STATE_OK
+M02_PASS pid=37907 replayed=4 fallback=4 skipped_on_delete=1 hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0
+REPO_BUILD_UNPOLLUTED_OK
+iOS Simulator preview verification passed: phase=all failed=0 unknown=0
