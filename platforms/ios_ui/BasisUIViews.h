@@ -164,6 +164,10 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
                dragging:(BOOL)dragging
            decelerating:(BOOL)decelerating;
 
+#if TARGET_OS_SIMULATOR
+- (void)applyReplayScrollOffset:(CGPoint)offset;
+#endif
+
 - (void)setCanvasPreemptingScroll:(BOOL)preempting;
 
 @end
@@ -210,6 +214,15 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 - (BOOL)synchronizeDirtyState;
 - (BOOL)emitFocusCorrectionIfNeeded;
 - (void)releaseNativeFocusForIsolation;
+#if TARGET_OS_SIMULATOR
+- (void)applyReplayTextSnapshotWithVersion:(int32_t)version
+                                      text:(NSString *)text
+                                  selStart:(int32_t)selStart
+                                    selEnd:(int32_t)selEnd
+                               markedStart:(int32_t)markedStart
+                                 markedEnd:(int32_t)markedEnd
+                                   focused:(BOOL)focused;
+#endif
 - (void)applyTextInputPropsWithBasisVersion:(int32_t)basisVersion
                                    selStart:(int32_t)selStart
                                      selEnd:(int32_t)selEnd

@@ -6967,6 +6967,982 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
+#if TARGET_OS_SIMULATOR
+static NSData *createSolidPNGData(CGSize size, UIColor *color) {
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.scale = 1.0;
+    fmt.opaque = YES;
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt];
+    UIImage *img = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [color setFill];
+        [ctx fillRect:CGRectMake(0.0, 0.0, size.width, size.height)];
+    }];
+    return UIImagePNGRepresentation(img);
+}
+
+static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void)) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeoutSec];
+    while ([deadline timeIntervalSinceNow] > 0.0) {
+        if (predicate()) {
+            return YES;
+        }
+        [[NSRunLoop currentRunLoop]
+            runMode:NSDefaultRunLoopMode
+         beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    }
+    return predicate();
+}
+
+- (void)testBasisUIBackendStaticAndDynamicValidation {
+    BasisUIBackend *staticBackend = [BasisUIBackend staticBackend];
+    XCTAssertNotNil(staticBackend);
+    XCTAssertFalse(staticBackend.isDynamic);
+    XCTAssertTrue(staticBackend.isOpen);
+    XCTAssertNil(staticBackend.dylibPath);
+    [staticBackend ensureMoonBitInitialized];
+    XCTAssertTrue(staticBackend.moonbitInitialized);
+    XCTAssertTrue(staticBackend->fn_moonbit_init != NULL);
+    XCTAssertTrue(staticBackend->fn_moonbit_make_bytes_raw != NULL);
+    XCTAssertTrue(staticBackend->fn_moonbit_decref != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_install != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_register_wake != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_unregister_wake != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_unregister_wake_all != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_select_root != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_mount != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_enqueue_event != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_canvas_pointer != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_flush != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_reconnect != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_reconnect_ext != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_dispose != NULL);
+    XCTAssertTrue(staticBackend->fn_basis_ui_stat != NULL);
+    XCTAssertTrue([staticBackend closeDynamicLibrary]);
+    XCTAssertTrue(staticBackend.isOpen);
+
+    // Reject empty, embedded-NUL, missing, directory, and corrupt non-Mach-O paths cleanly.
+    NSError *err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:@"" error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    err = nil;
+    NSString *nulPath = [NSString stringWithFormat:@"/tmp/bad%cpath.dylib", '\0'];
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:nulPath error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:@"/tmp/basis_nonexistent_hot_reload_xyz.dylib"
+                                           error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    NSString *tmpDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-backend-test-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    XCTAssertTrue([[NSFileManager defaultManager] createDirectoryAtPath:tmpDir
+                                            withIntermediateDirectories:YES
+                                                             attributes:nil
+                                                                  error:nil]);
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:tmpDir error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    NSString *fakeDylib = [tmpDir stringByAppendingPathComponent:@"fake.dylib"];
+    XCTAssertTrue([@"not a mach-o dylib" writeToFile:fakeDylib
+                                          atomically:YES
+                                            encoding:NSUTF8StringEncoding
+                                               error:nil]);
+    err = nil;
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:fakeDylib error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorOpenFailed);
+    [[NSFileManager defaultManager] removeItemAtPath:tmpDir error:nil];
+
+    // Verify prepareWakeDrainForInstance drains wake and supports strict teardown order.
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    XCTAssertEqual(host.backend, staticBackend);
+    XCTAssertEqual(staticBackend->fn_basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+    int32_t inst = staticBackend->fn_basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host.activeInstance = inst;
+    XCTAssertEqual([host tickInstance:inst], 1);
+    XCTAssertGreaterThan(host.activeViewCount, 0U);
+
+    [host prepareWakeDrainForInstance:inst];
+    XCTAssertEqual(host.activeInstance, 0);
+    [host destroyAllViews];
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host disposeInstance:inst], 1);
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual([host deinitPool], 0U);
+}
+
+- (void)testDevAssetsDirOverrideTraversalGuardAndLiveReload {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *baseDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-dev-assets-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    NSString *assetsDir = [baseDir stringByAppendingPathComponent:@"assets"];
+    NSString *outsideFile = [baseDir stringByAppendingPathComponent:@"secret.png"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsDir
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+    NSData *png12x8 = createSolidPNGData(CGSizeMake(12.0, 8.0), UIColor.redColor);
+    NSData *png32x24 = createSolidPNGData(CGSizeMake(32.0, 24.0), UIColor.blueColor);
+    XCTAssertNotNil(png12x8);
+    XCTAssertNotNil(png32x24);
+    XCTAssertTrue([png12x8 writeToFile:outsideFile atomically:YES]);
+
+    NSString *badgePath = [assetsDir stringByAppendingPathComponent:@"badge.png"];
+    XCTAssertTrue([png12x8 writeToFile:badgePath atomically:YES]);
+    NSString *symlinkEscape = [assetsDir stringByAppendingPathComponent:@"escape_link.png"];
+    XCTAssertTrue([fm createSymbolicLinkAtPath:symlinkEscape
+                           withDestinationPath:outsideFile
+                                         error:nil]);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    host.deterministicMeasure = NO;
+    host.autoLoadImages = YES;
+    host.devAssetsDir = assetsDir;
+
+    // Unsafe asset:// paths must all be strictly rejected.
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://../secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub/../../secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset:///secret.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub\\badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://sub//badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://./badge.png"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://badge.png/"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://"]);
+    XCTAssertNil([host resolvedAssetPathForURI:@"asset://escape_link.png"]);
+
+    // Safe asset:// resolves inside devAssetsDir.
+    NSString *resolved = [host resolvedAssetPathForURI:@"asset://badge.png"];
+    XCTAssertEqualObjects(resolved, [badgePath stringByResolvingSymlinksInPath]);
+
+    // Mount an image view via downlink frame and verify initial 12x8 decode.
+    uint8_t frame[512];
+    size_t off = 32U;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_IMAGE);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 80.0, 80.0);
+    off += appendSetImageASCII(frame + off, 1, 10, 0U, "asset://badge.png");
+    initDownlinkHeader(frame, (uint32_t)off, 1, 1, 0, 4, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUIImageView *imgView = (BasisUIImageView *)[host viewForId:1];
+    XCTAssertTrue([imgView isKindOfClass:[BasisUIImageView class]]);
+    XCTAssertTrue(waitForCondition(2.0, ^BOOL {
+        return imgView.loadedImage != nil &&
+               imgView.loadedImage.CGImage != NULL &&
+               CGImageGetWidth(imgView.loadedImage.CGImage) == 12U &&
+               CGImageGetHeight(imgView.loadedImage.CGImage) == 8U;
+    }));
+
+    // Replace badge.png in place with 32x24 and trigger reloadActiveAssets.
+    XCTAssertTrue([png32x24 writeToFile:badgePath atomically:YES]);
+    XCTAssertEqual([host reloadActiveAssets], 1U);
+    XCTAssertTrue(waitForCondition(2.0, ^BOOL {
+        return imgView.loadedImage != nil &&
+               imgView.loadedImage.CGImage != NULL &&
+               CGImageGetWidth(imgView.loadedImage.CGImage) == 32U &&
+               CGImageGetHeight(imgView.loadedImage.CGImage) == 24U;
+    }));
+
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual([host deinitPool], 0U);
+    [fm removeItemAtPath:baseDir error:nil];
+}
+
+- (void)testDevModeMailboxErrorBannerAssetsAndInvalidDylibPreservesLiveApp {
+    // 1. Default non-dev controller must have zero dev container or error banner.
+    UIWindow *nonDevWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHostViewController *nonDevVC = [[BasisUIHostViewController alloc] init];
+    nonDevWindow.rootViewController = nonDevVC;
+    [nonDevWindow makeKeyAndVisible];
+    [nonDevVC.view setNeedsLayout];
+    [nonDevVC.view layoutIfNeeded];
+    XCTAssertFalse(nonDevVC.devModeEnabled);
+    XCTAssertNil(nonDevVC.businessContainerView);
+    XCTAssertFalse(nonDevVC.isErrorBannerVisible);
+    XCTAssertTrue(nonDevVC.mounted);
+    XCTAssertEqual(nonDevVC.uiHost.rootContainerView, nonDevVC.view);
+    XCTAssertTrue([nonDevVC closeHost]);
+
+    // 2. Dev-mode controller isolates businessContainerView, writes ack.json, shows error banner
+    // without tearing down the live app, rejects traversal, updates devAssetsDir, and preserves
+    // live app on bad dylib.
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-vc-dev-%@",
+                                                                  [[NSUUID UUID] UUIDString]]];
+    NSString *assetsV1 = [previewDir stringByAppendingPathComponent:@"assets_v1"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsV1
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+    NSString *manifestPath = [previewDir stringByAppendingPathComponent:@"manifest.txt"];
+    NSString *ackPath = [previewDir stringByAppendingPathComponent:@"ack.json"];
+
+    UIWindow *devWindow = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHostViewController *vc = [[BasisUIHostViewController alloc] init];
+    [vc enableDevModeWithPreviewDir:previewDir];
+    devWindow.rootViewController = vc;
+    [devWindow makeKeyAndVisible];
+    [vc.view setNeedsLayout];
+    [vc.view layoutIfNeeded];
+
+    XCTAssertTrue(vc.devModeEnabled);
+    XCTAssertNotNil(vc.businessContainerView);
+    XCTAssertEqual(vc.uiHost.rootContainerView, vc.businessContainerView);
+    XCTAssertTrue(vc.mounted);
+    NSUInteger initialViews = [vc.uiHost activeViewCount];
+    XCTAssertGreaterThan(initialViews, 0U);
+    BasisUIHost *initialHost = vc.uiHost;
+
+    NSData *ackData0 = [NSData dataWithContentsOfFile:ackPath];
+    XCTAssertNotNil(ackData0);
+    NSDictionary *ack0 = [NSJSONSerialization JSONObjectWithData:ackData0 options:0 error:nil];
+    XCTAssertEqual([ack0[@"pid"] intValue], (int)getpid());
+    XCTAssertEqualObjects(ack0[@"ok"], @YES);
+    XCTAssertEqualObjects(ack0[@"is_dynamic"], @0);
+
+    // Inject compile error via base64 diagnostic.
+    NSString *diag = @"syntax error line 42\nexpected }";
+    NSString *diagB64 =
+        [[diag dataUsingEncoding:NSUTF8StringEncoding] base64EncodedStringWithOptions:0];
+    NSString *m1 = [NSString stringWithFormat:@"seq=1\ndylib=\nbuild_error_b64=%@\n", diagB64];
+    XCTAssertTrue([m1 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+    XCTAssertEqualObjects(vc.lastBuildErrorMessage, diag);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+    XCTAssertEqual([vc.uiHost activeViewCount], initialViews);
+
+    NSDictionary *ack1 =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ack1[@"ok"], @NO);
+    XCTAssertEqual([ack1[@"seq"] longLongValue], 1LL);
+    XCTAssertTrue([ack1[@"error"] containsString:@"syntax error line 42"]);
+
+    // Reject path traversal in dylib field.
+    NSString *m2 = @"seq=2\ndylib=../escape.dylib\nbuild_error=\n";
+    XCTAssertTrue([m2 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+
+    // Update assets_dir via manifest without tearing down app.
+    NSString *mAssets = @"seq=2\nassets_seq=1\nassets_dir=assets_v1\nbuild_error=\n";
+    XCTAssertTrue(
+        [mAssets writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertEqual(vc.lastAppliedAssetsSeq, 1LL);
+    XCTAssertEqualObjects(vc.uiHost.devAssetsDir, [assetsV1 stringByResolvingSymlinksInPath]);
+    NSDictionary *ackAssets =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ackAssets[@"ok"], @YES);
+    XCTAssertEqual([ackAssets[@"assets_seq"] longLongValue], 1LL);
+
+    // Missing dylib leaves old app intact, shows error banner, and advances lastAppliedSeq so
+    // a subsequent assets_seq-only manifest triggers reloadActiveAssets instead of retrying dylib.
+    NSString *assetsV2 = [previewDir stringByAppendingPathComponent:@"assets_v2"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsV2
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+    NSString *m3 = @"seq=3\ndylib=missing_v3.dylib\nbuild_error=\n";
+    XCTAssertTrue([m3 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertEqual(vc.uiHost, initialHost);
+    XCTAssertEqual(vc.lastAppliedSeq, 3LL);
+    XCTAssertTrue(vc.isErrorBannerVisible);
+
+    NSString *mAssetsAfterErr = @"seq=3\nassets_seq=2\nassets_dir=assets_v2\ndylib=missing_v3.dylib\nbuild_error=\n";
+    XCTAssertTrue([mAssetsAfterErr writeToFile:manifestPath
+                                    atomically:YES
+                                      encoding:NSUTF8StringEncoding
+                                         error:nil]);
+    XCTAssertTrue([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertEqual(vc.lastAppliedAssetsSeq, 2LL);
+    XCTAssertEqualObjects(vc.uiHost.devAssetsDir, [assetsV2 stringByResolvingSymlinksInPath]);
+    NSDictionary *ackAssets2 =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ackAssets2[@"ok"], @YES);
+    XCTAssertEqual([ackAssets2[@"seq"] longLongValue], 3LL);
+    XCTAssertEqual([ackAssets2[@"assets_seq"] longLongValue], 2LL);
+    XCTAssertTrue([ackAssets2[@"ui_nodes"] isKindOfClass:[NSArray class]]);
+
+    [vc hideBuildErrorBanner];
+    XCTAssertFalse(vc.isErrorBannerVisible);
+    XCTAssertTrue([vc closeHost]);
+    [fm removeItemAtPath:previewDir error:nil];
+}
+
+- (void)testDevReplayCoalescingCapCancellationAndNonDevZeroOverhead {
+    // Verify exhaustive classification of all 14 basis_ui_uplink_kind_t members.
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_PRESS]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_DOWN]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_UP]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_CANCEL]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_SCROLL_CHANGED]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_FOCUS]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_NAV_TRANSACTION]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_CANVAS_A11Y_ACTION]);
+
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_IMAGE_LOADED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_IMAGE_FAILED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_ENVIRONMENT_CHANGED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_CANVAS_BACKING_LOST]);
+
+    BasisUIDevReplay *replay = [[BasisUIDevReplay alloc] init];
+    XCTAssertEqual(replay.maxEvents, BasisUIDevReplayMaxEvents);
+    XCTAssertEqual(replay.maxEvents, 512U);
+
+    // Non-recordable events are ignored.
+    basis_ui_uplink_event_t imgEv;
+    memset(&imgEv, 0, sizeof(imgEv));
+    imgEv.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
+    imgEv.view_id = 5;
+    XCTAssertEqual([replay recordUplinkEvent:&imgEv viewKind:BASIS_UI_VIEW_IMAGE a11yLabel:@"img"],
+                   BasisUIDevReplayRecordIgnored);
+    XCTAssertEqual(replay.recordedCount, 0U);
+
+    // Consecutive TEXT_INPUT_SNAPSHOT coalesces in place & owns text copy (no dangling pointer).
+    uint16_t u1[] = {'a', 'b'};
+    uint16_t u2[] = {'a', 'b', 'c', 'd'};
+    basis_ui_uplink_event_t txtEv;
+    memset(&txtEv, 0, sizeof(txtEv));
+    txtEv.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+    txtEv.view_id = 10;
+    txtEv.text_utf16 = u1;
+    txtEv.text_utf16_units = 2;
+    txtEv.sel_start = 2;
+    txtEv.sel_end = 2;
+    XCTAssertEqual([replay recordUplinkEvent:&txtEv viewKind:BASIS_UI_VIEW_TEXT_FIELD a11yLabel:@"input"],
+                   BasisUIDevReplayRecordAppended);
+    txtEv.text_utf16 = u2;
+    txtEv.text_utf16_units = 4;
+    txtEv.sel_start = 4;
+    txtEv.sel_end = 4;
+    XCTAssertEqual([replay recordUplinkEvent:&txtEv viewKind:BASIS_UI_VIEW_TEXT_FIELD a11yLabel:@"input"],
+                   BasisUIDevReplayRecordCoalesced);
+    // Clobber stack buffer to verify owned NSString copy.
+    u2[0] = 'Z';
+    XCTAssertEqual(replay.recordedCount, 1U);
+    XCTAssertEqualObjects(replay.entries.firstObject.textValue, @"abcd");
+    XCTAssertTrue(replay.entries.firstObject.event.text_utf16 == NULL);
+
+    // Consecutive SCROLL_CHANGED coalesces in place.
+    basis_ui_uplink_event_t scEv;
+    memset(&scEv, 0, sizeof(scEv));
+    scEv.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+    scEv.view_id = 11;
+    scEv.offset_y = 40.0;
+    XCTAssertEqual([replay recordUplinkEvent:&scEv viewKind:BASIS_UI_VIEW_SCROLL_VIEW a11yLabel:@"sv"],
+                   BasisUIDevReplayRecordAppended);
+    scEv.offset_y = 220.0;
+    XCTAssertEqual([replay recordUplinkEvent:&scEv viewKind:BASIS_UI_VIEW_SCROLL_VIEW a11yLabel:@"sv"],
+                   BasisUIDevReplayRecordCoalesced);
+    XCTAssertEqual(replay.recordedCount, 2U);
+    XCTAssertEqualWithAccuracy(replay.entries.lastObject.event.offset_y, 220.0, 0.001);
+
+    // Consecutive canvas POINTER_MOVE coalesces in place.
+    XCTAssertEqual([replay recordCanvasPointerForViewId:20
+                                               viewKind:BASIS_UI_VIEW_CANVAS_VIEW
+                                              a11yLabel:@"cv"
+                                              pointerId:1
+                                                   kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                      x:10.0
+                                                      y:20.0],
+                   BasisUIDevReplayRecordAppended);
+    XCTAssertEqual([replay recordCanvasPointerForViewId:20
+                                               viewKind:BASIS_UI_VIEW_CANVAS_VIEW
+                                              a11yLabel:@"cv"
+                                              pointerId:1
+                                                   kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                      x:55.0
+                                                      y:66.0],
+                   BasisUIDevReplayRecordCoalesced);
+    XCTAssertEqual(replay.recordedCount, 3U);
+    XCTAssertEqualWithAccuracy(replay.entries.lastObject.canvasX, 55.0, 0.001);
+
+    // NAV_TRANSACTION START -> PROGRESS -> PROGRESS -> (interleaved PRESS) -> CANCEL removes tx cleanly.
+    basis_ui_uplink_event_t navEv;
+    memset(&navEv, 0, sizeof(navEv));
+    navEv.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
+    navEv.view_id = 30;
+    navEv.nav_tx_id = 7;
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_START;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_PROGRESS;
+    navEv.nav_tx_progress = 0.25;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_progress = 0.60;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCoalesced);
+    basis_ui_uplink_event_t pressEv;
+    memset(&pressEv, 0, sizeof(pressEv));
+    pressEv.kind = BASIS_UI_UPLINK_PRESS;
+    pressEv.view_id = 40;
+    XCTAssertEqual([replay recordUplinkEvent:&pressEv viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"btn"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_CANCEL;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCancelled);
+    XCTAssertEqual(replay.recordedCount, 4U);
+    XCTAssertEqual(replay.entries.lastObject.eventKind, BASIS_UI_UPLINK_PRESS);
+    XCTAssertEqual(replay.entries.lastObject.viewId, 40);
+
+    // Orphan CANCEL is safely ignored.
+    navEv.nav_tx_id = 99;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCancelled);
+    XCTAssertEqual(replay.recordedCount, 4U);
+
+    // Verify 512 bounded cap drops oldest entries.
+    [replay clear];
+    for (int32_t i = 0; i < 600; i++) {
+        basis_ui_uplink_event_t p;
+        memset(&p, 0, sizeof(p));
+        p.kind = BASIS_UI_UPLINK_PRESS;
+        p.view_id = 100 + i;
+        XCTAssertEqual([replay recordUplinkEvent:&p viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"b"],
+                       BasisUIDevReplayRecordAppended);
+    }
+    XCTAssertEqual(replay.recordedCount, 512U);
+    XCTAssertEqual(replay.droppedCount, 88U);
+    XCTAssertEqual(replay.entries.firstObject.viewId, 188);
+    XCTAssertEqual(replay.entries.lastObject.viewId, 699);
+
+    // Non-dev host has nil devReplayRecorder (zero recording overhead).
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *prodHost = [[BasisUIHost alloc] initWithHostGen:1
+                                                     poolStartId:1
+                                               rootContainerView:container];
+    XCTAssertNil(prodHost.devReplayRecorder);
+    XCTAssertFalse(prodHost.replaying);
+    XCTAssertEqual([prodHost deinitPool], 0U);
+}
+
+- (void)testDevReplayFallbackDeletedNodeToleranceAndCommandMailbox {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *previewDir =
+        [NSTemporaryDirectory() stringByAppendingPathComponent:
+                                    [NSString stringWithFormat:@"basis-replay-test-%@",
+                                                               [NSUUID UUID].UUIDString]];
+    XCTAssertTrue([fm createDirectoryAtPath:previewDir
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+
+    BasisUIHostViewController *vc = [[BasisUIHostViewController alloc] init];
+    [vc enableDevModeWithPreviewDir:previewDir];
+    vc.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [vc viewDidLayoutSubviews];
+    XCTAssertTrue(vc.mounted);
+    XCTAssertNotNil(vc.devReplayRecorder);
+    XCTAssertEqual(vc.uiHost.devReplayRecorder, vc.devReplayRecorder);
+
+    // Find a real button in the default root so we can test fallback viewId drift + deleted node skip.
+    BasisUIButtonView *anyBtn = nil;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:vc.businessContainerView];
+    while (queue.count > 0U && anyBtn == nil) {
+        UIView *cur = queue.firstObject;
+        [queue removeObjectAtIndex:0U];
+        if ([cur isKindOfClass:[BasisUIButtonView class]] && cur.accessibilityLabel.length > 0U) {
+            anyBtn = (BasisUIButtonView *)cur;
+            break;
+        }
+        [queue addObjectsFromArray:cur.subviews];
+    }
+    XCTAssertNotNil(anyBtn);
+
+    BasisUIDevReplay *rec = vc.devReplayRecorder;
+    [rec clear];
+
+    // 1) Deleted node -> skipped cleanly without crash.
+    basis_ui_uplink_event_t goneEv;
+    memset(&goneEv, 0, sizeof(goneEv));
+    goneEv.kind = BASIS_UI_UPLINK_PRESS;
+    goneEv.view_id = 99999;
+    [rec recordUplinkEvent:&goneEv viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"deleted_nonexistent_btn"];
+
+    // 2) Drifted viewId with matching (a11yLabel, viewKind) -> fallback match succeeds.
+    basis_ui_uplink_event_t driftEv;
+    memset(&driftEv, 0, sizeof(driftEv));
+    driftEv.kind = BASIS_UI_UPLINK_PRESS;
+    driftEv.view_id = anyBtn.viewId + 777;
+    [rec recordUplinkEvent:&driftEv
+                  viewKind:anyBtn.viewKind
+                 a11yLabel:anyBtn.accessibilityLabel];
+
+    NSUInteger replayed = [rec replayIntoHost:vc.uiHost instance:vc.instanceId];
+    XCTAssertEqual(replayed, 1U);
+    XCTAssertEqual(rec.lastFallbackMatchCount, 1U);
+    XCTAssertEqual(rec.lastSkippedCount, 1U);
+    XCTAssertFalse(vc.uiHost.replaying);
+
+    // Test command mailbox: snapshot, unknown action, and reset_state.
+    NSString *cmdPath = [previewDir stringByAppendingPathComponent:@"cmd.txt"];
+    NSString *respPath = [previewDir stringByAppendingPathComponent:@"cmd_resp.json"];
+    NSString *snapCmd = @"cmd_seq=1\naction=snapshot\n";
+    XCTAssertTrue([snapCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevCommandAtPath:cmdPath]);
+    NSDictionary *snapResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(snapResp[@"ok"], @YES);
+    XCTAssertEqual([snapResp[@"cmd_seq"] longLongValue], 1LL);
+    XCTAssertTrue([snapResp[@"ui_nodes"] isKindOfClass:[NSArray class]]);
+
+    NSString *badCmd = @"cmd_seq=2\naction=unknown_op\n";
+    XCTAssertTrue([badCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevCommandAtPath:cmdPath]);
+    NSDictionary *badResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(badResp[@"ok"], @NO);
+
+    NSString *resetCmd = @"cmd_seq=3\naction=reset_state\n";
+    XCTAssertTrue([resetCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(vc.devReplayRecorder.recordedCount, 0U);
+    XCTAssertEqual(vc.devReplayRecorder.lastReplayedCount, 0U);
+    XCTAssertEqual(vc.devReplayRecorder.lastSkippedCount, 0U);
+    NSDictionary *resetResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(resetResp[@"ok"], @YES);
+    XCTAssertEqual([resetResp[@"recorded_events"] unsignedIntegerValue], 0U);
+
+    XCTAssertTrue([vc closeHost]);
+    [fm removeItemAtPath:previewDir error:nil];
+}
+
+static BOOL containsDevHUDViewRecursive(UIView *view) {
+    if ([view isKindOfClass:[BasisUIDevHUDView class]] ||
+        [view.accessibilityIdentifier isEqualToString:@"BasisUIDevHUD"]) {
+        return YES;
+    }
+    for (UIView *sub in view.subviews) {
+        if (containsDevHUDViewRecursive(sub)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static NSSet<NSString *> *auditViolationLabels(NSArray<BasisUIDevHUDAuditViolation *> *items) {
+    NSMutableSet<NSString *> *set = [NSMutableSet set];
+    for (BasisUIDevHUDAuditViolation *v in items) {
+        if (v.a11yLabel.length > 0U) {
+            [set addObject:v.a11yLabel];
+        }
+    }
+    return set;
+}
+
+- (void)testDevHUDNonDevZeroMountAndContainerHitIsolation {
+    // 1. Default non-dev host mounts ZERO Dev HUD views and ZERO businessContainerView wrapper.
+    BasisUIHostViewController *prodVC = [[BasisUIHostViewController alloc] init];
+    prodVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [prodVC.view setNeedsLayout];
+    [prodVC.view layoutIfNeeded];
+    XCTAssertFalse(prodVC.devModeEnabled);
+    XCTAssertNil(prodVC.devHUDView);
+    XCTAssertNil(prodVC.businessContainerView);
+    XCTAssertFalse(containsDevHUDViewRecursive(prodVC.view));
+    XCTAssertTrue([prodVC closeHost]);
+
+    // 2. Exhaustive view kind names for all 14 basis_ui_view_kind_t enum values.
+    const basis_ui_view_kind_t allKinds[14] = {
+        BASIS_UI_VIEW_COLUMN,
+        BASIS_UI_VIEW_ROW,
+        BASIS_UI_VIEW_STACK,
+        BASIS_UI_VIEW_BOX,
+        BASIS_UI_VIEW_TEXT,
+        BASIS_UI_VIEW_BUTTON,
+        BASIS_UI_VIEW_IMAGE,
+        BASIS_UI_VIEW_SCROLL_VIEW,
+        BASIS_UI_VIEW_TEXT_FIELD,
+        BASIS_UI_VIEW_MULTILINE_TEXT_FIELD,
+        BASIS_UI_VIEW_NAVIGATION_STACK,
+        BASIS_UI_VIEW_BOTTOM_SHEET,
+        BASIS_UI_VIEW_CANVAS_VIEW,
+        BASIS_UI_VIEW_MODAL_DIALOG,
+    };
+    for (int i = 0; i < 14; i++) {
+        NSString *name = BasisUIDevViewKindName(allKinds[i]);
+        XCTAssertGreaterThan(name.length, 0U);
+        XCTAssertNotEqualObjects(name, @"unknown");
+    }
+
+    // 3. Dev-mode host isolates HUD as sibling of businessContainerView without polluting counts.
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-hud-unit-%@",
+                                                                  NSUUID.UUID.UUIDString]];
+    BasisUIHostViewController *devVC = [[BasisUIHostViewController alloc] init];
+    [devVC enableDevModeWithPreviewDir:previewDir];
+    devVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [devVC.view setNeedsLayout];
+    [devVC.view layoutIfNeeded];
+    XCTAssertTrue(devVC.mounted);
+    XCTAssertNotNil(devVC.businessContainerView);
+    XCTAssertNotNil(devVC.devHUDView);
+    XCTAssertEqual(devVC.devHUDView.superview, devVC.view);
+    XCTAssertNotEqual(devVC.devHUDView.superview, devVC.businessContainerView);
+    XCTAssertFalse(containsDevHUDViewRecursive(devVC.businessContainerView));
+    XCTAssertEqual(devVC.uiHost.rootContainerView, devVC.businessContainerView);
+
+    NSUInteger baseViewCount = [devVC.uiHost activeViewCount];
+    NSUInteger baseRootChildren = devVC.businessContainerView.subviews.count;
+    XCTAssertGreaterThan(baseViewCount, 0U);
+
+    BasisUIDevHUDView *hud = devVC.devHUDView;
+    [hud layoutIfNeeded];
+    XCTAssertEqual(hud.mode, BasisUIDevHUDModeCollapsed);
+
+    // Collapsed hit-test: capsule catches taps, everything outside passes through (returns nil).
+    CGPoint capsuleCenter = [hud convertPoint:hud.capsuleButton.center
+                                     fromView:hud.capsuleButton.superview];
+    XCTAssertNotNil([hud hitTest:capsuleCenter withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(12.0, 12.0) withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(195.0, 422.0) withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(195.0, 760.0) withEvent:nil]);
+
+    // Toggling expanded/wireframes/inspect/audit never changes activeViewCount or root_children.
+    hud.mode = BasisUIDevHUDModeExpanded;
+    hud.wireframesEnabled = YES;
+    (void)[hud runTouchTargetAudit];
+    hud.mode = BasisUIDevHUDModeInspect;
+    (void)[hud inspectAtPointInContainer:CGPointMake(60.0, 80.0)];
+    hud.mode = BasisUIDevHUDModeCollapsed;
+    XCTAssertEqual([devVC.uiHost activeViewCount], baseViewCount);
+    XCTAssertEqual(devVC.businessContainerView.subviews.count, baseRootChildren);
+
+    XCTAssertTrue([devVC closeHost]);
+    [[NSFileManager defaultManager] removeItemAtPath:previewDir error:nil];
+}
+
+- (void)testDevHUDInspectionSingleAuthorityAndCoreTextReadout {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:container];
+    host.deterministicMeasure = NO;
+
+    BasisUINodeView *col = BasisUICreateViewForKind(1, BASIS_UI_VIEW_COLUMN, host);
+    [col applyLayoutFrame:CGRectMake(10.0, 20.0, 300.0, 240.0)];
+    [col applyBoxStyleWithBgRGBA:0x112233ffU
+                      borderRGBA:0x445566ffU
+                     borderWidth:2.0
+                    cornerRadius:12.0
+                         opacity:0.9
+                        a11yRole:BASIS_UI_A11Y_GROUP
+                       a11yLabel:@"insp_col"
+                   boxStyleFlags:0];
+    [container addSubview:col];
+
+    // Shape a real multiline CoreText paragraph in host.textPool and attach to a BasisUITextView.
+    NSString *sampleText = @"Hello CoreText Inspector\nSecond line sample";
+    unichar buf[128];
+    NSUInteger ulen = MIN((NSUInteger)sampleText.length, 128U);
+    [sampleText getCharacters:buf range:NSMakeRange(0U, ulen)];
+    BasisUiCallbacks cb = [host callbacks];
+    BasisUiMeasureResult mr = cb.measure(
+        cb.context,
+        (const uint16_t *)buf,
+        (int32_t)ulen,
+        18.0,
+        1,
+        240.0,
+        700,
+        0,
+        0,
+        0);
+    XCTAssertGreaterThan(mr.id, 0);
+    BasisUICoreTextParagraph *para =
+        (BasisUICoreTextParagraph *)basis_text_pool_get([host textPool], mr.id);
+    XCTAssertTrue(para != NULL);
+
+    BasisUITextView *tv =
+        (BasisUITextView *)BasisUICreateViewForKind(2, BASIS_UI_VIEW_TEXT, host);
+    [tv applyLayoutFrame:CGRectMake(16.0, 24.0, 240.0, 56.0)];
+    [tv applyBoxStyleWithBgRGBA:0x059669ffU
+                     borderRGBA:0x10b981ffU
+                    borderWidth:1.5
+                   cornerRadius:6.0
+                        opacity:0.85
+                       a11yRole:BASIS_UI_A11Y_TEXT
+                      a11yLabel:@"insp_text"
+                  boxStyleFlags:0];
+    [tv applyShapedTextId:mr.id
+                 textRGBA:0xffffffffU
+                 fontSize:18.0
+                     text:sampleText];
+    [col.contentContainerView addSubview:tv];
+
+    BasisUIDevHUDNodeInspection *info =
+        [BasisUIDevHUDView inspectNode:tv host:host container:container];
+    XCTAssertNotNil(info);
+    XCTAssertEqual(info.viewId, 2);
+    XCTAssertEqual(info.viewKind, BASIS_UI_VIEW_TEXT);
+    XCTAssertEqualObjects(info.viewKindName, @"text");
+    XCTAssertEqualObjects(info.a11yLabel, @"insp_text");
+    XCTAssertTrue(CGRectEqualToRect(info.frame, tv.frame));
+    XCTAssertTrue(CGRectEqualToRect(info.frameInContainer, CGRectMake(26.0, 44.0, 240.0, 56.0)));
+    XCTAssertEqualWithAccuracy(info.parentInsets.top, 24.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.left, 16.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.bottom, 160.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.right, 44.0, 0.01);
+    XCTAssertEqual(info.bgRGBA, 0x059669ffU);
+    XCTAssertEqual(info.borderRGBA, 0x10b981ffU);
+    XCTAssertEqualWithAccuracy(info.borderWidth, 1.5, 0.01);
+    XCTAssertEqualWithAccuracy(info.cornerRadius, 6.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.opacity, 0.85, 0.01);
+    XCTAssertTrue(info.hasTextMetrics);
+    XCTAssertEqualWithAccuracy(info.fontSize, para->fontSize, 0.01);
+    XCTAssertEqual(info.lineCount, para->lineCount);
+    XCTAssertGreaterThanOrEqual(info.lineCount, 2);
+    XCTAssertEqualWithAccuracy(info.textWidth, para->width, 0.01);
+    XCTAssertEqualWithAccuracy(info.textHeight, para->height, 0.01);
+    XCTAssertEqual(info.fontWeight, para->fontWeight);
+    XCTAssertEqual(info.textTruncated, para->truncated);
+
+    // Point hit-test returns deepest visible non-interactive node (BasisUITextView inside Column).
+    BasisUINodeView *hit =
+        [BasisUIDevHUDView deepestVisibleNodeAtPoint:CGPointMake(40.0, 60.0)
+                                         inContainer:container];
+    XCTAssertEqual(hit, tv);
+
+    // Hidden node is skipped by point hit-test.
+    tv.hidden = YES;
+    BasisUINodeView *hitAfterHide =
+        [BasisUIDevHUDView deepestVisibleNodeAtPoint:CGPointMake(40.0, 60.0)
+                                         inContainer:container];
+    XCTAssertEqual(hitAfterHide, col);
+
+    [tv detachFromHost];
+    [tv removeFromSuperview];
+    [col detachFromHost];
+    [col removeFromSuperview];
+    cb.release(cb.context, mr.id);
+    (void)[host deinitPool];
+}
+
+- (void)testDevHUDAuditTouchTargetsModalIsolationAndEnvPersistence {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUINodeView *rootStack = BasisUICreateViewForKind(1, BASIS_UI_VIEW_STACK, nil);
+    [rootStack applyLayoutFrame:container.bounds];
+    [container addSubview:rootStack];
+
+    // Background page container with mixed controls.
+    BasisUINodeView *bgCol = BasisUICreateViewForKind(2, BASIS_UI_VIEW_COLUMN, nil);
+    [bgCol applyLayoutFrame:container.bounds];
+    bgCol.accessibilityLabel = @"bg_col";
+    [rootStack.contentContainerView addSubview:bgCol];
+
+    BasisUINodeView *bgSmallBtn = BasisUICreateViewForKind(3, BASIS_UI_VIEW_BUTTON, nil);
+    [bgSmallBtn applyLayoutFrame:CGRectMake(10.0, 10.0, 32.0, 32.0)];
+    bgSmallBtn.accessibilityLabel = @"bg_small_btn";
+    [bgCol.contentContainerView addSubview:bgSmallBtn];
+
+    BasisUINodeView *bgOkBtn = BasisUICreateViewForKind(4, BASIS_UI_VIEW_BUTTON, nil);
+    [bgOkBtn applyLayoutFrame:CGRectMake(10.0, 50.0, 48.0, 48.0)];
+    bgOkBtn.accessibilityLabel = @"bg_ok_btn";
+    [bgCol.contentContainerView addSubview:bgOkBtn];
+
+    BasisUINodeView *bgSmallTF = BasisUICreateViewForKind(5, BASIS_UI_VIEW_TEXT_FIELD, nil);
+    [bgSmallTF applyLayoutFrame:CGRectMake(10.0, 110.0, 120.0, 30.0)];
+    bgSmallTF.accessibilityLabel = @"bg_small_tf";
+    [bgCol.contentContainerView addSubview:bgSmallTF];
+
+    BasisUINodeView *bgSmallCanvas = BasisUICreateViewForKind(6, BASIS_UI_VIEW_CANVAS_VIEW, nil);
+    [bgSmallCanvas applyLayoutFrame:CGRectMake(10.0, 150.0, 36.0, 36.0)];
+    bgSmallCanvas.accessibilityLabel = @"bg_small_canvas";
+    [bgCol.contentContainerView addSubview:bgSmallCanvas];
+
+    BasisUINodeView *bgNonInteractiveBox = BasisUICreateViewForKind(7, BASIS_UI_VIEW_BOX, nil);
+    [bgNonInteractiveBox applyLayoutFrame:CGRectMake(10.0, 200.0, 24.0, 24.0)];
+    bgNonInteractiveBox.pointerEventsEnabled = NO;
+    bgNonInteractiveBox.accessibilityLabel = @"bg_non_interactive_box";
+    [bgCol.contentContainerView addSubview:bgNonInteractiveBox];
+
+    BasisUINodeView *bgInteractiveBox = BasisUICreateViewForKind(8, BASIS_UI_VIEW_BOX, nil);
+    [bgInteractiveBox applyLayoutFrame:CGRectMake(50.0, 200.0, 24.0, 24.0)];
+    bgInteractiveBox.pointerEventsEnabled = YES;
+    bgInteractiveBox.accessibilityLabel = @"bg_interactive_box";
+    [bgCol.contentContainerView addSubview:bgInteractiveBox];
+
+    BasisUINodeView *bgHiddenBtn = BasisUICreateViewForKind(9, BASIS_UI_VIEW_BUTTON, nil);
+    [bgHiddenBtn applyLayoutFrame:CGRectMake(10.0, 240.0, 20.0, 20.0)];
+    bgHiddenBtn.hidden = YES;
+    bgHiddenBtn.accessibilityLabel = @"bg_hidden_btn";
+    [bgCol.contentContainerView addSubview:bgHiddenBtn];
+
+    // Deeply nested button inside an isolated ancestor (child itself has a11yIsolated == NO).
+    BasisUINodeView *isolatedWrap = BasisUICreateViewForKind(10, BASIS_UI_VIEW_BOX, nil);
+    [isolatedWrap applyLayoutFrame:CGRectMake(10.0, 270.0, 60.0, 60.0)];
+    isolatedWrap.a11yIsolated = YES;
+    [bgCol.contentContainerView addSubview:isolatedWrap];
+    BasisUINodeView *nestedInIsolatedBtn = BasisUICreateViewForKind(11, BASIS_UI_VIEW_BUTTON, nil);
+    [nestedInIsolatedBtn applyLayoutFrame:CGRectMake(0.0, 0.0, 20.0, 20.0)];
+    nestedInIsolatedBtn.accessibilityLabel = @"nested_isolated_btn";
+    [isolatedWrap.contentContainerView addSubview:nestedInIsolatedBtn];
+
+    // NavStack with active page & inactive page.
+    BasisUINavStackView *nav =
+        (BasisUINavStackView *)BasisUICreateViewForKind(12, BASIS_UI_VIEW_NAVIGATION_STACK, nil);
+    [nav applyLayoutFrame:CGRectMake(10.0, 340.0, 300.0, 100.0)];
+    BasisUINodeView *navPage1 = BasisUICreateViewForKind(13, BASIS_UI_VIEW_BUTTON, nil);
+    [navPage1 applyLayoutFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+    navPage1.accessibilityLabel = @"nav_inactive_btn";
+    [nav.contentContainerView addSubview:navPage1];
+    BasisUINodeView *navPage2 = BasisUICreateViewForKind(14, BASIS_UI_VIEW_BUTTON, nil);
+    [navPage2 applyLayoutFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+    navPage2.accessibilityLabel = @"nav_active_btn";
+    [nav.contentContainerView addSubview:navPage2];
+    [nav applyNavOverlayPropsWithActivePageViewId:14
+                                    transactionId:1
+                                            flags:BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE
+                                         progress:0.0];
+    [bgCol.contentContainerView addSubview:nav];
+
+    // BottomSheet (initially closed).
+    BasisUIBottomSheetView *sheet =
+        (BasisUIBottomSheetView *)BasisUICreateViewForKind(20, BASIS_UI_VIEW_BOTTOM_SHEET, nil);
+    [sheet applyLayoutFrame:CGRectMake(0.0, 500.0, 390.0, 344.0)];
+    sheet.pointerEventsEnabled = YES; // pure modal container must NOT be audited itself
+    sheet.accessibilityLabel = @"sheet_overlay";
+    BasisUINodeView *sheetSmallBtn = BasisUICreateViewForKind(21, BASIS_UI_VIEW_BUTTON, nil);
+    [sheetSmallBtn applyLayoutFrame:CGRectMake(20.0, 20.0, 30.0, 30.0)];
+    sheetSmallBtn.accessibilityLabel = @"sheet_small_btn";
+    [sheet.contentContainerView addSubview:sheetSmallBtn];
+    [sheet applyNavOverlayPropsWithActivePageViewId:21 transactionId:1 flags:0 progress:0.0];
+    [rootStack.contentContainerView addSubview:sheet];
+
+    // ModalDialog (initially closed).
+    BasisUIModalDialogView *modal =
+        (BasisUIModalDialogView *)BasisUICreateViewForKind(30, BASIS_UI_VIEW_MODAL_DIALOG, nil);
+    [modal applyLayoutFrame:CGRectMake(40.0, 200.0, 310.0, 220.0)];
+    modal.pointerEventsEnabled = YES; // pure modal container must NOT be audited itself
+    modal.accessibilityLabel = @"modal_overlay";
+    BasisUINodeView *modalSmallBtn = BasisUICreateViewForKind(31, BASIS_UI_VIEW_BUTTON, nil);
+    [modalSmallBtn applyLayoutFrame:CGRectMake(20.0, 20.0, 26.0, 26.0)];
+    modalSmallBtn.accessibilityLabel = @"modal_small_btn";
+    [modal.contentContainerView addSubview:modalSmallBtn];
+    [modal applyNavOverlayPropsWithActivePageViewId:0 transactionId:1 flags:0 progress:0.0];
+    [rootStack.contentContainerView addSubview:modal];
+
+    // Phase 1: No overlay open.
+    NSSet<NSString *> *labels1 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_btn"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_tf"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_canvas"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_interactive_box"]);
+    XCTAssertTrue([labels1 containsObject:@"nav_active_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_ok_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_non_interactive_box"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_hidden_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"nested_isolated_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"nav_inactive_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"sheet_small_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"modal_small_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"sheet_overlay"]);
+    XCTAssertFalse([labels1 containsObject:@"modal_overlay"]);
+
+    // Phase 2: Open BottomSheet with MODAL_A11Y_ISOLATE -> excludes background, flags sheet button.
+    [sheet applyNavOverlayPropsWithActivePageViewId:21
+                                      transactionId:2
+                                              flags:(BASIS_UI_NAV_FLAG_SHEET_OPEN |
+                                                     BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE)
+                                           progress:0.0];
+    NSSet<NSString *> *labels2 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertEqualObjects(labels2, ([NSSet setWithObject:@"sheet_small_btn"]));
+
+    // Phase 3: Open ModalDialog with MODAL_A11Y_ISOLATE -> excludes background & sheet, flags modal button.
+    [modal applyNavOverlayPropsWithActivePageViewId:31
+                                      transactionId:2
+                                              flags:BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE
+                                           progress:0.0];
+    NSSet<NSString *> *labels3 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertEqualObjects(labels3, ([NSSet setWithObject:@"modal_small_btn"]));
+
+    // Phase 4: Persistent environment overrides across hud_reset via BasisUIHostViewController.
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-hud-env-%@",
+                                                                  NSUUID.UUID.UUIDString]];
+    [[NSFileManager defaultManager] createDirectoryAtPath:previewDir
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+    BasisUIHostViewController *devVC = [[BasisUIHostViewController alloc] init];
+    [devVC enableDevModeWithPreviewDir:previewDir];
+    devVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [devVC.view setNeedsLayout];
+    [devVC.view layoutIfNeeded];
+
+    NSString *cmdPath = [previewDir stringByAppendingPathComponent:@"cmd.txt"];
+    NSString *respPath = [previewDir stringByAppendingPathComponent:@"cmd_resp.json"];
+    [@"cmd_seq=1\naction=hud_dark\nmode=dark\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(devVC.devDarkModeOverride, BasisUIDevDarkModeOverrideDark);
+    XCTAssertTrue(devVC.effectiveDarkMode);
+
+    [@"cmd_seq=2\naction=hud_font_scale\nscale=1.5\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqualWithAccuracy(devVC.devFontScaleOverride, 1.5, 0.001);
+    XCTAssertEqualWithAccuracy(devVC.effectiveFontScale, 1.5, 0.001);
+
+    [@"cmd_seq=3\naction=hud_reset\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(devVC.devDarkModeOverride, BasisUIDevDarkModeOverrideDark);
+    XCTAssertEqualWithAccuracy(devVC.devFontScaleOverride, 1.5, 0.001);
+    NSDictionary *resp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    NSDictionary *hudJson = resp[@"hud"];
+    XCTAssertEqualObjects(hudJson[@"mounted"], @YES);
+    XCTAssertEqualObjects(hudJson[@"dark_override"], @"dark");
+    XCTAssertEqualWithAccuracy([hudJson[@"font_scale_override"] doubleValue], 1.5, 0.01);
+    XCTAssertEqualObjects(hudJson[@"effective_dark"], @YES);
+    XCTAssertEqualWithAccuracy([hudJson[@"effective_font_scale"] doubleValue], 1.5, 0.01);
+
+    XCTAssertTrue([devVC closeHost]);
+    [[NSFileManager defaultManager] removeItemAtPath:previewDir error:nil];
+}
+#endif
+
 @end
 
 typedef struct BasisUICustomTreeScan {

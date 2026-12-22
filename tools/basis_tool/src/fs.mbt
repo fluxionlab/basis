@@ -33,6 +33,13 @@ extern "C" fn c_realpath(path : Bytes) -> Bytes = "basis_tool_realpath"
 extern "C" fn c_print_stderr(msg : Bytes) -> Unit = "basis_tool_print_stderr"
 
 ///|
+extern "C" fn c_now_ms() -> Int64 = "basis_tool_now_ms"
+
+///|
+#borrow(path)
+extern "C" fn c_stat_entry(path : Bytes) -> Bytes = "basis_tool_stat_entry"
+
+///|
 fn eprintln(msg : String) -> Unit {
   c_print_stderr(@utf8.encode(msg))
 }
@@ -146,4 +153,116 @@ fn read_text_arg_or_stdin(path : String) -> String {
   } else {
     read_text_file_strict(path)
   }
+}
+
+///|
+fn read_bytes_arg_or_stdin(path : String) -> Bytes {
+  if path == "-" {
+    let bytes = c_read_stdin()
+    let err = c_last_errno()
+    if err != 0 {
+      die("error: failed to read stdin (errno=\{err})")
+    }
+    bytes
+  } else {
+    let bytes = c_read_file(@utf8.encode(path))
+    let err = c_last_errno()
+    if err != 0 {
+      die("error: failed to read file '\{path}' (errno=\{err})")
+    }
+    bytes
+  }
+}
+
+///|
+fn now_ms() -> Int64 {
+  c_now_ms()
+}
+
+///|
+struct EntryStat {
+  kind : Int32
+  size : Int64
+  mtime_sec : Int64
+  mtime_nsec : Int64
+  ino : UInt64
+}
+
+///|
+fn parse_i64_decimal(s : String) -> Int64? {
+  let chars = s.to_array()
+  if chars.length() == 0 {
+    return None
+  }
+  let mut neg = false
+  let mut i = 0
+  if chars[0] == '-' {
+    neg = true
+    i = 1
+    if i >= chars.length() {
+      return None
+    }
+  }
+  let mut acc : Int64 = 0L
+  while i < chars.length() {
+    let c = chars[i]
+    if c < '0' || c > '9' {
+      return None
+    }
+    let d = (c.to_int() - '0'.to_int()).to_int64()
+    acc = acc * 10L + d
+    i += 1
+  }
+  Some(if neg { -acc } else { acc })
+}
+
+///|
+fn parse_u64_decimal(s : String) -> UInt64? {
+  let chars = s.to_array()
+  if chars.length() == 0 {
+    return None
+  }
+  let mut acc : UInt64 = 0UL
+  for c in chars {
+    if c < '0' || c > '9' {
+      return None
+    }
+    let d = (c.to_int() - '0'.to_int()).to_uint64()
+    acc = acc * 10UL + d
+  }
+  Some(acc)
+}
+
+///|
+fn stat_entry_opt(path : String) -> EntryStat? {
+  let raw = c_stat_entry(@utf8.encode(path))
+  if c_last_errno() != 0 {
+    return None
+  }
+  let line = @utf8.decode_lossy(raw)
+  let parts = split_ws_tokens(line)
+  if parts.length() != 5 {
+    return None
+  }
+  let kind = match parse_nonneg_int(parts[0]) {
+    Some(v) => v
+    None => return None
+  }
+  let size = match parse_i64_decimal(parts[1]) {
+    Some(v) => v
+    None => return None
+  }
+  let mtime_sec = match parse_i64_decimal(parts[2]) {
+    Some(v) => v
+    None => return None
+  }
+  let mtime_nsec = match parse_i64_decimal(parts[3]) {
+    Some(v) => v
+    None => return None
+  }
+  let ino = match parse_u64_decimal(parts[4]) {
+    Some(v) => v
+    None => return None
+  }
+  Some({ kind, size, mtime_sec, mtime_nsec, ino })
 }

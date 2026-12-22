@@ -3,7 +3,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     die(
-      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens> ...",
+      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens|now-ms|b64-encode|ack-get|ack-node-has|ack-node-get|ack-node-missing|ack-hud-get|ack-hud-selected-get|ack-hud-audit-has|ack-hud-audit-missing|validate-asset-uri|watch-snapshot|stage-assets> ...",
       code=2,
     )
   }
@@ -102,6 +102,110 @@ fn main {
       }
       let json_path = if args.length() == 6 { args[5] } else { "-" }
       cmd_extract_xcresult_goldens(args[2], args[3], args[4], json_path)
+    }
+    "now-ms" => {
+      if args.length() != 2 {
+        die("Usage: basis_tool now-ms", code=2)
+      }
+      cmd_now_ms()
+    }
+    "b64-encode" => {
+      if args.length() != 2 && args.length() != 3 {
+        die("Usage: basis_tool b64-encode [file|-]", code=2)
+      }
+      let in_path = if args.length() == 3 { args[2] } else { "-" }
+      cmd_b64_encode(in_path)
+    }
+    "ack-get" => {
+      if args.length() != 4 {
+        die("Usage: basis_tool ack-get <json-file|-> <field>", code=2)
+      }
+      cmd_ack_get(args[2], args[3])
+    }
+    "ack-node-has" => {
+      if args.length() != 6 {
+        die(
+          "Usage: basis_tool ack-node-has <json-file|-> <label> <field> <expected>",
+          code=2,
+        )
+      }
+      cmd_ack_node_has(args[2], args[3], args[4], args[5])
+    }
+    "ack-node-get" => {
+      if args.length() != 5 {
+        die(
+          "Usage: basis_tool ack-node-get <json-file|-> <label> <field>",
+          code=2,
+        )
+      }
+      cmd_ack_node_get(args[2], args[3], args[4])
+    }
+    "ack-node-missing" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-node-missing <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_node_missing(args[2], args[3])
+    }
+    "ack-hud-get" => {
+      if args.length() != 4 {
+        die("Usage: basis_tool ack-hud-get <json-file|-> <field>", code=2)
+      }
+      cmd_ack_hud_get(args[2], args[3])
+    }
+    "ack-hud-selected-get" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-selected-get <json-file|-> <field>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_selected_get(args[2], args[3])
+    }
+    "ack-hud-audit-has" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-audit-has <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_audit_has(args[2], args[3])
+    }
+    "ack-hud-audit-missing" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-audit-missing <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_audit_missing(args[2], args[3])
+    }
+    "validate-asset-uri" => {
+      if args.length() != 3 {
+        die("Usage: basis_tool validate-asset-uri <asset://...>", code=2)
+      }
+      cmd_validate_asset_uri(args[2])
+    }
+    "watch-snapshot" => {
+      if args.length() < 4 {
+        die(
+          "Usage: basis_tool watch-snapshot <src|assets|all> <path>...",
+          code=2,
+        )
+      }
+      let paths : Array[String] = []
+      for i = 3; i < args.length(); i = i + 1 {
+        paths.push(args[i])
+      }
+      cmd_watch_snapshot(args[2], paths)
+    }
+    "stage-assets" => {
+      if args.length() != 4 {
+        die("Usage: basis_tool stage-assets <src-dir> <dst-dir>", code=2)
+      }
+      cmd_stage_assets(args[2], args[3])
     }
     other => die("Unknown basis_tool subcommand: \{other}", code=2)
   }

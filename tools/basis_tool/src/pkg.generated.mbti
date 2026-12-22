@@ -6,6 +6,8 @@ package "fluxionlab/basis_tool"
 // Errors
 
 // Types and methods
+type EntryStat
+
 type GoldenCollector
 
 // Type aliases

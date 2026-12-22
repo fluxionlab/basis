@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "moonbit.h"
@@ -294,4 +295,58 @@ void basis_tool_print_stderr(moonbit_bytes_t msg_b) {
   }
   fputc('\n', stderr);
   fflush(stderr);
+}
+
+int64_t basis_tool_now_ms(void) {
+  struct timespec ts;
+  if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
+    return 0;
+  }
+  return (int64_t)ts.tv_sec * 1000LL + (int64_t)(ts.tv_nsec / 1000000L);
+}
+
+moonbit_bytes_t basis_tool_stat_entry(moonbit_bytes_t path_b) {
+  g_last_errno = 0;
+  char *path = bytes_to_cstr(path_b);
+  if (path == NULL) {
+    g_last_errno = ENOMEM;
+    return moonbit_make_bytes(0, 0);
+  }
+  struct stat st;
+  int rc = lstat(path, &st);
+  free(path);
+  if (rc != 0) {
+    g_last_errno = errno ? errno : ENOENT;
+    return moonbit_make_bytes(0, 0);
+  }
+  int kind = 4;
+  if (S_ISREG(st.st_mode)) {
+    kind = 1;
+  } else if (S_ISDIR(st.st_mode)) {
+    kind = 2;
+  } else if (S_ISLNK(st.st_mode)) {
+    kind = 3;
+  }
+#if defined(__APPLE__)
+  long long mtime_sec = (long long)st.st_mtimespec.tv_sec;
+  long long mtime_nsec = (long long)st.st_mtimespec.tv_nsec;
+#else
+  long long mtime_sec = (long long)st.st_mtim.tv_sec;
+  long long mtime_nsec = (long long)st.st_mtim.tv_nsec;
+#endif
+  char buf[160];
+  int n = snprintf(
+      buf,
+      sizeof(buf),
+      "%d %lld %lld %lld %llu",
+      kind,
+      (long long)st.st_size,
+      mtime_sec,
+      mtime_nsec,
+      (unsigned long long)st.st_ino);
+  if (n <= 0 || (size_t)n >= sizeof(buf)) {
+    g_last_errno = EIO;
+    return moonbit_make_bytes(0, 0);
+  }
+  return make_bytes_copy(buf, (size_t)n);
 }

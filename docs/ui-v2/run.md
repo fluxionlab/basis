@@ -223,6 +223,35 @@ done
 
    产物 APK 位于 `_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk`（含 `arm64-v8a` 与 `x86_64` 两份 `libbasis_ui.so`，均核验恰好 1 个 `moonbit_init`）。在主仓未替换默认根时，接入 API 35 设备或模拟器并执行 `BASIS_ANDROID=required bash scripts/test-ui-native.sh` 可运行全部单元、仪器测试（含 API 33 `OnBackInvokedCallback` 兼容、静态 `requestFrameForInstance`、黄金对账及 200 轮真实 View/StaticLayout/JNI 长稳测试）以及仓外多包 APK 烟测。
 
+## iOS Simulator 进程内热重载、状态重放与原生 Dev HUD（macOS）
+
+针对日常 UI 样式与交互迭代，`scripts/preview-ios-ui.sh` 提供**零 `python3` / 零 `npm` 运行依赖**的真实 iOS Simulator 开发态热重载预览工作流（由纯 MoonBit 原生工具 `tools/basis_tool` 提供文件监听指纹、资产安全校验与 JSON 核验）。首次构建并安装开发态 `BasisUI.app` 后，`--watch` 模式通过 `MOON_CC`/`MOON_AR` 垫片、隔离 `--target-dir`（默认 `_build/preview/<key>/`，零污染 `_build/native/`）与预编译缓存的 `iphonesimulator` 运行时 `.o` 文件，增量产出并签名独立 `app_v<N>.dylib`（经 `dlopen(RTLD_NOW | RTLD_LOCAL)` 双层命名空间隔离热切），或原子推送外部 `assets_v<M>/` 资源覆盖，**无需重跑 `xcodebuild`、`simctl install` 或重启模拟器进程（`PID` 恒定）**。
+
+支持三种入口模式（对外部工程与资产目录严格只读零写入）：
+
+```bash
+# 1. 默认内置根（showcase_card_root）
+bash scripts/preview-ios-ui.sh --watch
+
+# 2. 单文件自定义根（不修改调用方文件）
+bash scripts/preview-ios-ui.sh --custom docs/ui-v2/custom_root_template.mbt custom_orders_root --watch
+
+# 3. 仓外只读多包工程（若未显式传 --assets-dir 且 <dir>/assets 存在则自动挂载；可追加 --no-open）
+bash scripts/preview-ios-ui.sh \
+  --external-mod /path/to/external-app \
+  --entry-pkg acme/field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir /path/to/external-assets \
+  --bundle-id lab.fluxion.external.fieldnotes \
+  --app-name FieldNotes \
+  --watch
+```
+
+- **开发态与真机隔离**：所有 `dlopen`、沙盒信箱（`<AppData>/Library/Caches/BasisPreview/`）与 Dev HUD 逻辑均在编译期受 `#if TARGET_OS_SIMULATOR` 隔离，在运行期仅当显式传入 `BASIS_DEV_MODE=1` 时启用；生产构建与 `iphoneos` 真机 SDK 保持零 `dl*` / 开发态符号及 `_moonbit_init == 1`。
+- **确定性交互重放（`BasisUIDevReplay`）**：开发态自动录制上行交互事件（按钮按压、指针、`TextField`/`MultilineTextField` 快照、滚动偏移、`NavigationStack`/`BottomSheet`/`ModalDialog` 事务、画布无障碍动作与同步画布指针），执行连续同类事件有界合并（队列上限 `512`），热重载后先按严格排空顺序销毁并验证旧实例（`basis_ui_unregister_wake_all` -> `destroyAllViews` -> `basis_ui_dispose == 1` -> `isPoolClean` -> `dlclose == 0`），再挂载新代并按序重放（ID 漂移按 `(a11yLabel, viewKind)` 回退，删改节点安全跳过不崩溃，支持一键重置回首屏）。
+- **原生 UIKit Dev HUD（`BasisUIDevHUD`）**：挂接在独立兄弟层（与 `businessContainerView` 严格分离，不污染 `activeViewCount` 与 `root_children`，折叠态悬浮胶囊外 100% 穿透），展开后提供真实 UIKit/CoreText 线框与点选属性检查、对齐 `modalA11yIsolate` 活跃交互层的 `< 44×44pt` 触控热区审计，以及跨热重载与重置持久保持的 Dark Mode / Dynamic Type `fontScale` 实时覆盖与重载/重置控制。
+- **端到端回归与门禁接线**：`scripts/test-ios-preview.sh`（支持 `--phase m01|m02|m03|all`，默认 `all`）覆盖前置毒化 `python3`/`npm` 依赖检验、10 项负向判别自检、只读仓外多包工程（自动/显式资产）、单文件 `--custom` 与默认内置根、编译错误恢复、资产热刷、10 轮热重载洁净度、深层状态重放/容错/重置与 Dev HUD 几何/热区/环境覆盖，并已在 macOS 下接入 `scripts/test-native-hosts.sh` 与 `bash scripts/ci.sh`。
+
 ## 完整 Phase 2 与全仓统一门禁
 
 在主仓（保持默认 `src/ui_native/entry.mbt` 未被临时替换）运行：
@@ -238,8 +267,8 @@ bash scripts/test-external-app.sh
 # 3. Phase 2 完整原生套件（C11 Release 200 轮 RSS + ASan/UBSan + Q-01/Q-02/Q-03 黄金 + Android JNI Clang 42 方法 + 本机 iOS Simulator 全量用例 + test-external-app.sh）
 bash scripts/test-ui-native.sh
 
-# 4. 全仓 7/7 阶段统一门禁（覆盖 Phase 1 + Phase 2 全部回归）
+# 4. 全仓 7/7 阶段统一门禁（覆盖 Phase 1 + Phase 2 全部回归，macOS 下含 test-ios-preview.sh）
 bash scripts/ci.sh
 ```
 
-> 注意：`scripts/test-ios.sh`、`scripts/test-ios-ui.sh` 与 `scripts/build-ios-ui.sh --smoke-test` 独占本机已启动的 iPhone 模拟器，请串行运行，避免并发启动多个模拟器测试进程。
+> 注意：`scripts/test-ios.sh`、`scripts/test-ios-ui.sh`、`scripts/test-ios-preview.sh` 与 `scripts/build-ios-ui.sh --smoke-test` 独占本机已启动的 iPhone 模拟器，请串行运行，避免并发启动多个模拟器测试进程。

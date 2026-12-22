@@ -244,6 +244,27 @@ bash scripts/build-android-ui.sh smoke \
 bash scripts/test-external-app.sh
 ```
 
+### iOS Simulator in-process hot reload, state replay & native Dev HUD (macOS)
+
+For fast UI iteration directly on real UIKit and CoreText without `python3` or `npm` runtime dependencies, use `scripts/preview-ios-ui.sh` (backed by the native MoonBit helper `tools/basis_tool`). After one cold install, `--watch` incrementally compiles and signs `app_v<N>.dylib` (`dlopen` with `RTLD_NOW | RTLD_LOCAL`) and stages updated `assets/` inside the running simulator process (constant `PID`, zero `xcodebuild` or `simctl install` during hot reload). Production builds and `iphoneos` remain statically linked with `#if TARGET_OS_SIMULATOR` isolation and `_moonbit_init == 1`:
+
+```bash
+# Default built-in root, single-file custom root, or read-only external multi-package module
+bash scripts/preview-ios-ui.sh --watch
+bash scripts/preview-ios-ui.sh --custom docs/ui-v2/custom_root_template.mbt custom_orders_root --watch
+bash scripts/preview-ios-ui.sh \
+  --external-mod /path/to/external-app \
+  --entry-pkg acme/field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir /path/to/external-assets \
+  --watch
+
+# End-to-end automated verifier (also wired into scripts/test-native-hosts.sh and scripts/ci.sh on macOS)
+bash scripts/test-ios-preview.sh
+```
+
+Development mode (`BASIS_DEV_MODE=1`) also enables `BasisUIDevReplay` (bounded uplink event recording and fault-tolerant cross-generation state replay across `NavigationStack`, `BottomSheet`, `TextField`, and `ScrollView`, with one-tap reset) and the container-isolated native UIKit `BasisUIDevHUD` (wireframe/frame/CoreText inspector, `modalA11yIsolate`-aware `< 44×44pt` touch-target audit, and persistent Dark Mode / `fontScale` overrides). Pass `--no-open` in headless runs. See the [Phase 2 UI v2 guide](docs/ui-v2/run.md) for details.
+
 For Phase 1 fixed-slot roots (`src/app/` + `src/button_native/`), keep the root and switch hosts via the [native entry](src/button_native/entry.mbt), or keep the host and change the function passed to `@app.mount`. The [counter guide](docs/native-button-app/run.md) shows how to build, check symbols and install a selected root. Follow the platform prerequisites in that guide before running the full suite with `bash scripts/ci.sh`.
 
 | Root | Try it |
