@@ -249,9 +249,43 @@ chmod +x "$ccbin_dir/cc"
 
 cat > "$ccbin_dir/ar" <<'SHIM_EOF'
 #!/usr/bin/env bash
-if [[ $# -ge 2 ]]; then
-  mkdir -p "$(dirname "$2")"
-  : > "$2"
+archive=""
+skip_key=0
+after_dd=0
+for arg in "$@"; do
+  if [[ $after_dd -eq 0 && "$arg" == "--" ]]; then
+    after_dd=1
+    continue
+  fi
+  if [[ "$arg" == -* ]]; then
+    continue
+  fi
+  case "$arg" in
+    *.a)
+      archive="$arg"
+      break
+      ;;
+  esac
+  if [[ $after_dd -eq 0 && $skip_key -eq 0 ]]; then
+    case "$arg" in
+      */*|*[!a-zA-Z]*)
+        archive="$arg"
+        break
+        ;;
+      *)
+        skip_key=1
+        continue
+        ;;
+    esac
+  fi
+  if [[ -z "$archive" ]]; then
+    archive="$arg"
+    break
+  fi
+done
+if [[ -n "$archive" && "$archive" != -* ]]; then
+  mkdir -p -- "$(dirname -- "$archive")"
+  : > "$archive"
 fi
 exit 0
 SHIM_EOF

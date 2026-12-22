@@ -127,7 +127,45 @@ verify_hud_audit_isolation() {
   return 0
 }
 
-# Negative discrimination self-check: verifier MUST reject PID drift, nonzero xcodebuild, pool_clean=0, replay & HUD regressions.
+verify_worktree_clean() {
+  local before="$1"
+  local after="$2"
+  local repo_root="${3:-}"
+  if [[ -n "$repo_root" && -e "$repo_root/-c" ]]; then
+    echo "WORKTREE POLLUTION FAIL: stray '$repo_root/-c' file exists!" >&2
+    return 1
+  fi
+  if printf '%s\n' "$after" | grep -Eq '^.. -c$'; then
+    echo "WORKTREE POLLUTION FAIL: stray '-c' file detected in git status!" >&2
+    return 1
+  fi
+  if [[ "$before" != "$after" ]]; then
+    echo "WORKTREE POLLUTION FAIL: git status changed during preview test!" >&2
+    diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") >&2 || true
+    return 1
+  fi
+  return 0
+}
+
+verify_no_stray_and_archive() {
+  local label="$1"
+  local ws_dir="$2"
+  local target_dir="$3"
+  local archive_name="$4"
+  if [[ -n "$ws_dir" && -e "$ws_dir/-c" ]]; then
+    echo "FAIL: $label created stray '-c' file in $ws_dir" >&2
+    return 1
+  fi
+  local found
+  found="$(find "$target_dir" -type f -name "$archive_name" 2>/dev/null | head -n 1 || true)"
+  if [[ -z "$found" ]]; then
+    echo "FAIL: $label did not create placeholder archive '$archive_name' under $target_dir" >&2
+    return 1
+  fi
+  return 0
+}
+
+# Negative discrimination self-check: verifier MUST reject PID drift, nonzero xcodebuild, pool_clean=0, replay, HUD & worktree pollution regressions.
 echo "==> [test-ios-preview] Running negative discrimination self-checks..."
 if verify_reload_invariants 100 101 true 1 1 1 1 0 0 2>/dev/null; then
   echo "SELF-CHECK FAIL: verifier accepted forged PID drift" >&2
@@ -169,9 +207,34 @@ if verify_hud_audit_isolation 0 0 2>/dev/null; then
   echo "SELF-CHECK FAIL: verifier accepted missing foreground <44pt control in audit" >&2
   exit 1
 fi
-echo "NEGATIVE_SELF_CHECK_OK rejected=10"
+if verify_worktree_clean "" "?? -c" "" 2>/dev/null; then
+  echo "SELF-CHECK FAIL: verifier accepted forged stray '?? -c' file in git status" >&2
+  exit 1
+fi
+if verify_worktree_clean "" "?? stray.tmp" "" 2>/dev/null; then
+  echo "SELF-CHECK FAIL: verifier accepted forged untracked file in git status" >&2
+  exit 1
+fi
+echo "NEGATIVE_SELF_CHECK_OK rejected=12"
 
-tmp_root="$(mktemp -d "${TMPDIR:-/tmp}/basis-ios-preview-test.XXXXXX")"
+# Ensure tmp_root resides strictly outside BASIS_ROOT even when caller sets TMPDIR inside the repo (e.g. test-native-hosts.sh).
+basis_real="$(cd "$BASIS_ROOT" && pwd -P)"
+tmp_base="${TMPDIR:-/tmp}"
+if [[ -d "$tmp_base" ]]; then
+  tmp_base_real="$(cd "$tmp_base" && pwd -P)"
+  if [[ "$tmp_base_real" == "$basis_real" || "$tmp_base_real" == "$basis_real"/* ]]; then
+    tmp_base="/tmp"
+  fi
+else
+  tmp_base="/tmp"
+fi
+tmp_root="$(mktemp -d "${tmp_base%/}/basis-ios-preview-test.XXXXXX")"
+tmp_root_real="$(cd "$tmp_root" && pwd -P)"
+if [[ "$tmp_root_real" == "$basis_real" || "$tmp_root_real" == "$basis_real"/* ]]; then
+  echo "FAIL: test tmp_root must reside outside BASIS_ROOT ($tmp_root_real)" >&2
+  exit 1
+fi
+echo "EXTERNAL_TMP_ROOT_OK"
 poison_bin="$tmp_root/poison_bin"
 spy_dir="$tmp_root/spy"
 preview_out="$tmp_root/preview_out"
@@ -183,11 +246,12 @@ preview_log="$tmp_root/preview.log"
 preview_pid=""
 test_bundle_id="lab.fluxion.basis.ui.previewtest"
 
-# Capture snapshot of main repo _build/native/ before test so we prove zero pollution.
+# Capture snapshot of main repo _build/native/ and git status before test so we prove zero pollution.
 main_native_before=""
 if [[ -d "$BASIS_ROOT/_build/native" ]]; then
   main_native_before="$(basis_tool watch-snapshot all "$BASIS_ROOT/_build/native" 2>/dev/null | cksum)"
 fi
+git_status_before="$(git -C "$BASIS_ROOT" status --porcelain -uall)"
 
 mkdir -p "$poison_bin" "$spy_dir" "$preview_out" "$ext_mod/src/ui_kit" "$ext_mod/src/app" "$ext_assets" "$explicit_assets"
 
@@ -457,6 +521,7 @@ fi
 basis_tool ack-node-has "$ack_path" "title_text" "text" "ExtV1" >/dev/null
 basis_tool ack-node-has "$ack_path" "action_btn" "text" "BtnV1" >/dev/null
 basis_tool ack-node-has "$ack_path" "root_col" "bg" "#1d4ed8ff" >/dev/null
+verify_no_stray_and_archive "external-mod" "$preview_out/ext_wrapper" "$preview_out/target" "entry.a"
 
 deadline_img=$(( $(date +%s) + 15 ))
 while [[ "$(date +%s)" -le "$deadline_img" ]]; do
@@ -677,6 +742,7 @@ custom_after="$(cksum "$custom_mbt")"
 [[ "$custom_before" == "$custom_after" ]] || { echo "FAIL: --custom modified caller file!" >&2; exit 1; }
 custom_ack="$(sed -n 's/.*ack=\([^ ]*\).*/\1/p' "$custom_log" | head -n 1)"
 basis_tool ack-node-has "$custom_ack" "custom_text" "text" "CustomSingleV1" >/dev/null
+verify_no_stray_and_archive "custom" "$custom_out/custom_ws" "$custom_out/target" "ui_native.a"
 echo "CUSTOM_MODE_OK caller_untouched=1"
 
 # 11b. Verify default built-in root mode (no --custom / --external-mod) under poisoned PATH.
@@ -699,6 +765,7 @@ default_seq="$(printf '%s\n' "$default_ready" | sed -n 's/.*seq=\([0-9]*\).*/\1/
 default_resp="$default_pdir/cmd_resp.json"
 [[ -n "$default_pid" && "$default_pid" -gt 0 ]] || { echo "FAIL: invalid default mode PID" >&2; exit 1; }
 [[ "$default_seq" == "0" ]] || { echo "FAIL: default mode codegen failed (seq=$default_seq)" >&2; cat "$default_log" >&2; exit 1; }
+verify_no_stray_and_archive "default" "$BASIS_ROOT" "$default_out/target" "ui_native.a"
 [[ "$(basis_tool ack-get "$default_ack" ok)" == "true" ]] || { echo "FAIL: default mode ack ok!=true" >&2; exit 1; }
 default_views="$(basis_tool ack-get "$default_ack" views)"
 [[ "$default_views" -gt 0 ]] || { echo "FAIL: default mode views <= 0 ($default_views)" >&2; exit 1; }
@@ -1469,7 +1536,7 @@ chmod -R u+w "$m03_mod" 2>/dev/null || true
 echo "M03_PASS pid=$m03_pid views=$base_views font_size=${insp_fs}->${reload_fs} hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0"
 fi # end phase m03|all
 
-# 12. Verify main repo _build/native/ was never polluted by preview runs.
+# 12. Verify main repo _build/native/ and Git working tree were never polluted by preview runs.
 if [[ -n "$main_native_before" ]]; then
   main_native_after="$(basis_tool watch-snapshot all "$BASIS_ROOT/_build/native" 2>/dev/null | cksum)"
   if [[ "$main_native_before" != "$main_native_after" ]]; then
@@ -1477,5 +1544,8 @@ if [[ -n "$main_native_before" ]]; then
     exit 1
   fi
 fi
+git_status_after="$(git -C "$BASIS_ROOT" status --porcelain -uall)"
+verify_worktree_clean "$git_status_before" "$git_status_after" "$BASIS_ROOT"
 echo "REPO_BUILD_UNPOLLUTED_OK"
+echo "WORKTREE_UNPOLLUTED_OK"
 echo "iOS Simulator preview verification passed: phase=$phase failed=0 unknown=0"
