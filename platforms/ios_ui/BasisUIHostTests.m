@@ -6967,6 +6967,460 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
+static UIImage *createSolidTestImageRGBA(CGSize size, UIColor *color) {
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.scale = 1.0;
+    fmt.opaque = YES;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size format:fmt];
+    return [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [color setFill];
+        [ctx fillRect:CGRectMake(0.0, 0.0, size.width, size.height)];
+    }];
+}
+
+static NSData *renderViewInWrapperToRGBA1x(UIView *view, int32_t widthPx, int32_t heightPx) {
+    UIView *wrapper = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, (CGFloat)widthPx, (CGFloat)heightPx)];
+    wrapper.opaque = NO;
+    wrapper.backgroundColor = UIColor.clearColor;
+    [wrapper addSubview:view];
+    [wrapper setNeedsLayout];
+    [wrapper layoutIfNeeded];
+    [view setNeedsDisplay];
+    [view.layer displayIfNeeded];
+    [CATransaction flush];
+    NSData *buf = renderLayerToRGBA1x(wrapper, widthPx, heightPx);
+    [view removeFromSuperview];
+    return buf;
+}
+
+static BOOL rgbaApproximatelyMatches(uint32_t actual, uint32_t expected, int tolerance) {
+    int ar = (int)((actual >> 24) & 0xffU);
+    int ag = (int)((actual >> 16) & 0xffU);
+    int ab = (int)((actual >> 8) & 0xffU);
+    int aa = (int)(actual & 0xffU);
+    int er = (int)((expected >> 24) & 0xffU);
+    int eg = (int)((expected >> 16) & 0xffU);
+    int eb = (int)((expected >> 8) & 0xffU);
+    int ea = (int)(expected & 0xffU);
+    return abs(ar - er) <= tolerance && abs(ag - eg) <= tolerance &&
+           abs(ab - eb) <= tolerance && abs(aa - ea) <= tolerance;
+}
+
+- (void)assertCornersClippedForView:(UIView *)view
+                              width:(int32_t)w
+                             height:(int32_t)h
+                       expectedRGBA:(uint32_t)expectedRGBA
+                               name:(NSString *)name {
+    NSData *buf = renderViewInWrapperToRGBA1x(view, w, h);
+    int32_t corners[4][2] = {
+        { 0, 0 },
+        { w - 1, 0 },
+        { 0, h - 1 },
+        { w - 1, h - 1 },
+    };
+    for (int i = 0; i < 4; i++) {
+        uint32_t px = sampleStraightRGBAFromPremulBuffer(buf, w, h, corners[i][0], corners[i][1]);
+        XCTAssertEqual(px & 0xffU, 0U,
+                       @"%@ corner (%d,%d) must be clipped transparent, got 0x%08x",
+                       name, corners[i][0], corners[i][1], px);
+    }
+    uint32_t center = sampleStraightRGBAFromPremulBuffer(buf, w, h, w / 2, h / 2);
+    XCTAssertTrue(rgbaApproximatelyMatches(center, expectedRGBA, 4),
+                  @"%@ center must match 0x%08x, got 0x%08x",
+                  name, expectedRGBA, center);
+}
+
+- (void)assertCornersFilledForView:(UIView *)view
+                             width:(int32_t)w
+                            height:(int32_t)h
+                      expectedRGBA:(uint32_t)expectedRGBA
+                              name:(NSString *)name {
+    NSData *buf = renderViewInWrapperToRGBA1x(view, w, h);
+    int32_t corners[4][2] = {
+        { 0, 0 },
+        { w - 1, 0 },
+        { 0, h - 1 },
+        { w - 1, h - 1 },
+    };
+    for (int i = 0; i < 4; i++) {
+        uint32_t px = sampleStraightRGBAFromPremulBuffer(buf, w, h, corners[i][0], corners[i][1]);
+        XCTAssertTrue(rgbaApproximatelyMatches(px, expectedRGBA, 4),
+                      @"%@ corner (%d,%d) must be square-filled 0x%08x, got 0x%08x",
+                      name, corners[i][0], corners[i][1], expectedRGBA, px);
+    }
+    uint32_t center = sampleStraightRGBAFromPremulBuffer(buf, w, h, w / 2, h / 2);
+    XCTAssertTrue(rgbaApproximatelyMatches(center, expectedRGBA, 4),
+                  @"%@ center must match 0x%08x, got 0x%08x",
+                  name, expectedRGBA, center);
+}
+
+- (void)testCornerRadiusClippingAcrossViewKinds {
+    const uint32_t kRed = 0xdc2626ffU;
+    const uint32_t kBlue = 0x2563ebffU;
+    const uint32_t kGreen = 0x16a34affU;
+    const uint32_t kOrange = 0xea580cffU;
+    const uint32_t kPurple = 0x7c3aedffU;
+    const uint32_t kTeal = 0x0d9488ffU;
+
+    // 1. BasisUIButtonView (pill r=22 on 120x44, then revert to 0, border+r=16, invalid r).
+    BasisUIButtonView *btn =
+        (BasisUIButtonView *)BasisUICreateViewForKind(1, BASIS_UI_VIEW_BUTTON, nil);
+    [btn applyLayoutFrame:CGRectMake(0.0, 0.0, 120.0, 44.0)];
+    [btn applyBoxStyleWithBgRGBA:kRed
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:22.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_BUTTON
+                       a11yLabel:@"CornerButton"
+                   boxStyleFlags:0];
+    XCTAssertTrue(btn.clipsToBounds);
+    XCTAssertTrue(btn.layer.masksToBounds);
+    [self assertCornersClippedForView:btn width:120 height:44 expectedRGBA:kRed name:@"Button(r=22)"];
+
+    [btn applyBoxStyleWithBgRGBA:kRed
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:0.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_BUTTON
+                       a11yLabel:@"CornerButton"
+                   boxStyleFlags:0];
+    XCTAssertFalse(btn.clipsToBounds);
+    XCTAssertFalse(btn.layer.masksToBounds);
+    [self assertCornersFilledForView:btn width:120 height:44 expectedRGBA:kRed name:@"Button(r=0)"];
+
+    // Border + rounded corners on drawRect: view must clip corners while preserving border.
+    [btn applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    [btn applyBoxStyleWithBgRGBA:kRed
+                      borderRGBA:kGreen
+                     borderWidth:4.0
+                    cornerRadius:16.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_BUTTON
+                       a11yLabel:@"CornerButton"
+                   boxStyleFlags:0];
+    XCTAssertTrue(btn.clipsToBounds);
+    NSData *btnBorderBuf = renderViewInWrapperToRGBA1x(btn, 64, 64);
+    XCTAssertEqual(sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 0, 0) & 0xffU, 0U);
+    XCTAssertEqual(sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 63, 0) & 0xffU, 0U);
+    XCTAssertEqual(sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 0, 63) & 0xffU, 0U);
+    XCTAssertEqual(sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 63, 63) & 0xffU, 0U);
+    uint32_t btnBorderEdge = sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 32, 1);
+    XCTAssertTrue(rgbaApproximatelyMatches(btnBorderEdge, kGreen, 4),
+                  @"Button border at top edge must remain visible, got 0x%08x", btnBorderEdge);
+    uint32_t btnBorderCenter = sampleStraightRGBAFromPremulBuffer(btnBorderBuf, 64, 64, 32, 32);
+    XCTAssertTrue(rgbaApproximatelyMatches(btnBorderCenter, kRed, 4),
+                  @"Button center must match fill, got 0x%08x", btnBorderCenter);
+
+    // Negative / NaN cornerRadius sanitizes to 0 and disables clipping.
+    [btn applyBoxStyleWithBgRGBA:kRed
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:-10.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_BUTTON
+                       a11yLabel:@"CornerButton"
+                   boxStyleFlags:0];
+    XCTAssertEqualWithAccuracy(btn.layer.cornerRadius, 0.0, 0.001);
+    XCTAssertFalse(btn.clipsToBounds);
+    [btn applyBoxStyleWithBgRGBA:kRed
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:NAN
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_BUTTON
+                       a11yLabel:@"CornerButton"
+                   boxStyleFlags:0];
+    XCTAssertEqualWithAccuracy(btn.layer.cornerRadius, 0.0, 0.001);
+    XCTAssertFalse(btn.clipsToBounds);
+    [btn detachFromHost];
+
+    // 2. BasisUITextView (drawRect: view with opaque bg).
+    BasisUITextView *textView =
+        (BasisUITextView *)BasisUICreateViewForKind(2, BASIS_UI_VIEW_TEXT, nil);
+    [textView applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    [textView applyBoxStyleWithBgRGBA:kBlue
+                           borderRGBA:0U
+                          borderWidth:0.0
+                         cornerRadius:16.0
+                              opacity:1.0
+                             a11yRole:BASIS_UI_A11Y_TEXT
+                            a11yLabel:@"CornerText"
+                        boxStyleFlags:0];
+    XCTAssertTrue(textView.clipsToBounds);
+    XCTAssertTrue(textView.layer.masksToBounds);
+    [self assertCornersClippedForView:textView width:64 height:64 expectedRGBA:kBlue name:@"Text(r=16)"];
+    [textView applyBoxStyleWithBgRGBA:kBlue
+                           borderRGBA:0U
+                          borderWidth:0.0
+                         cornerRadius:0.0
+                              opacity:1.0
+                             a11yRole:BASIS_UI_A11Y_TEXT
+                            a11yLabel:@"CornerText"
+                        boxStyleFlags:0];
+    XCTAssertFalse(textView.clipsToBounds);
+    XCTAssertFalse(textView.layer.masksToBounds);
+    [self assertCornersFilledForView:textView width:64 height:64 expectedRGBA:kBlue name:@"Text(r=0)"];
+    [textView detachFromHost];
+
+    // 3. BasisUIImageView: (a) opaque bg, (b) clear bg with opaque bitmap drawn in drawRect:.
+    BasisUIImageView *imgBg =
+        (BasisUIImageView *)BasisUICreateViewForKind(3, BASIS_UI_VIEW_IMAGE, nil);
+    [imgBg applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    [imgBg applyBoxStyleWithBgRGBA:kTeal
+                        borderRGBA:0U
+                       borderWidth:0.0
+                      cornerRadius:16.0
+                           opacity:1.0
+                          a11yRole:BASIS_UI_A11Y_IMAGE
+                         a11yLabel:@"CornerImageBg"
+                     boxStyleFlags:0];
+    XCTAssertTrue(imgBg.clipsToBounds);
+    [self assertCornersClippedForView:imgBg width:64 height:64 expectedRGBA:kTeal name:@"ImageBg(r=16)"];
+    [imgBg applyBoxStyleWithBgRGBA:kTeal
+                        borderRGBA:0U
+                       borderWidth:0.0
+                      cornerRadius:0.0
+                           opacity:1.0
+                          a11yRole:BASIS_UI_A11Y_IMAGE
+                         a11yLabel:@"CornerImageBg"
+                     boxStyleFlags:0];
+    XCTAssertFalse(imgBg.clipsToBounds);
+    [self assertCornersFilledForView:imgBg width:64 height:64 expectedRGBA:kTeal name:@"ImageBg(r=0)"];
+    [imgBg detachFromHost];
+
+    BasisUIImageView *imgBmp =
+        (BasisUIImageView *)BasisUICreateViewForKind(4, BASIS_UI_VIEW_IMAGE, nil);
+    [imgBmp applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    imgBmp.loadedImage = createSolidTestImageRGBA(CGSizeMake(64.0, 64.0), BasisUIColorFromRGBA(kOrange));
+    [imgBmp applyBoxStyleWithBgRGBA:0U
+                         borderRGBA:0U
+                        borderWidth:0.0
+                       cornerRadius:16.0
+                            opacity:1.0
+                           a11yRole:BASIS_UI_A11Y_IMAGE
+                          a11yLabel:@"CornerImageBmp"
+                      boxStyleFlags:0];
+    XCTAssertTrue(imgBmp.clipsToBounds);
+    [self assertCornersClippedForView:imgBmp width:64 height:64 expectedRGBA:kOrange name:@"ImageBmp(r=16)"];
+    [imgBmp applyBoxStyleWithBgRGBA:0U
+                         borderRGBA:0U
+                        borderWidth:0.0
+                       cornerRadius:0.0
+                            opacity:1.0
+                           a11yRole:BASIS_UI_A11Y_IMAGE
+                          a11yLabel:@"CornerImageBmp"
+                      boxStyleFlags:0];
+    XCTAssertFalse(imgBmp.clipsToBounds);
+    [self assertCornersFilledForView:imgBmp width:64 height:64 expectedRGBA:kOrange name:@"ImageBmp(r=0)"];
+    [imgBmp detachFromHost];
+
+    // 4. BasisUICanvasView (layer.contents backing image; clipsToBounds must stay YES even at r=0).
+    BasisUICanvasView *canvas =
+        (BasisUICanvasView *)BasisUICreateViewForKind(5, BASIS_UI_VIEW_CANVAS_VIEW, nil);
+    [canvas applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    uint8_t locusBuf[256];
+    size_t locusOff = 24U + writeLocusRect(locusBuf + 24U, 0.0, 0.0, 64.0, 64.0);
+    locusOff += writeLocusDrawRectFill(
+        locusBuf + locusOff,
+        0.0,
+        0.0,
+        64.0,
+        64.0,
+        (double)0xea / 255.0,
+        (double)0x58 / 255.0,
+        (double)0x0c / 255.0,
+        1.0);
+    (void)writeLocusHeader(locusBuf, 1, 1, (int32_t)locusOff, 0);
+    XCTAssertTrue([canvas applyCanvasFrameWithFlags:BASIS_UI_CANVAS_FLAG_FULL_REDRAW
+                                       logicalWidth:64.0
+                                      logicalHeight:64.0
+                                              scale:1.0
+                                          wireBytes:locusBuf
+                                            wireLen:locusOff]);
+    [canvas applyBoxStyleWithBgRGBA:0U
+                         borderRGBA:0U
+                        borderWidth:0.0
+                       cornerRadius:16.0
+                            opacity:1.0
+                           a11yRole:BASIS_UI_A11Y_CANVAS
+                          a11yLabel:@"CornerCanvas"
+                      boxStyleFlags:0];
+    XCTAssertTrue(canvas.clipsToBounds);
+    [self assertCornersClippedForView:canvas width:64 height:64 expectedRGBA:kOrange name:@"Canvas(r=16)"];
+    [canvas applyBoxStyleWithBgRGBA:0U
+                         borderRGBA:0U
+                        borderWidth:0.0
+                       cornerRadius:0.0
+                            opacity:1.0
+                           a11yRole:BASIS_UI_A11Y_CANVAS
+                          a11yLabel:@"CornerCanvas"
+                      boxStyleFlags:0];
+    XCTAssertTrue(canvas.clipsToBounds, @"Canvas must keep clipsToBounds=YES at cornerRadius=0");
+    [self assertCornersFilledForView:canvas width:64 height:64 expectedRGBA:kOrange name:@"Canvas(r=0)"];
+    [canvas detachFromHost];
+
+    // 5. BasisUIBoxView container with cornerRadius>0 and clips_to_bounds=false:
+    //    rounded background corners, clipsToBounds stays NO, overflowing child remains visible.
+    BasisUIBoxView *box =
+        (BasisUIBoxView *)BasisUICreateViewForKind(6, BASIS_UI_VIEW_BOX, nil);
+    [box applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    [box applyBoxStyleWithBgRGBA:kPurple
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:16.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_GROUP
+                       a11yLabel:@"CornerBox"
+                   boxStyleFlags:0];
+    XCTAssertFalse(box.clipsToBounds);
+    XCTAssertFalse(box.layer.masksToBounds);
+    [self assertCornersClippedForView:box width:64 height:64 expectedRGBA:kPurple name:@"Box(r=16)"];
+    UIView *overflowChild = [[UIView alloc] initWithFrame:CGRectMake(56.0, 22.0, 20.0, 20.0)];
+    overflowChild.backgroundColor = BasisUIColorFromRGBA(kGreen);
+    [box addSubview:overflowChild];
+    UIView *boxWrap = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 96.0, 64.0)];
+    boxWrap.opaque = NO;
+    boxWrap.backgroundColor = UIColor.clearColor;
+    [boxWrap addSubview:box];
+    [CATransaction flush];
+    NSData *boxWrapBuf = renderLayerToRGBA1x(boxWrap, 96, 64);
+    uint32_t overflowPx = sampleStraightRGBAFromPremulBuffer(boxWrapBuf, 96, 64, 70, 32);
+    XCTAssertTrue(rgbaApproximatelyMatches(overflowPx, kGreen, 4),
+                  @"Unclipped Box child overflow must stay visible, got 0x%08x", overflowPx);
+    [box removeFromSuperview];
+    [overflowChild removeFromSuperview];
+    [box applyBoxStyleWithBgRGBA:kPurple
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:0.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_GROUP
+                       a11yLabel:@"CornerBox"
+                   boxStyleFlags:0];
+    [self assertCornersFilledForView:box width:64 height:64 expectedRGBA:kPurple name:@"Box(r=0)"];
+    [box detachFromHost];
+
+    // 6. BasisUITextFieldView & BasisUIMultilineTextFieldView.
+    BasisUITextFieldView *tf =
+        (BasisUITextFieldView *)BasisUICreateViewForKind(7, BASIS_UI_VIEW_TEXT_FIELD, nil);
+    [tf applyLayoutFrame:CGRectMake(0.0, 0.0, 120.0, 44.0)];
+    [tf applyBoxStyleWithBgRGBA:kBlue
+                     borderRGBA:0U
+                    borderWidth:0.0
+                   cornerRadius:12.0
+                        opacity:1.0
+                       a11yRole:BASIS_UI_A11Y_TEXT_FIELD
+                      a11yLabel:@"CornerTF"
+                  boxStyleFlags:0];
+    XCTAssertTrue(tf.clipsToBounds);
+    [self assertCornersClippedForView:tf width:120 height:44 expectedRGBA:kBlue name:@"TextField(r=12)"];
+    [tf applyBoxStyleWithBgRGBA:kBlue
+                     borderRGBA:0U
+                    borderWidth:0.0
+                   cornerRadius:0.0
+                        opacity:1.0
+                       a11yRole:BASIS_UI_A11Y_TEXT_FIELD
+                      a11yLabel:@"CornerTF"
+                  boxStyleFlags:0];
+    XCTAssertFalse(tf.clipsToBounds);
+    [self assertCornersFilledForView:tf width:120 height:44 expectedRGBA:kBlue name:@"TextField(r=0)"];
+    [tf detachFromHost];
+
+    BasisUIMultilineTextFieldView *mtf =
+        (BasisUIMultilineTextFieldView *)BasisUICreateViewForKind(8, BASIS_UI_VIEW_MULTILINE_TEXT_FIELD, nil);
+    [mtf applyLayoutFrame:CGRectMake(0.0, 0.0, 120.0, 64.0)];
+    [mtf applyBoxStyleWithBgRGBA:kBlue
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:12.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_TEXT_FIELD
+                       a11yLabel:@"CornerMTF"
+                   boxStyleFlags:0];
+    XCTAssertTrue(mtf.clipsToBounds);
+    [self assertCornersClippedForView:mtf width:120 height:64 expectedRGBA:kBlue name:@"MultilineTF(r=12)"];
+    [mtf applyBoxStyleWithBgRGBA:kBlue
+                      borderRGBA:0U
+                     borderWidth:0.0
+                    cornerRadius:0.0
+                         opacity:1.0
+                        a11yRole:BASIS_UI_A11Y_TEXT_FIELD
+                       a11yLabel:@"CornerMTF"
+                   boxStyleFlags:0];
+    XCTAssertFalse(mtf.clipsToBounds);
+    [self assertCornersFilledForView:mtf width:120 height:64 expectedRGBA:kBlue name:@"MultilineTF(r=0)"];
+    [mtf detachFromHost];
+
+    // 7. BasisUIScrollView (clipsToBounds stays YES both at r=16 and r=0).
+    BasisUIScrollView *sv =
+        (BasisUIScrollView *)BasisUICreateViewForKind(9, BASIS_UI_VIEW_SCROLL_VIEW, nil);
+    [sv applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+    [sv applyScrollPropsWithFlags:BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED
+                     contentWidth:64.0
+                    contentHeight:128.0
+                          offsetX:0.0
+                          offsetY:0.0];
+    UIView *svFill = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 64.0, 128.0)];
+    svFill.backgroundColor = BasisUIColorFromRGBA(kTeal);
+    [sv.contentContainerView addSubview:svFill];
+    [sv applyBoxStyleWithBgRGBA:0U
+                     borderRGBA:0U
+                    borderWidth:0.0
+                   cornerRadius:16.0
+                        opacity:1.0
+                       a11yRole:BASIS_UI_A11Y_SCROLL_AREA
+                      a11yLabel:@"CornerScroll"
+                  boxStyleFlags:0];
+    XCTAssertTrue(sv.clipsToBounds);
+    [self assertCornersClippedForView:sv width:64 height:64 expectedRGBA:kTeal name:@"ScrollView(r=16)"];
+    [sv applyBoxStyleWithBgRGBA:0U
+                     borderRGBA:0U
+                    borderWidth:0.0
+                   cornerRadius:0.0
+                        opacity:1.0
+                       a11yRole:BASIS_UI_A11Y_SCROLL_AREA
+                      a11yLabel:@"CornerScroll"
+                  boxStyleFlags:0];
+    XCTAssertTrue(sv.clipsToBounds, @"ScrollView must keep clipsToBounds=YES at cornerRadius=0");
+    [self assertCornersFilledForView:sv width:64 height:64 expectedRGBA:kTeal name:@"ScrollView(r=0)"];
+    [sv detachFromHost];
+
+    // 8. Overlay views (NavStack, BottomSheet, ModalDialog) keep clipsToBounds=YES.
+    basis_ui_view_kind_t overlayKinds[3] = {
+        BASIS_UI_VIEW_NAVIGATION_STACK,
+        BASIS_UI_VIEW_BOTTOM_SHEET,
+        BASIS_UI_VIEW_MODAL_DIALOG,
+    };
+    for (int i = 0; i < 3; i++) {
+        BasisUINodeView *overlay = BasisUICreateViewForKind(10 + i, overlayKinds[i], nil);
+        NSString *name = [NSString stringWithFormat:@"Overlay(%d)", (int)overlayKinds[i]];
+        [overlay applyLayoutFrame:CGRectMake(0.0, 0.0, 64.0, 64.0)];
+        [overlay applyBoxStyleWithBgRGBA:kPurple
+                              borderRGBA:0U
+                             borderWidth:0.0
+                            cornerRadius:16.0
+                                 opacity:1.0
+                                a11yRole:BASIS_UI_A11Y_GROUP
+                               a11yLabel:name
+                           boxStyleFlags:0];
+        XCTAssertTrue(overlay.clipsToBounds, @"%@ must keep clipsToBounds=YES at r=16", name);
+        [self assertCornersClippedForView:overlay width:64 height:64 expectedRGBA:kPurple name:name];
+        [overlay applyBoxStyleWithBgRGBA:kPurple
+                              borderRGBA:0U
+                             borderWidth:0.0
+                            cornerRadius:0.0
+                                 opacity:1.0
+                                a11yRole:BASIS_UI_A11Y_GROUP
+                               a11yLabel:name
+                           boxStyleFlags:0];
+        XCTAssertTrue(overlay.clipsToBounds, @"%@ must keep clipsToBounds=YES at r=0", name);
+        [self assertCornersFilledForView:overlay width:64 height:64 expectedRGBA:kPurple name:name];
+        [overlay detachFromHost];
+    }
+}
+
 #if TARGET_OS_SIMULATOR
 static NSData *createSolidPNGData(CGSize size, UIColor *color) {
     UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
