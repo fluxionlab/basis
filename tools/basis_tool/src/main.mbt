@@ -3,7 +3,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     die(
-      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens|now-ms|b64-encode|ack-get|ack-node-has|ack-node-get|ack-node-missing|validate-asset-uri|watch-snapshot|stage-assets> ...",
+      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens|now-ms|b64-encode|ack-get|ack-node-has|ack-node-get|ack-node-missing|ack-hud-get|ack-hud-selected-get|ack-hud-audit-has|ack-hud-audit-missing|validate-asset-uri|watch-snapshot|stage-assets> ...",
       code=2,
     )
   }
@@ -148,6 +148,39 @@ fn main {
         )
       }
       cmd_ack_node_missing(args[2], args[3])
+    }
+    "ack-hud-get" => {
+      if args.length() != 4 {
+        die("Usage: basis_tool ack-hud-get <json-file|-> <field>", code=2)
+      }
+      cmd_ack_hud_get(args[2], args[3])
+    }
+    "ack-hud-selected-get" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-selected-get <json-file|-> <field>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_selected_get(args[2], args[3])
+    }
+    "ack-hud-audit-has" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-audit-has <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_audit_has(args[2], args[3])
+    }
+    "ack-hud-audit-missing" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-hud-audit-missing <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_hud_audit_missing(args[2], args[3])
     }
     "validate-asset-uri" => {
       if args.length() != 3 {

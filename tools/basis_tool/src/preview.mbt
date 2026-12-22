@@ -426,3 +426,124 @@ fn cmd_stage_assets(src_dir : String, dst_dir : String) -> Unit {
   stage_assets_walk(src_root, dst_dir, "", count)
   println(count.val.to_string())
 }
+
+///|
+fn parse_json_obj(path : String) -> Map[String, Json] {
+  let raw = read_text_arg_or_stdin(path)
+  let root = @json.parse(raw) catch {
+    err => die("Failed to parse JSON in '\{path}': \{err}")
+  }
+  match root {
+    Json::Object(m) => m
+    _ => die("Expected top-level JSON object in '\{path}'")
+  }
+}
+
+///|
+fn json_scalar_string(v : Json) -> String? {
+  match v {
+    Json::String(s) => Some(s)
+    Json::True => Some("true")
+    Json::False => Some("false")
+    Json::Number(n, repr~) =>
+      match repr {
+        Some(r) => Some(r)
+        None => Some(n.to_string())
+      }
+    _ => None
+  }
+}
+
+///|
+fn cmd_ack_hud_get(path : String, field : String) -> Unit {
+  let obj = parse_json_obj(path)
+  let hud = match obj.get("hud") {
+    Some(Json::Object(m)) => m
+    _ => die("Missing 'hud' object in '\{path}'")
+  }
+  match hud.get(field) {
+    Some(v) =>
+      match json_scalar_string(v) {
+        Some(s) => println(s)
+        None => die("JSON field 'hud.\{field}' is not a scalar in '\{path}'")
+      }
+    None => die("Missing JSON field 'hud.\{field}' in '\{path}'")
+  }
+}
+
+///|
+fn cmd_ack_hud_selected_get(path : String, field : String) -> Unit {
+  let obj = parse_json_obj(path)
+  let hud = match obj.get("hud") {
+    Some(Json::Object(m)) => m
+    _ => die("Missing 'hud' object in '\{path}'")
+  }
+  let sel = match hud.get("selected") {
+    Some(Json::Object(m)) => m
+    _ => die("Missing or null 'hud.selected' object in '\{path}'")
+  }
+  match sel.get(field) {
+    Some(v) =>
+      match json_scalar_string(v) {
+        Some(s) => println(s)
+        None =>
+          die("JSON field 'hud.selected.\{field}' is not a scalar in '\{path}'")
+      }
+    None => die("Missing JSON field 'hud.selected.\{field}' in '\{path}'")
+  }
+}
+
+///|
+fn cmd_ack_hud_audit_has(path : String, label : String) -> Unit {
+  let obj = parse_json_obj(path)
+  let hud = match obj.get("hud") {
+    Some(Json::Object(m)) => m
+    _ => die("Missing 'hud' object in '\{path}'")
+  }
+  let list = match hud.get("audit_violations") {
+    Some(Json::Array(xs)) => xs
+    _ => die("Missing 'hud.audit_violations' array in '\{path}'")
+  }
+  for item in list {
+    let n = match item {
+      Json::Object(m) => m
+      _ => continue
+    }
+    match n.get("label") {
+      Some(Json::String(s)) =>
+        if s == label {
+          println("MATCH")
+          return
+        }
+      _ => ()
+    }
+  }
+  die("hud.audit_violations missing label='\{label}'")
+}
+
+///|
+fn cmd_ack_hud_audit_missing(path : String, label : String) -> Unit {
+  let obj = parse_json_obj(path)
+  let hud = match obj.get("hud") {
+    Some(Json::Object(m)) => m
+    _ => die("Missing 'hud' object in '\{path}'")
+  }
+  let list = match hud.get("audit_violations") {
+    Some(Json::Array(xs)) => xs
+    _ => die("Missing 'hud.audit_violations' array in '\{path}'")
+  }
+  for item in list {
+    let n = match item {
+      Json::Object(m) => m
+      _ => continue
+    }
+    match n.get("label") {
+      Some(Json::String(s)) =>
+        if s == label {
+          die("hud.audit_violations unexpectedly contains label='\{label}'")
+        }
+      _ => ()
+    }
+  }
+  println("MISSING_OK")
+}

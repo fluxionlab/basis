@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end automated verifier for iOS Simulator hot reload preview (zero Python / zero npm).
-# Supports --phase m01|m02|all (default: all).
+# Supports --phase m01|m02|m03|all (default: all).
 set -euo pipefail
 
 BASIS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,12 +11,12 @@ phase="all"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --phase)
-      [[ $# -ge 2 && -n "$2" ]] || { echo "Usage: $0 [--phase m01|m02|all]" >&2; exit 2; }
+      [[ $# -ge 2 && -n "$2" ]] || { echo "Usage: $0 [--phase m01|m02|m03|all]" >&2; exit 2; }
       phase="$2"
       shift 2
       ;;
     -h|--help)
-      echo "Usage: $0 [--phase m01|m02|all]" >&2
+      echo "Usage: $0 [--phase m01|m02|m03|all]" >&2
       exit 0
       ;;
     *)
@@ -26,8 +26,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "$phase" != "m01" && "$phase" != "m02" && "$phase" != "all" ]]; then
-  echo "Unsupported --phase '$phase' (expected m01, m02, or all)" >&2
+if [[ "$phase" != "m01" && "$phase" != "m02" && "$phase" != "m03" && "$phase" != "all" ]]; then
+  echo "Unsupported --phase '$phase' (expected m01, m02, m03, or all)" >&2
   exit 2
 fi
 
@@ -98,7 +98,36 @@ verify_replay_invariants() {
   return 0
 }
 
-# Negative discrimination self-check: verifier MUST reject PID drift, nonzero xcodebuild, pool_clean=0, and replay regressions.
+verify_hud_geom_match() {
+  local node_x="$1" node_y="$2" node_w="$3" node_h="$4"
+  local insp_x="$5" insp_y="$6" insp_w="$7" insp_h="$8"
+  awk -v nx="$node_x" -v ny="$node_y" -v nw="$node_w" -v nh="$node_h" \
+      -v ix="$insp_x" -v iy="$insp_y" -v iw="$insp_w" -v ih="$insp_h" '
+    function abs(v) { return v < 0 ? -v : v }
+    BEGIN {
+      if (abs(nx-ix) > 0.05 || abs(ny-iy) > 0.05 || abs(nw-iw) > 0.05 || abs(nh-ih) > 0.05) {
+        print "HUD GEOM MISMATCH" > "/dev/stderr"
+        exit 1
+      }
+      exit 0
+    }'
+}
+
+verify_hud_audit_isolation() {
+  local fg_present="$1"
+  local bg_present="$2"
+  if [[ "$fg_present" != "1" ]]; then
+    echo "HUD AUDIT FAIL: foreground <44pt control missing from audit violations" >&2
+    return 1
+  fi
+  if [[ "$bg_present" != "0" ]]; then
+    echo "HUD AUDIT FAIL: isolated background <44pt control leaked into audit violations" >&2
+    return 1
+  fi
+  return 0
+}
+
+# Negative discrimination self-check: verifier MUST reject PID drift, nonzero xcodebuild, pool_clean=0, replay & HUD regressions.
 echo "==> [test-ios-preview] Running negative discrimination self-checks..."
 if verify_reload_invariants 100 101 true 1 1 1 1 0 0 2>/dev/null; then
   echo "SELF-CHECK FAIL: verifier accepted forged PID drift" >&2
@@ -128,7 +157,19 @@ if verify_replay_invariants 4 4 0 0 0 150 10 2>/dev/null; then
   echo "SELF-CHECK FAIL: verifier accepted forged lost scroll offset_y=10" >&2
   exit 1
 fi
-echo "NEGATIVE_SELF_CHECK_OK rejected=7"
+if verify_hud_geom_match 10.00 20.00 100.00 40.00 12.00 20.00 100.00 40.00 2>/dev/null; then
+  echo "SELF-CHECK FAIL: verifier accepted forged HUD geometry drift" >&2
+  exit 1
+fi
+if verify_hud_audit_isolation 1 1 2>/dev/null; then
+  echo "SELF-CHECK FAIL: verifier accepted leaked isolated background control in audit" >&2
+  exit 1
+fi
+if verify_hud_audit_isolation 0 0 2>/dev/null; then
+  echo "SELF-CHECK FAIL: verifier accepted missing foreground <44pt control in audit" >&2
+  exit 1
+fi
+echo "NEGATIVE_SELF_CHECK_OK rejected=10"
 
 tmp_root="$(mktemp -d "${TMPDIR:-/tmp}/basis-ios-preview-test.XXXXXX")"
 poison_bin="$tmp_root/poison_bin"
@@ -194,8 +235,11 @@ cleanup() {
   "$REAL_XCRUN" simctl uninstall "$device" "$test_bundle_id" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl terminate "$device" "lab.fluxion.basis.ui.previewm02" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl uninstall "$device" "lab.fluxion.basis.ui.previewm02" >/dev/null 2>&1 || true
+  "$REAL_XCRUN" simctl terminate "$device" "lab.fluxion.basis.ui.previewm03" >/dev/null 2>&1 || true
+  "$REAL_XCRUN" simctl uninstall "$device" "lab.fluxion.basis.ui.previewm03" >/dev/null 2>&1 || true
   chmod -R u+w "$ext_mod" 2>/dev/null || true
   chmod -R u+w "$tmp_root/m02_app" 2>/dev/null || true
+  chmod -R u+w "$tmp_root/m03_app" 2>/dev/null || true
   chmod -R u+w "$explicit_assets" 2>/dev/null || true
   rm -rf "$tmp_root"
 }
@@ -1002,6 +1046,385 @@ chmod -R u+w "$m02_mod" 2>/dev/null || true
 
 echo "M02_PASS pid=$m02_pid replayed=$r1_replayed fallback=$r1_fallback skipped_on_delete=$r2_skipped hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0"
 fi # end phase m02|all
+
+if [[ "$phase" == "m03" || "$phase" == "all" ]]; then
+echo "==> [test-ios-preview] Starting M-03 native UIKit Dev HUD verification..."
+m03_mod="$tmp_root/m03_app"
+m03_out="$tmp_root/m03_out"
+m03_log="$tmp_root/m03.log"
+m03_bundle_id="lab.fluxion.basis.ui.previewm03"
+mkdir -p "$m03_mod/src/ui_kit" "$m03_mod/src/app" "$m03_out"
+
+cat > "$m03_mod/moon.mod" <<'EOF'
+name = "demo/preview_m03"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+
+cat > "$m03_mod/src/ui_kit/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+}
+EOF
+
+cat > "$m03_mod/src/app/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/basis/ui_wire",
+  "fluxionlab/layout",
+  "demo/preview_m03/ui_kit",
+}
+EOF
+
+write_m03_version() {
+  local title_text="$1"
+  chmod -R u+w "$m03_mod" 2>/dev/null || true
+  cat > "$m03_mod/src/ui_kit/theme.mbt" <<EOF
+///|
+pub fn m03_title() -> String {
+  "$title_text"
+}
+
+///|
+pub fn surface_color(dark : Bool) -> @ui.Color {
+  if dark {
+    @ui.Color::rgb(17, 24, 39)
+  } else {
+    @ui.Color::rgb(248, 250, 252)
+  }
+}
+EOF
+
+  cat > "$m03_mod/src/app/root.mbt" <<'EOF'
+///|
+pub fn m03_preview_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet_ctrl = @ui.BottomSheetController::new()
+  let modal_ctrl = @ui.ModalDialogController::new()
+
+  @ui.stack(ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..a11y(role=@ui_wire.A11yRole::Group, label="m03_root_stack")
+  ..children(st => {
+    @ui.column(st)
+    ..style(
+      @layout.flex_column()
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(16.0))
+      .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+    )
+    ..bind_background(() => @ui_kit.surface_color(ctx.dark_mode()))
+    ..a11y(role=@ui_wire.A11yRole::Group, label="m03_root_bg")
+    ..children(c => {
+      @ui.box(c)
+      ..border(@ui.Color::rgb(37, 99, 235), 2.0)
+      ..corner_radius(8.0)
+      ..background(@ui.Color::rgb(219, 234, 254))
+      ..style(@layout.flex_column().with_size(@layout.px(260.0), @layout.px(72.0)).with_padding(@layout.edges_uniform(8.0)))
+      ..a11y(role=@ui_wire.A11yRole::Group, label="insp_card")
+      ..children(bc => {
+        @ui.static_text(bc, @ui_kit.m03_title())
+        ..font_size(20.0)
+        ..a11y(role=@ui_wire.A11yRole::Text, label="insp_banner")
+        .mount()
+      })
+      .mount()
+
+      @ui.text(c, () => if ctx.dark_mode() { "Dark" } else { "Light" })
+      ..font_size(16.0)
+      ..a11y(role=@ui_wire.A11yRole::Text, label="theme_mode_text")
+      .mount()
+
+      @ui.box(c)
+      ..background(@ui.Color::rgb(203, 213, 225))
+      ..style(@layout.flex_column().with_size(@layout.px(24.0), @layout.px(24.0)))
+      ..a11y(role=@ui_wire.A11yRole::Group, label="bg_non_interactive_box")
+      .mount()
+
+      @ui.static_button(c, "X")
+      ..style(@layout.flex_column().with_size(@layout.px(32.0), @layout.px(32.0)))
+      ..a11y(role=@ui_wire.A11yRole::Button, label="bg_small_btn")
+      .mount()
+
+      @ui.static_button(c, "Open Sheet")
+      ..style(@layout.flex_column().with_size(@layout.px(180.0), @layout.px(48.0)))
+      ..on_press(() => {
+        let _ = sheet_ctrl.open(sc => {
+          @ui.column(sc)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.px(240.0))
+            .with_padding(@layout.edges_uniform(16.0))
+            .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0)),
+          )
+          ..a11y(role=@ui_wire.A11yRole::Group, label="m03_sheet_col")
+          ..children(sc2 => {
+            @ui.static_button(sc2, "S")
+            ..style(@layout.flex_column().with_size(@layout.px(30.0), @layout.px(30.0)))
+            ..a11y(role=@ui_wire.A11yRole::Button, label="sheet_small_btn")
+            .mount()
+            @ui.static_button(sc2, "Open Modal")
+            ..style(@layout.flex_column().with_size(@layout.px(180.0), @layout.px(48.0)))
+            ..on_press(() => {
+              let _ = modal_ctrl.present(mc => {
+                @ui.column(mc)
+                ..style(
+                  @layout.flex_column()
+                  .with_size(@layout.px(280.0), @layout.px(180.0))
+                  .with_padding(@layout.edges_uniform(16.0))
+                  .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0)),
+                )
+                ..a11y(role=@ui_wire.A11yRole::Group, label="m03_modal_col")
+                ..children(mc2 => {
+                  @ui.static_button(mc2, "M")
+                  ..style(@layout.flex_column().with_size(@layout.px(26.0), @layout.px(26.0)))
+                  ..a11y(role=@ui_wire.A11yRole::Button, label="modal_small_btn")
+                  .mount()
+                  @ui.static_button(mc2, "Close Modal")
+                  ..style(@layout.flex_column().with_size(@layout.px(160.0), @layout.px(48.0)))
+                  ..on_press(() => { let _ = modal_ctrl.dismiss() })
+                  ..a11y(role=@ui_wire.A11yRole::Button, label="close_modal_btn")
+                  .mount()
+                })
+                .mount()
+              }, key="m03-modal")
+            })
+            ..a11y(role=@ui_wire.A11yRole::Button, label="open_modal_btn")
+            .mount()
+            @ui.static_button(sc2, "Close Sheet")
+            ..style(@layout.flex_column().with_size(@layout.px(160.0), @layout.px(48.0)))
+            ..on_press(() => { let _ = sheet_ctrl.dismiss() })
+            ..a11y(role=@ui_wire.A11yRole::Button, label="close_sheet_btn")
+            .mount()
+          })
+          .mount()
+        }, key="m03-sheet")
+      })
+      ..a11y(role=@ui_wire.A11yRole::Button, label="bg_open_sheet_btn")
+      .mount()
+    })
+    .mount()
+
+    @ui.bottom_sheet(st, controller=sheet_ctrl)
+    ..a11y(role=@ui_wire.A11yRole::Sheet, label="m03_sheet")
+    .mount()
+
+    @ui.modal_dialog(st, controller=modal_ctrl)
+    ..a11y(role=@ui_wire.A11yRole::Dialog, label="m03_modal")
+    .mount()
+  })
+  .mount()
+}
+EOF
+  chmod -R a-w "$m03_mod"
+}
+
+write_m03_version "HudTitleV1\nLineTwo"
+
+: > "$spy_dir/xcodebuild.count"
+: > "$spy_dir/simctl_install.count"
+
+bash "$BASIS_ROOT/scripts/preview-ios-ui.sh" \
+  --external-mod "$m03_mod" \
+  --entry-pkg "demo/preview_m03/app" \
+  --entry-fn "m03_preview_root" \
+  --bundle-id "$m03_bundle_id" \
+  --app-name "PreviewM03" \
+  --device "$device" \
+  --out "$m03_out" \
+  --debounce-ms 80 \
+  --watch \
+  --no-open > "$m03_log" 2>&1 &
+preview_pid=$!
+
+wait_for_log_line "^PREVIEW_READY " 90 "$m03_log"
+m03_ready="$(grep -m1 "^PREVIEW_READY " "$m03_log")"
+echo "$m03_ready"
+m03_pid="$(printf '%s\n' "$m03_ready" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')"
+m03_pdir="$(printf '%s\n' "$m03_ready" | sed -n 's/.*preview_dir=\([^ ]*\).*/\1/p')"
+m03_ack="$(printf '%s\n' "$m03_ready" | sed -n 's/.*ack=\([^ ]*\).*/\1/p')"
+m03_ready_seq="$(printf '%s\n' "$m03_ready" | sed -n 's/.*seq=\([0-9]*\).*/\1/p')"
+if [[ "$m03_ready_seq" != "0" ]]; then
+  echo "FAIL: initial M-03 external module codegen failed (expected seq=0, got seq=$m03_ready_seq):" >&2
+  cat "$m03_log" >&2
+  exit 1
+fi
+m03_resp="$m03_pdir/cmd_resp.json"
+
+: > "$spy_dir/xcodebuild.count"
+: > "$spy_dir/simctl_install.count"
+
+# 1. Verify activeViewCount zero pollution across collapsed / expanded / wireframes / inspect / audit.
+send_dev_cmd "$m03_pdir" 1 "action=hud_state"
+[[ "$(basis_tool ack-hud-get "$m03_resp" mounted)" == "true" ]] || { echo "FAIL: HUD not mounted" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-get "$m03_resp" mode)" == "collapsed" ]] || { echo "FAIL: HUD not collapsed initially" >&2; exit 1; }
+base_views="$(basis_tool ack-get "$m03_resp" views)"
+
+send_dev_cmd "$m03_pdir" 2 "action=hud_mode" "mode=expanded"
+send_dev_cmd "$m03_pdir" 3 "action=hud_wireframes" "enabled=1"
+send_dev_cmd "$m03_pdir" 4 "action=hud_inspect" "label=insp_card"
+[[ "$(basis_tool ack-get "$m03_resp" views)" == "$base_views" ]] || { echo "FAIL: HUD polluted activeViewCount!" >&2; exit 1; }
+
+# 2a. Verify box style inspection readout (border/corner_radius/bg/frame) matches real BasisUINodeView.
+card_x="$(basis_tool ack-node-get "$m03_resp" "insp_card" "frame_x")"
+card_y="$(basis_tool ack-node-get "$m03_resp" "insp_card" "frame_y")"
+card_w="$(basis_tool ack-node-get "$m03_resp" "insp_card" "frame_w")"
+card_h="$(basis_tool ack-node-get "$m03_resp" "insp_card" "frame_h")"
+card_id="$(basis_tool ack-node-get "$m03_resp" "insp_card" "id")"
+card_bg="$(basis_tool ack-node-get "$m03_resp" "insp_card" "bg")"
+card_border="$(basis_tool ack-node-get "$m03_resp" "insp_card" "border")"
+card_bw="$(basis_tool ack-node-get "$m03_resp" "insp_card" "border_width")"
+card_cr="$(basis_tool ack-node-get "$m03_resp" "insp_card" "corner_radius")"
+verify_hud_geom_match "$card_x" "$card_y" "$card_w" "$card_h" \
+  "$(basis_tool ack-hud-selected-get "$m03_resp" "frame_x")" \
+  "$(basis_tool ack-hud-selected-get "$m03_resp" "frame_y")" \
+  "$(basis_tool ack-hud-selected-get "$m03_resp" "frame_w")" \
+  "$(basis_tool ack-hud-selected-get "$m03_resp" "frame_h")"
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "view_id")" == "$card_id" ]] || { echo "FAIL: HUD card view_id mismatch" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "bg")" == "$card_bg" ]] || { echo "FAIL: HUD card bg mismatch" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "border")" == "$card_border" ]] || { echo "FAIL: HUD card border mismatch" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "border_width")" == "$card_bw" ]] || { echo "FAIL: HUD card border_width mismatch" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "corner_radius")" == "$card_cr" ]] || { echo "FAIL: HUD card corner_radius mismatch" >&2; exit 1; }
+
+# 2b. Verify text inspection readout matches real BasisUITextView frame & CoreText metrics.
+send_dev_cmd "$m03_pdir" 5 "action=hud_inspect" "label=insp_banner"
+node_x="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "frame_x")"
+node_y="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "frame_y")"
+node_w="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "frame_w")"
+node_h="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "frame_h")"
+node_id="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "id")"
+node_bg="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "bg")"
+node_fs="$(basis_tool ack-node-get "$m03_resp" "insp_banner" "font_size")"
+
+insp_x="$(basis_tool ack-hud-selected-get "$m03_resp" "frame_x")"
+insp_y="$(basis_tool ack-hud-selected-get "$m03_resp" "frame_y")"
+insp_w="$(basis_tool ack-hud-selected-get "$m03_resp" "frame_w")"
+insp_h="$(basis_tool ack-hud-selected-get "$m03_resp" "frame_h")"
+insp_id="$(basis_tool ack-hud-selected-get "$m03_resp" "view_id")"
+insp_bg="$(basis_tool ack-hud-selected-get "$m03_resp" "bg")"
+insp_has_tm="$(basis_tool ack-hud-selected-get "$m03_resp" "has_text_metrics")"
+insp_fs="$(basis_tool ack-hud-selected-get "$m03_resp" "font_size")"
+insp_lc="$(basis_tool ack-hud-selected-get "$m03_resp" "line_count")"
+insp_tw_base="$(basis_tool ack-hud-selected-get "$m03_resp" "text_w")"
+insp_cx="$(basis_tool ack-hud-selected-get "$m03_resp" "container_x")"
+insp_cy="$(basis_tool ack-hud-selected-get "$m03_resp" "container_y")"
+
+verify_hud_geom_match "$node_x" "$node_y" "$node_w" "$node_h" "$insp_x" "$insp_y" "$insp_w" "$insp_h"
+[[ "$insp_id" == "$node_id" ]] || { echo "FAIL: HUD view_id mismatch ($insp_id != $node_id)" >&2; exit 1; }
+[[ "$insp_bg" == "$node_bg" ]] || { echo "FAIL: HUD bg mismatch ($insp_bg != $node_bg)" >&2; exit 1; }
+[[ "$insp_has_tm" == "true" ]] || { echo "FAIL: HUD missing CoreText metrics" >&2; exit 1; }
+[[ "$insp_lc" -ge 2 ]] || { echo "FAIL: expected CoreText line_count >= 2, got $insp_lc" >&2; exit 1; }
+awk -v a="$insp_fs" -v b="$node_fs" 'BEGIN { d=a-b; if (d<0) d=-d; exit !(d < 0.05) }' || { echo "FAIL: HUD font_size mismatch ($insp_fs != $node_fs)" >&2; exit 1; }
+
+# Verify real point hit-test inspection selects insp_banner.
+hit_x="$(awk -v cx="$insp_cx" 'BEGIN { printf "%.1f", cx + 8.0 }')"
+hit_y="$(awk -v cy="$insp_cy" 'BEGIN { printf "%.1f", cy + 8.0 }')"
+send_dev_cmd "$m03_pdir" 6 "action=hud_inspect" "x=$hit_x" "y=$hit_y"
+[[ "$(basis_tool ack-hud-selected-get "$m03_resp" "label")" == "insp_banner" ]] || { echo "FAIL: point hit-test inspect did not select insp_banner" >&2; exit 1; }
+echo "M03_INSPECT_OK views=$base_views id=$insp_id card_border=${card_border}(${card_bw}) frame=${insp_x},${insp_y},${insp_w}x${insp_h} lines=$insp_lc font_size=$insp_fs text_w=$insp_tw_base"
+
+# 3. Verify <44x44pt touch target audit with modalA11yIsolate positive & negative cases.
+send_dev_cmd "$m03_pdir" 7 "action=hud_audit"
+basis_tool ack-hud-audit-has "$m03_resp" "bg_small_btn" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "bg_open_sheet_btn" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "bg_non_interactive_box" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "sheet_small_btn" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "modal_small_btn" >/dev/null
+
+# Open BottomSheet -> bg_small_btn must be excluded, sheet_small_btn must be flagged.
+send_dev_cmd "$m03_pdir" 8 "action=press" "label=bg_open_sheet_btn"
+send_dev_cmd "$m03_pdir" 9 "action=hud_audit"
+fg_s=0; bg_s=0
+basis_tool ack-hud-audit-has "$m03_resp" "sheet_small_btn" >/dev/null 2>&1 && fg_s=1
+basis_tool ack-hud-audit-has "$m03_resp" "bg_small_btn" >/dev/null 2>&1 && bg_s=1
+verify_hud_audit_isolation "$fg_s" "$bg_s"
+
+# Open ModalDialog -> sheet_small_btn AND bg_small_btn must be excluded, modal_small_btn must be flagged.
+send_dev_cmd "$m03_pdir" 10 "action=press" "label=open_modal_btn"
+send_dev_cmd "$m03_pdir" 11 "action=hud_audit"
+fg_m=0; bg_m=0
+basis_tool ack-hud-audit-has "$m03_resp" "modal_small_btn" >/dev/null 2>&1 && fg_m=1
+{ basis_tool ack-hud-audit-has "$m03_resp" "bg_small_btn" >/dev/null 2>&1 || \
+  basis_tool ack-hud-audit-has "$m03_resp" "sheet_small_btn" >/dev/null 2>&1; } && bg_m=1
+verify_hud_audit_isolation "$fg_m" "$bg_m"
+
+# Close Modal & Sheet -> bg_small_btn is flagged again.
+send_dev_cmd "$m03_pdir" 12 "action=press" "label=close_modal_btn"
+send_dev_cmd "$m03_pdir" 13 "action=press" "label=close_sheet_btn"
+send_dev_cmd "$m03_pdir" 14 "action=hud_audit"
+basis_tool ack-hud-audit-has "$m03_resp" "bg_small_btn" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "sheet_small_btn" >/dev/null
+basis_tool ack-hud-audit-missing "$m03_resp" "modal_small_btn" >/dev/null
+echo "M03_AUDIT_ISOLATION_OK sheet=1 modal=1 closed_restore=1"
+
+# 4. Verify live Dark Mode & fontScale overrides trigger immediate reactive re-layout/re-style.
+send_dev_cmd "$m03_pdir" 15 "action=hud_dark" "mode=light"
+basis_tool ack-node-has "$m03_resp" "theme_mode_text" "text" "Light" >/dev/null
+basis_tool ack-node-has "$m03_resp" "m03_root_bg" "bg" "#f8fafcff" >/dev/null
+
+send_dev_cmd "$m03_pdir" 16 "action=hud_dark" "mode=dark"
+basis_tool ack-node-has "$m03_resp" "theme_mode_text" "text" "Dark" >/dev/null
+basis_tool ack-node-has "$m03_resp" "m03_root_bg" "bg" "#111827ff" >/dev/null
+[[ "$(basis_tool ack-hud-get "$m03_resp" dark_override)" == "dark" ]] || { echo "FAIL: dark_override != dark" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-get "$m03_resp" effective_dark)" == "true" ]] || { echo "FAIL: effective_dark != true" >&2; exit 1; }
+
+send_dev_cmd "$m03_pdir" 17 "action=hud_font_scale" "scale=1.5"
+send_dev_cmd "$m03_pdir" 18 "action=hud_inspect" "label=insp_banner"
+scaled_fs="$(basis_tool ack-hud-selected-get "$m03_resp" "font_size")"
+scaled_tw="$(basis_tool ack-hud-selected-get "$m03_resp" "text_w")"
+awk -v base="$insp_fs" -v sc="$scaled_fs" 'BEGIN { exit !(sc + 0.0 >= base * 1.45) }' || { echo "FAIL: font_size did not scale up (base=$insp_fs scaled=$scaled_fs)" >&2; exit 1; }
+awk -v base="$insp_tw_base" -v sc="$scaled_tw" 'BEGIN { exit !(sc + 0.0 > base + 0.0) }' || { echo "FAIL: CoreText text_w did not grow (base=$insp_tw_base scaled=$scaled_tw)" >&2; exit 1; }
+echo "M03_ENV_OVERRIDE_OK dark=#111827ff font_size=${insp_fs}->${scaled_fs} text_w=${insp_tw_base}->${scaled_tw}"
+
+# 5. Hot reload .dylib and assert PID unchanged, zero cold-start tools, AND env overrides persist!
+write_m03_version "HudTitleV2\nLineTwo"
+wait_for_log_line "^PREVIEW_RELOAD_OK seq=1 " 30 "$m03_log"
+echo "$(grep -m1 "^PREVIEW_RELOAD_OK seq=1 " "$m03_log")"
+
+hot_xb="$(wc -l < "$spy_dir/xcodebuild.count" | tr -d '[:space:]')"
+hot_inst="$(wc -l < "$spy_dir/simctl_install.count" | tr -d '[:space:]')"
+verify_reload_invariants \
+  "$m03_pid" \
+  "$(basis_tool ack-get "$m03_ack" pid)" \
+  "$(basis_tool ack-get "$m03_ack" ok)" \
+  "$(basis_tool ack-get "$m03_ack" clean_dispose)" \
+  "$(basis_tool ack-get "$m03_ack" pool_clean)" \
+  "$(basis_tool ack-get "$m03_ack" dlclose_ok)" \
+  "$(basis_tool ack-get "$m03_ack" is_dynamic)" \
+  "$hot_xb" "$hot_inst"
+
+basis_tool ack-node-has "$m03_ack" "insp_banner" "text" $'HudTitleV2\nLineTwo' >/dev/null
+basis_tool ack-node-has "$m03_ack" "theme_mode_text" "text" "Dark" >/dev/null
+basis_tool ack-node-has "$m03_ack" "m03_root_bg" "bg" "#111827ff" >/dev/null
+[[ "$(basis_tool ack-get "$m03_ack" hud_dark_override)" == "dark" ]] || { echo "FAIL: dark_override lost after hot reload" >&2; exit 1; }
+got_fs_ov="$(basis_tool ack-get "$m03_ack" hud_font_scale_override)"
+awk -v got="$got_fs_ov" 'BEGIN { d=got-1.5; if (d<0) d=-d; exit !(d < 0.01) }' || { echo "FAIL: font_scale_override lost after hot reload (got=$got_fs_ov)" >&2; exit 1; }
+send_dev_cmd "$m03_pdir" 19 "action=hud_inspect" "label=insp_banner"
+reload_fs="$(basis_tool ack-hud-selected-get "$m03_resp" "font_size")"
+awk -v base="$insp_fs" -v sc="$reload_fs" 'BEGIN { exit !(sc + 0.0 >= base * 1.45) }' || { echo "FAIL: font_size override lost after hot reload (base=$insp_fs reload=$reload_fs)" >&2; exit 1; }
+
+# 6. Trigger hud_reset and verify overrides persist.
+send_dev_cmd "$m03_pdir" 20 "action=hud_reset"
+[[ "$(basis_tool ack-get "$m03_resp" ok)" == "true" ]] || { echo "FAIL: hud_reset failed" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-get "$m03_resp" dark_override)" == "dark" ]] || { echo "FAIL: dark_override lost after hud_reset" >&2; exit 1; }
+got_fs_reset="$(basis_tool ack-hud-get "$m03_resp" font_scale_override)"
+awk -v got="$got_fs_reset" 'BEGIN { d=got-1.5; if (d<0) d=-d; exit !(d < 0.01) }' || { echo "FAIL: font_scale_override lost after hud_reset (got=$got_fs_reset)" >&2; exit 1; }
+basis_tool ack-node-has "$m03_resp" "theme_mode_text" "text" "Dark" >/dev/null
+basis_tool ack-node-has "$m03_resp" "m03_root_bg" "bg" "#111827ff" >/dev/null
+
+kill "$preview_pid" >/dev/null 2>&1 || true
+wait "$preview_pid" >/dev/null 2>&1 || true
+preview_pid=""
+"$REAL_XCRUN" simctl terminate "$device" "$m03_bundle_id" >/dev/null 2>&1 || true
+"$REAL_XCRUN" simctl uninstall "$device" "$m03_bundle_id" >/dev/null 2>&1 || true
+chmod -R u+w "$m03_mod" 2>/dev/null || true
+
+echo "M03_PASS pid=$m03_pid views=$base_views font_size=${insp_fs}->${reload_fs} hot_xcodebuild=0 hot_simctl_install=0 python_used=0 npm_used=0"
+fi # end phase m03|all
 
 # 12. Verify main repo _build/native/ was never polluted by preview runs.
 if [[ -n "$main_native_before" ]]; then

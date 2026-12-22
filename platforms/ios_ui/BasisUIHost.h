@@ -2,6 +2,7 @@
 
 #import "BasisUIBackend.h"
 #if TARGET_OS_SIMULATOR
+#import "BasisUIDevHUD.h"
 #import "BasisUIDevReplay.h"
 #endif
 #import "BasisUITextParagraph.h"
@@ -208,6 +209,11 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, readonly) int64_t lastAppliedAssetsSeq;
 @property (nonatomic, readonly) int64_t lastAppliedCmdSeq;
 @property (nonatomic, strong, readonly, nullable) BasisUIDevReplay *devReplayRecorder;
+@property (nonatomic, strong, readonly, nullable) BasisUIDevHUDView *devHUDView;
+@property (nonatomic, assign) BasisUIDevDarkModeOverride devDarkModeOverride;
+@property (nonatomic, assign) double devFontScaleOverride;
+@property (nonatomic, readonly) BOOL effectiveDarkMode;
+@property (nonatomic, readonly) double effectiveFontScale;
 
 - (void)enableDevModeWithPreviewDir:(NSString *)previewDir;
 - (BOOL)processDevManifestAtPath:(NSString *)manifestPath;

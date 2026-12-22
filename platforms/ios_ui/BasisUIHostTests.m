@@ -7541,6 +7541,406 @@ static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void))
     XCTAssertTrue([vc closeHost]);
     [fm removeItemAtPath:previewDir error:nil];
 }
+
+static BOOL containsDevHUDViewRecursive(UIView *view) {
+    if ([view isKindOfClass:[BasisUIDevHUDView class]] ||
+        [view.accessibilityIdentifier isEqualToString:@"BasisUIDevHUD"]) {
+        return YES;
+    }
+    for (UIView *sub in view.subviews) {
+        if (containsDevHUDViewRecursive(sub)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static NSSet<NSString *> *auditViolationLabels(NSArray<BasisUIDevHUDAuditViolation *> *items) {
+    NSMutableSet<NSString *> *set = [NSMutableSet set];
+    for (BasisUIDevHUDAuditViolation *v in items) {
+        if (v.a11yLabel.length > 0U) {
+            [set addObject:v.a11yLabel];
+        }
+    }
+    return set;
+}
+
+- (void)testDevHUDNonDevZeroMountAndContainerHitIsolation {
+    // 1. Default non-dev host mounts ZERO Dev HUD views and ZERO businessContainerView wrapper.
+    BasisUIHostViewController *prodVC = [[BasisUIHostViewController alloc] init];
+    prodVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [prodVC.view setNeedsLayout];
+    [prodVC.view layoutIfNeeded];
+    XCTAssertFalse(prodVC.devModeEnabled);
+    XCTAssertNil(prodVC.devHUDView);
+    XCTAssertNil(prodVC.businessContainerView);
+    XCTAssertFalse(containsDevHUDViewRecursive(prodVC.view));
+    XCTAssertTrue([prodVC closeHost]);
+
+    // 2. Exhaustive view kind names for all 14 basis_ui_view_kind_t enum values.
+    const basis_ui_view_kind_t allKinds[14] = {
+        BASIS_UI_VIEW_COLUMN,
+        BASIS_UI_VIEW_ROW,
+        BASIS_UI_VIEW_STACK,
+        BASIS_UI_VIEW_BOX,
+        BASIS_UI_VIEW_TEXT,
+        BASIS_UI_VIEW_BUTTON,
+        BASIS_UI_VIEW_IMAGE,
+        BASIS_UI_VIEW_SCROLL_VIEW,
+        BASIS_UI_VIEW_TEXT_FIELD,
+        BASIS_UI_VIEW_MULTILINE_TEXT_FIELD,
+        BASIS_UI_VIEW_NAVIGATION_STACK,
+        BASIS_UI_VIEW_BOTTOM_SHEET,
+        BASIS_UI_VIEW_CANVAS_VIEW,
+        BASIS_UI_VIEW_MODAL_DIALOG,
+    };
+    for (int i = 0; i < 14; i++) {
+        NSString *name = BasisUIDevViewKindName(allKinds[i]);
+        XCTAssertGreaterThan(name.length, 0U);
+        XCTAssertNotEqualObjects(name, @"unknown");
+    }
+
+    // 3. Dev-mode host isolates HUD as sibling of businessContainerView without polluting counts.
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-hud-unit-%@",
+                                                                  NSUUID.UUID.UUIDString]];
+    BasisUIHostViewController *devVC = [[BasisUIHostViewController alloc] init];
+    [devVC enableDevModeWithPreviewDir:previewDir];
+    devVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [devVC.view setNeedsLayout];
+    [devVC.view layoutIfNeeded];
+    XCTAssertTrue(devVC.mounted);
+    XCTAssertNotNil(devVC.businessContainerView);
+    XCTAssertNotNil(devVC.devHUDView);
+    XCTAssertEqual(devVC.devHUDView.superview, devVC.view);
+    XCTAssertNotEqual(devVC.devHUDView.superview, devVC.businessContainerView);
+    XCTAssertFalse(containsDevHUDViewRecursive(devVC.businessContainerView));
+    XCTAssertEqual(devVC.uiHost.rootContainerView, devVC.businessContainerView);
+
+    NSUInteger baseViewCount = [devVC.uiHost activeViewCount];
+    NSUInteger baseRootChildren = devVC.businessContainerView.subviews.count;
+    XCTAssertGreaterThan(baseViewCount, 0U);
+
+    BasisUIDevHUDView *hud = devVC.devHUDView;
+    [hud layoutIfNeeded];
+    XCTAssertEqual(hud.mode, BasisUIDevHUDModeCollapsed);
+
+    // Collapsed hit-test: capsule catches taps, everything outside passes through (returns nil).
+    CGPoint capsuleCenter = [hud convertPoint:hud.capsuleButton.center
+                                     fromView:hud.capsuleButton.superview];
+    XCTAssertNotNil([hud hitTest:capsuleCenter withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(12.0, 12.0) withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(195.0, 422.0) withEvent:nil]);
+    XCTAssertNil([hud hitTest:CGPointMake(195.0, 760.0) withEvent:nil]);
+
+    // Toggling expanded/wireframes/inspect/audit never changes activeViewCount or root_children.
+    hud.mode = BasisUIDevHUDModeExpanded;
+    hud.wireframesEnabled = YES;
+    (void)[hud runTouchTargetAudit];
+    hud.mode = BasisUIDevHUDModeInspect;
+    (void)[hud inspectAtPointInContainer:CGPointMake(60.0, 80.0)];
+    hud.mode = BasisUIDevHUDModeCollapsed;
+    XCTAssertEqual([devVC.uiHost activeViewCount], baseViewCount);
+    XCTAssertEqual(devVC.businessContainerView.subviews.count, baseRootChildren);
+
+    XCTAssertTrue([devVC closeHost]);
+    [[NSFileManager defaultManager] removeItemAtPath:previewDir error:nil];
+}
+
+- (void)testDevHUDInspectionSingleAuthorityAndCoreTextReadout {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:container];
+    host.deterministicMeasure = NO;
+
+    BasisUINodeView *col = BasisUICreateViewForKind(1, BASIS_UI_VIEW_COLUMN, host);
+    [col applyLayoutFrame:CGRectMake(10.0, 20.0, 300.0, 240.0)];
+    [col applyBoxStyleWithBgRGBA:0x112233ffU
+                      borderRGBA:0x445566ffU
+                     borderWidth:2.0
+                    cornerRadius:12.0
+                         opacity:0.9
+                        a11yRole:BASIS_UI_A11Y_GROUP
+                       a11yLabel:@"insp_col"
+                   boxStyleFlags:0];
+    [container addSubview:col];
+
+    // Shape a real multiline CoreText paragraph in host.textPool and attach to a BasisUITextView.
+    NSString *sampleText = @"Hello CoreText Inspector\nSecond line sample";
+    unichar buf[128];
+    NSUInteger ulen = MIN((NSUInteger)sampleText.length, 128U);
+    [sampleText getCharacters:buf range:NSMakeRange(0U, ulen)];
+    BasisUiCallbacks cb = [host callbacks];
+    BasisUiMeasureResult mr = cb.measure(
+        cb.context,
+        (const uint16_t *)buf,
+        (int32_t)ulen,
+        18.0,
+        1,
+        240.0,
+        700,
+        0,
+        0,
+        0);
+    XCTAssertGreaterThan(mr.id, 0);
+    BasisUICoreTextParagraph *para =
+        (BasisUICoreTextParagraph *)basis_text_pool_get([host textPool], mr.id);
+    XCTAssertTrue(para != NULL);
+
+    BasisUITextView *tv =
+        (BasisUITextView *)BasisUICreateViewForKind(2, BASIS_UI_VIEW_TEXT, host);
+    [tv applyLayoutFrame:CGRectMake(16.0, 24.0, 240.0, 56.0)];
+    [tv applyBoxStyleWithBgRGBA:0x059669ffU
+                     borderRGBA:0x10b981ffU
+                    borderWidth:1.5
+                   cornerRadius:6.0
+                        opacity:0.85
+                       a11yRole:BASIS_UI_A11Y_TEXT
+                      a11yLabel:@"insp_text"
+                  boxStyleFlags:0];
+    [tv applyShapedTextId:mr.id
+                 textRGBA:0xffffffffU
+                 fontSize:18.0
+                     text:sampleText];
+    [col.contentContainerView addSubview:tv];
+
+    BasisUIDevHUDNodeInspection *info =
+        [BasisUIDevHUDView inspectNode:tv host:host container:container];
+    XCTAssertNotNil(info);
+    XCTAssertEqual(info.viewId, 2);
+    XCTAssertEqual(info.viewKind, BASIS_UI_VIEW_TEXT);
+    XCTAssertEqualObjects(info.viewKindName, @"text");
+    XCTAssertEqualObjects(info.a11yLabel, @"insp_text");
+    XCTAssertTrue(CGRectEqualToRect(info.frame, tv.frame));
+    XCTAssertTrue(CGRectEqualToRect(info.frameInContainer, CGRectMake(26.0, 44.0, 240.0, 56.0)));
+    XCTAssertEqualWithAccuracy(info.parentInsets.top, 24.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.left, 16.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.bottom, 160.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.parentInsets.right, 44.0, 0.01);
+    XCTAssertEqual(info.bgRGBA, 0x059669ffU);
+    XCTAssertEqual(info.borderRGBA, 0x10b981ffU);
+    XCTAssertEqualWithAccuracy(info.borderWidth, 1.5, 0.01);
+    XCTAssertEqualWithAccuracy(info.cornerRadius, 6.0, 0.01);
+    XCTAssertEqualWithAccuracy(info.opacity, 0.85, 0.01);
+    XCTAssertTrue(info.hasTextMetrics);
+    XCTAssertEqualWithAccuracy(info.fontSize, para->fontSize, 0.01);
+    XCTAssertEqual(info.lineCount, para->lineCount);
+    XCTAssertGreaterThanOrEqual(info.lineCount, 2);
+    XCTAssertEqualWithAccuracy(info.textWidth, para->width, 0.01);
+    XCTAssertEqualWithAccuracy(info.textHeight, para->height, 0.01);
+    XCTAssertEqual(info.fontWeight, para->fontWeight);
+    XCTAssertEqual(info.textTruncated, para->truncated);
+
+    // Point hit-test returns deepest visible non-interactive node (BasisUITextView inside Column).
+    BasisUINodeView *hit =
+        [BasisUIDevHUDView deepestVisibleNodeAtPoint:CGPointMake(40.0, 60.0)
+                                         inContainer:container];
+    XCTAssertEqual(hit, tv);
+
+    // Hidden node is skipped by point hit-test.
+    tv.hidden = YES;
+    BasisUINodeView *hitAfterHide =
+        [BasisUIDevHUDView deepestVisibleNodeAtPoint:CGPointMake(40.0, 60.0)
+                                         inContainer:container];
+    XCTAssertEqual(hitAfterHide, col);
+
+    [tv detachFromHost];
+    [tv removeFromSuperview];
+    [col detachFromHost];
+    [col removeFromSuperview];
+    cb.release(cb.context, mr.id);
+    (void)[host deinitPool];
+}
+
+- (void)testDevHUDAuditTouchTargetsModalIsolationAndEnvPersistence {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUINodeView *rootStack = BasisUICreateViewForKind(1, BASIS_UI_VIEW_STACK, nil);
+    [rootStack applyLayoutFrame:container.bounds];
+    [container addSubview:rootStack];
+
+    // Background page container with mixed controls.
+    BasisUINodeView *bgCol = BasisUICreateViewForKind(2, BASIS_UI_VIEW_COLUMN, nil);
+    [bgCol applyLayoutFrame:container.bounds];
+    bgCol.accessibilityLabel = @"bg_col";
+    [rootStack.contentContainerView addSubview:bgCol];
+
+    BasisUINodeView *bgSmallBtn = BasisUICreateViewForKind(3, BASIS_UI_VIEW_BUTTON, nil);
+    [bgSmallBtn applyLayoutFrame:CGRectMake(10.0, 10.0, 32.0, 32.0)];
+    bgSmallBtn.accessibilityLabel = @"bg_small_btn";
+    [bgCol.contentContainerView addSubview:bgSmallBtn];
+
+    BasisUINodeView *bgOkBtn = BasisUICreateViewForKind(4, BASIS_UI_VIEW_BUTTON, nil);
+    [bgOkBtn applyLayoutFrame:CGRectMake(10.0, 50.0, 48.0, 48.0)];
+    bgOkBtn.accessibilityLabel = @"bg_ok_btn";
+    [bgCol.contentContainerView addSubview:bgOkBtn];
+
+    BasisUINodeView *bgSmallTF = BasisUICreateViewForKind(5, BASIS_UI_VIEW_TEXT_FIELD, nil);
+    [bgSmallTF applyLayoutFrame:CGRectMake(10.0, 110.0, 120.0, 30.0)];
+    bgSmallTF.accessibilityLabel = @"bg_small_tf";
+    [bgCol.contentContainerView addSubview:bgSmallTF];
+
+    BasisUINodeView *bgSmallCanvas = BasisUICreateViewForKind(6, BASIS_UI_VIEW_CANVAS_VIEW, nil);
+    [bgSmallCanvas applyLayoutFrame:CGRectMake(10.0, 150.0, 36.0, 36.0)];
+    bgSmallCanvas.accessibilityLabel = @"bg_small_canvas";
+    [bgCol.contentContainerView addSubview:bgSmallCanvas];
+
+    BasisUINodeView *bgNonInteractiveBox = BasisUICreateViewForKind(7, BASIS_UI_VIEW_BOX, nil);
+    [bgNonInteractiveBox applyLayoutFrame:CGRectMake(10.0, 200.0, 24.0, 24.0)];
+    bgNonInteractiveBox.pointerEventsEnabled = NO;
+    bgNonInteractiveBox.accessibilityLabel = @"bg_non_interactive_box";
+    [bgCol.contentContainerView addSubview:bgNonInteractiveBox];
+
+    BasisUINodeView *bgInteractiveBox = BasisUICreateViewForKind(8, BASIS_UI_VIEW_BOX, nil);
+    [bgInteractiveBox applyLayoutFrame:CGRectMake(50.0, 200.0, 24.0, 24.0)];
+    bgInteractiveBox.pointerEventsEnabled = YES;
+    bgInteractiveBox.accessibilityLabel = @"bg_interactive_box";
+    [bgCol.contentContainerView addSubview:bgInteractiveBox];
+
+    BasisUINodeView *bgHiddenBtn = BasisUICreateViewForKind(9, BASIS_UI_VIEW_BUTTON, nil);
+    [bgHiddenBtn applyLayoutFrame:CGRectMake(10.0, 240.0, 20.0, 20.0)];
+    bgHiddenBtn.hidden = YES;
+    bgHiddenBtn.accessibilityLabel = @"bg_hidden_btn";
+    [bgCol.contentContainerView addSubview:bgHiddenBtn];
+
+    // Deeply nested button inside an isolated ancestor (child itself has a11yIsolated == NO).
+    BasisUINodeView *isolatedWrap = BasisUICreateViewForKind(10, BASIS_UI_VIEW_BOX, nil);
+    [isolatedWrap applyLayoutFrame:CGRectMake(10.0, 270.0, 60.0, 60.0)];
+    isolatedWrap.a11yIsolated = YES;
+    [bgCol.contentContainerView addSubview:isolatedWrap];
+    BasisUINodeView *nestedInIsolatedBtn = BasisUICreateViewForKind(11, BASIS_UI_VIEW_BUTTON, nil);
+    [nestedInIsolatedBtn applyLayoutFrame:CGRectMake(0.0, 0.0, 20.0, 20.0)];
+    nestedInIsolatedBtn.accessibilityLabel = @"nested_isolated_btn";
+    [isolatedWrap.contentContainerView addSubview:nestedInIsolatedBtn];
+
+    // NavStack with active page & inactive page.
+    BasisUINavStackView *nav =
+        (BasisUINavStackView *)BasisUICreateViewForKind(12, BASIS_UI_VIEW_NAVIGATION_STACK, nil);
+    [nav applyLayoutFrame:CGRectMake(10.0, 340.0, 300.0, 100.0)];
+    BasisUINodeView *navPage1 = BasisUICreateViewForKind(13, BASIS_UI_VIEW_BUTTON, nil);
+    [navPage1 applyLayoutFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+    navPage1.accessibilityLabel = @"nav_inactive_btn";
+    [nav.contentContainerView addSubview:navPage1];
+    BasisUINodeView *navPage2 = BasisUICreateViewForKind(14, BASIS_UI_VIEW_BUTTON, nil);
+    [navPage2 applyLayoutFrame:CGRectMake(0.0, 0.0, 28.0, 28.0)];
+    navPage2.accessibilityLabel = @"nav_active_btn";
+    [nav.contentContainerView addSubview:navPage2];
+    [nav applyNavOverlayPropsWithActivePageViewId:14
+                                    transactionId:1
+                                            flags:BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE
+                                         progress:0.0];
+    [bgCol.contentContainerView addSubview:nav];
+
+    // BottomSheet (initially closed).
+    BasisUIBottomSheetView *sheet =
+        (BasisUIBottomSheetView *)BasisUICreateViewForKind(20, BASIS_UI_VIEW_BOTTOM_SHEET, nil);
+    [sheet applyLayoutFrame:CGRectMake(0.0, 500.0, 390.0, 344.0)];
+    sheet.pointerEventsEnabled = YES; // pure modal container must NOT be audited itself
+    sheet.accessibilityLabel = @"sheet_overlay";
+    BasisUINodeView *sheetSmallBtn = BasisUICreateViewForKind(21, BASIS_UI_VIEW_BUTTON, nil);
+    [sheetSmallBtn applyLayoutFrame:CGRectMake(20.0, 20.0, 30.0, 30.0)];
+    sheetSmallBtn.accessibilityLabel = @"sheet_small_btn";
+    [sheet.contentContainerView addSubview:sheetSmallBtn];
+    [sheet applyNavOverlayPropsWithActivePageViewId:21 transactionId:1 flags:0 progress:0.0];
+    [rootStack.contentContainerView addSubview:sheet];
+
+    // ModalDialog (initially closed).
+    BasisUIModalDialogView *modal =
+        (BasisUIModalDialogView *)BasisUICreateViewForKind(30, BASIS_UI_VIEW_MODAL_DIALOG, nil);
+    [modal applyLayoutFrame:CGRectMake(40.0, 200.0, 310.0, 220.0)];
+    modal.pointerEventsEnabled = YES; // pure modal container must NOT be audited itself
+    modal.accessibilityLabel = @"modal_overlay";
+    BasisUINodeView *modalSmallBtn = BasisUICreateViewForKind(31, BASIS_UI_VIEW_BUTTON, nil);
+    [modalSmallBtn applyLayoutFrame:CGRectMake(20.0, 20.0, 26.0, 26.0)];
+    modalSmallBtn.accessibilityLabel = @"modal_small_btn";
+    [modal.contentContainerView addSubview:modalSmallBtn];
+    [modal applyNavOverlayPropsWithActivePageViewId:0 transactionId:1 flags:0 progress:0.0];
+    [rootStack.contentContainerView addSubview:modal];
+
+    // Phase 1: No overlay open.
+    NSSet<NSString *> *labels1 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_btn"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_tf"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_small_canvas"]);
+    XCTAssertTrue([labels1 containsObject:@"bg_interactive_box"]);
+    XCTAssertTrue([labels1 containsObject:@"nav_active_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_ok_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_non_interactive_box"]);
+    XCTAssertFalse([labels1 containsObject:@"bg_hidden_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"nested_isolated_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"nav_inactive_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"sheet_small_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"modal_small_btn"]);
+    XCTAssertFalse([labels1 containsObject:@"sheet_overlay"]);
+    XCTAssertFalse([labels1 containsObject:@"modal_overlay"]);
+
+    // Phase 2: Open BottomSheet with MODAL_A11Y_ISOLATE -> excludes background, flags sheet button.
+    [sheet applyNavOverlayPropsWithActivePageViewId:21
+                                      transactionId:2
+                                              flags:(BASIS_UI_NAV_FLAG_SHEET_OPEN |
+                                                     BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE)
+                                           progress:0.0];
+    NSSet<NSString *> *labels2 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertEqualObjects(labels2, ([NSSet setWithObject:@"sheet_small_btn"]));
+
+    // Phase 3: Open ModalDialog with MODAL_A11Y_ISOLATE -> excludes background & sheet, flags modal button.
+    [modal applyNavOverlayPropsWithActivePageViewId:31
+                                      transactionId:2
+                                              flags:BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE
+                                           progress:0.0];
+    NSSet<NSString *> *labels3 =
+        auditViolationLabels([BasisUIDevHUDView auditTouchTargetsInContainer:container]);
+    XCTAssertEqualObjects(labels3, ([NSSet setWithObject:@"modal_small_btn"]));
+
+    // Phase 4: Persistent environment overrides across hud_reset via BasisUIHostViewController.
+    NSString *previewDir = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"basis-hud-env-%@",
+                                                                  NSUUID.UUID.UUIDString]];
+    [[NSFileManager defaultManager] createDirectoryAtPath:previewDir
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:nil];
+    BasisUIHostViewController *devVC = [[BasisUIHostViewController alloc] init];
+    [devVC enableDevModeWithPreviewDir:previewDir];
+    devVC.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [devVC.view setNeedsLayout];
+    [devVC.view layoutIfNeeded];
+
+    NSString *cmdPath = [previewDir stringByAppendingPathComponent:@"cmd.txt"];
+    NSString *respPath = [previewDir stringByAppendingPathComponent:@"cmd_resp.json"];
+    [@"cmd_seq=1\naction=hud_dark\nmode=dark\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(devVC.devDarkModeOverride, BasisUIDevDarkModeOverrideDark);
+    XCTAssertTrue(devVC.effectiveDarkMode);
+
+    [@"cmd_seq=2\naction=hud_font_scale\nscale=1.5\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqualWithAccuracy(devVC.devFontScaleOverride, 1.5, 0.001);
+    XCTAssertEqualWithAccuracy(devVC.effectiveFontScale, 1.5, 0.001);
+
+    [@"cmd_seq=3\naction=hud_reset\n"
+        writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    XCTAssertTrue([devVC processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(devVC.devDarkModeOverride, BasisUIDevDarkModeOverrideDark);
+    XCTAssertEqualWithAccuracy(devVC.devFontScaleOverride, 1.5, 0.001);
+    NSDictionary *resp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    NSDictionary *hudJson = resp[@"hud"];
+    XCTAssertEqualObjects(hudJson[@"mounted"], @YES);
+    XCTAssertEqualObjects(hudJson[@"dark_override"], @"dark");
+    XCTAssertEqualWithAccuracy([hudJson[@"font_scale_override"] doubleValue], 1.5, 0.01);
+    XCTAssertEqualObjects(hudJson[@"effective_dark"], @YES);
+    XCTAssertEqualWithAccuracy([hudJson[@"effective_font_scale"] doubleValue], 1.5, 0.01);
+
+    XCTAssertTrue([devVC closeHost]);
+    [[NSFileManager defaultManager] removeItemAtPath:previewDir error:nil];
+}
 #endif
 
 @end

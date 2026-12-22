@@ -764,6 +764,15 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
         appendJSONString(out, node.accessibilityLabel ?: @"");
         [out appendString:@",\"bg\":"];
         appendRGBAHex(out, bgRGBA);
+        uint32_t borderRGBA = BasisUIRGBAFromCGColor(node.layer.borderColor);
+        [out appendString:@",\"border\":"];
+        appendRGBAHex(out, borderRGBA);
+        [out appendString:@",\"border_width\":"];
+        appendFixed2(out, (double)node.layer.borderWidth);
+        [out appendString:@",\"corner_radius\":"];
+        appendFixed2(out, (double)node.layer.cornerRadius);
+        [out appendString:@",\"opacity\":"];
+        appendFixed2(out, (double)node.alpha);
         [out appendFormat:@",\"isolated\":%s,\"hidden\":%s,\"frame_x\":",
                           node.a11yIsolated ? "true" : "false",
                           node.hidden ? "true" : "false"];
@@ -3153,6 +3162,9 @@ static const BasisUINavCanvasProbeSpec kBasisUISparklineCanvasProbes[] = {
 @end
 
 @interface BasisUIHostViewController ()
+#if TARGET_OS_SIMULATOR
+<BasisUIDevHUDDelegate>
+#endif
 @property (nonatomic, strong, readwrite, nullable) BasisUIHost *uiHost;
 @property (nonatomic, assign, readwrite) int32_t instanceId;
 @property (nonatomic, assign, readwrite) BOOL mounted;
@@ -3173,6 +3185,7 @@ static const BasisUINavCanvasProbeSpec kBasisUISparklineCanvasProbes[] = {
 @property (nonatomic, assign, readwrite) int64_t lastAppliedAssetsSeq;
 @property (nonatomic, assign, readwrite) int64_t lastAppliedCmdSeq;
 @property (nonatomic, strong, readwrite, nullable) BasisUIDevReplay *devReplayRecorder;
+@property (nonatomic, strong, readwrite, nullable) BasisUIDevHUDView *devHUDView;
 @property (nonatomic, assign) int32_t lastHostGen;
 @property (nonatomic, strong, nullable) dispatch_source_t devMailboxTimer;
 @property (nonatomic, assign) BOOL lastManifestStatValid;
@@ -3324,6 +3337,7 @@ static double basisUIDynamicTypeFontScale(void) {
     }
     if (self.devModeEnabled) {
         [self ensureBusinessContainerView];
+        [self ensureDevHUDView];
     }
 #endif
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
@@ -3417,7 +3431,13 @@ static double basisUIDynamicTypeFontScale(void) {
     BasisUIBackend *backend = [BasisUIBackend staticBackend];
     [backend ensureMoonBitInitialized];
     double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
+#if TARGET_OS_SIMULATOR
+    BOOL dark = self.devModeEnabled
+                    ? [self effectiveDarkMode]
+                    : (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+#else
     BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+#endif
     UIEdgeInsets sa = self.view.safeAreaInsets;
     int32_t initialHostGen = 1;
 
@@ -3462,7 +3482,13 @@ static double basisUIDynamicTypeFontScale(void) {
     self.lastEnvDarkMode = dark;
     self.lastEnvKeyboardInset = 0.0;
     self.lastEnvFontScale = 1.0;
+#if TARGET_OS_SIMULATOR
+    double initialFontScale = self.devModeEnabled
+                                  ? [self effectiveFontScale]
+                                  : basisUIDynamicTypeFontScale();
+#else
     double initialFontScale = basisUIDynamicTypeFontScale();
+#endif
     if (self.currentKeyboardInset > 0.0 || fabs(initialFontScale - 1.0) > 0.001) {
         self.lastEnvKeyboardInset = self.currentKeyboardInset;
         self.lastEnvFontScale = initialFontScale;
@@ -3482,6 +3508,8 @@ static double basisUIDynamicTypeFontScale(void) {
     fflush(stdout);
 #if TARGET_OS_SIMULATOR
     if (self.devModeEnabled) {
+        [self ensureDevHUDView];
+        [self.devHUDView refreshOverlaysAndReadout];
         [self ensureDevPreviewDirExists];
         [self writeDevAckWithSeq:self.lastAppliedSeq
                            dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
@@ -3513,6 +3541,137 @@ static double basisUIDynamicTypeFontScale(void) {
     return container;
 }
 
+- (BasisUIDevHUDView *)ensureDevHUDView {
+    if (self.devHUDView != nil) {
+        return self.devHUDView;
+    }
+    BasisUIDevHUDView *hud = [[BasisUIDevHUDView alloc] initWithFrame:self.view.bounds];
+    hud.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    hud.delegate = self;
+    hud.darkModeOverride = self.devDarkModeOverride;
+    hud.fontScaleOverride = self.devFontScaleOverride;
+    [self.view addSubview:hud];
+    self.devHUDView = hud;
+    if (self.errorBannerView != nil && !self.errorBannerView.hidden) {
+        [self.view bringSubviewToFront:self.errorBannerView];
+    }
+    return hud;
+}
+
+- (BOOL)effectiveDarkMode {
+    switch (self.devDarkModeOverride) {
+        case BasisUIDevDarkModeOverrideLight:
+            return NO;
+        case BasisUIDevDarkModeOverrideDark:
+            return YES;
+        case BasisUIDevDarkModeOverrideAuto:
+            return (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    }
+    return (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+}
+
+- (double)effectiveFontScale {
+    if (self.devFontScaleOverride > 0.0 && isfinite(self.devFontScaleOverride)) {
+        return MIN(self.devFontScaleOverride, BASIS_UI_MAX_FONT_SCALE);
+    }
+    return basisUIDynamicTypeFontScale();
+}
+
+- (void)setDevDarkModeOverride:(BasisUIDevDarkModeOverride)devDarkModeOverride {
+    _devDarkModeOverride = devDarkModeOverride;
+    if (self.devHUDView != nil) {
+        self.devHUDView.darkModeOverride = devDarkModeOverride;
+    }
+    if (@available(iOS 13.0, *)) {
+        switch (devDarkModeOverride) {
+            case BasisUIDevDarkModeOverrideAuto:
+                self.overrideUserInterfaceStyle = UIUserInterfaceStyleUnspecified;
+                break;
+            case BasisUIDevDarkModeOverrideLight:
+                self.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+                break;
+            case BasisUIDevDarkModeOverrideDark:
+                self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+                break;
+        }
+    }
+    [self syncEnvironmentNow];
+    [self.devHUDView refreshOverlaysAndReadout];
+}
+
+- (void)setDevFontScaleOverride:(double)devFontScaleOverride {
+    double sanitized = (devFontScaleOverride > 0.0 && isfinite(devFontScaleOverride))
+                           ? MIN(devFontScaleOverride, BASIS_UI_MAX_FONT_SCALE)
+                           : 0.0;
+    _devFontScaleOverride = sanitized;
+    if (self.devHUDView != nil) {
+        self.devHUDView.fontScaleOverride = sanitized;
+    }
+    [self syncEnvironmentNow];
+    [self.devHUDView refreshOverlaysAndReadout];
+}
+
+#pragma mark - BasisUIDevHUDDelegate
+
+- (nullable BasisUIHost *)devHUDActiveHost:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    return self.uiHost;
+}
+
+- (nullable UIView *)devHUDBusinessContainerView:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    return self.businessContainerView;
+}
+
+- (void)devHUD:(BasisUIDevHUDView *)hud didChangeDarkModeOverride:(BasisUIDevDarkModeOverride)override {
+    (void)hud;
+    self.devDarkModeOverride = override;
+}
+
+- (void)devHUD:(BasisUIDevHUDView *)hud didChangeFontScaleOverride:(double)fontScale {
+    (void)hud;
+    self.devFontScaleOverride = fontScale;
+}
+
+- (void)devHUDDidRequestReload:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    if (!self.devModeEnabled) {
+        return;
+    }
+    NSString *manifestPath =
+        [self.devPreviewDir stringByAppendingPathComponent:@"manifest.txt"];
+    if (manifestPath.length > 0U &&
+        [[NSFileManager defaultManager] fileExistsAtPath:manifestPath]) {
+        self.lastManifestStatValid = NO;
+        [self pollDevMailbox];
+    }
+    if (self.uiHost != nil && self.uiHost.backend.isDynamic &&
+        self.uiHost.backend.dylibPath.length > 0U) {
+        (void)[self hotSwapToDylibAtPath:self.uiHost.backend.dylibPath
+                                     seq:self.lastAppliedSeq
+                                   error:nil];
+    } else if (self.uiHost != nil) {
+        (void)[self.uiHost reloadActiveAssets];
+        (void)[self.uiHost tickInstance:self.instanceId];
+    }
+    [self.devHUDView refreshOverlaysAndReadout];
+}
+
+- (void)devHUDDidRequestResetState:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    (void)[self resetDevStateAndRemount];
+}
+
+- (BOOL)devHUDEffectiveDarkMode:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    return [self effectiveDarkMode];
+}
+
+- (double)devHUDEffectiveFontScale:(BasisUIDevHUDView *)hud {
+    (void)hud;
+    return [self effectiveFontScale];
+}
+
 - (void)ensureDevPreviewDirExists {
     if (self.devPreviewDir.length == 0U) {
         self.devPreviewDir = basisUIDefaultDevPreviewDir();
@@ -3538,6 +3697,7 @@ static double basisUIDynamicTypeFontScale(void) {
     BasisUIDevReplay *recorder = [self ensureDevReplayRecorder];
     if (self.isViewLoaded) {
         [self ensureBusinessContainerView];
+        [self ensureDevHUDView];
     }
     if (self.uiHost != nil) {
         self.uiHost.devReplayRecorder = recorder;
@@ -3679,12 +3839,22 @@ static double basisUIDynamicTypeFontScale(void) {
     BasisUIDevReplay *rec = self.devReplayRecorder;
     [json appendFormat:@",\"recorded_events\":%lu,\"dropped_events\":%lu"
                        @",\"replayed_events\":%lu,\"skipped_events\":%lu"
-                       @",\"fallback_matches\":%lu",
+                       @",\"fallback_matches\":%lu"
+                       @",\"hud_mounted\":%d,\"hud_dark_override\":",
                        (unsigned long)(rec != nil ? rec.recordedCount : 0U),
                        (unsigned long)(rec != nil ? rec.droppedCount : 0U),
                        (unsigned long)(rec != nil ? rec.lastReplayedCount : 0U),
                        (unsigned long)(rec != nil ? rec.lastSkippedCount : 0U),
-                       (unsigned long)(rec != nil ? rec.lastFallbackMatchCount : 0U)];
+                       (unsigned long)(rec != nil ? rec.lastFallbackMatchCount : 0U),
+                       self.devHUDView != nil ? 1 : 0];
+    appendJSONString(json, BasisUIDevDarkModeOverrideName(self.devDarkModeOverride));
+    [json appendString:@",\"hud_font_scale_override\":"];
+    appendFixed2(json, self.devFontScaleOverride);
+    [json appendFormat:@",\"hud_effective_dark\":%s,\"hud_effective_font_scale\":",
+                       [self effectiveDarkMode] ? "true" : "false"];
+    appendFixed2(json, [self effectiveFontScale]);
+    [json appendFormat:@",\"hud_audit_count\":%lu",
+                       (unsigned long)(self.devHUDView != nil ? self.devHUDView.auditViolations.count : 0U)];
     [json appendString:@",\"ui_nodes\":"];
     if (self.uiHost != nil) {
         [self.uiHost appendDevViewSummaryJSON:json maxNodes:256U];
@@ -3890,10 +4060,10 @@ static double basisUIDynamicTypeFontScale(void) {
                    : CGSizeMake(390.0, 844.0);
     }
     double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
-    BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    BOOL dark = [self effectiveDarkMode];
     UIEdgeInsets sa = self.view.safeAreaInsets;
     double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
-    double fs = basisUIDynamicTypeFontScale();
+    double fs = [self effectiveFontScale];
 
     BasisUIHost *newHost = [[BasisUIHost alloc] initWithHostGen:nextHostGen
                                                     poolStartId:1
@@ -3977,6 +4147,7 @@ static double basisUIDynamicTypeFontScale(void) {
         self.reloadRounds += 1;
         [self hideBuildErrorBanner];
     }
+    [self.devHUDView refreshOverlaysAndReadout];
     NSString *errMsg = overallOk ? @""
                                  : [NSString stringWithFormat:
                                                  @"Hot swap degraded: tick=%d clean_dispose=%d pool_clean=%d dlclose_ok=%d",
@@ -4046,6 +4217,12 @@ static double basisUIDynamicTypeFontScale(void) {
                        (unsigned long)(rec != nil ? rec.lastSkippedCount : 0U),
                        (unsigned long)(rec != nil ? rec.lastFallbackMatchCount : 0U)];
     appendJSONString(json, errorMessage ?: @"");
+    [json appendString:@",\"hud\":"];
+    if (self.devHUDView != nil) {
+        [self.devHUDView appendStateJSON:json];
+    } else {
+        [json appendString:@"{\"mounted\":false}"];
+    }
     [json appendString:@",\"ui_nodes\":"];
     if (self.uiHost != nil) {
         [self.uiHost appendDevViewSummaryJSON:json maxNodes:256U];
@@ -4127,10 +4304,10 @@ static double basisUIDynamicTypeFontScale(void) {
                    : CGSizeMake(390.0, 844.0);
     }
     double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
-    BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    BOOL dark = [self effectiveDarkMode];
     UIEdgeInsets sa = self.view.safeAreaInsets;
     double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
-    double fs = basisUIDynamicTypeFontScale();
+    double fs = [self effectiveFontScale];
 
     BasisUIHost *newHost = [[BasisUIHost alloc] initWithHostGen:nextHostGen
                                                     poolStartId:1
@@ -4188,6 +4365,7 @@ static double basisUIDynamicTypeFontScale(void) {
                                          instance:newInst];
     }
     int32_t tickOk = [newHost tickInstance:newInst];
+    [self.devHUDView refreshOverlaysAndReadout];
     BOOL overallOk = (tickOk == 1) && cleanDispose && poolClean;
     NSString *errMsg = overallOk ? @"" : @"Reset state degraded";
     [self writeDevAckWithSeq:self.lastAppliedSeq
@@ -4393,11 +4571,96 @@ static double basisUIDynamicTypeFontScale(void) {
                                                          progress:progress];
             }
         }
+    } else if ([action isEqualToString:@"hud_state"]) {
+        BasisUIDevHUDView *hud = [self ensureDevHUDView];
+        [hud refreshOverlaysAndReadout];
+        ok = (self.uiHost != nil && self.mounted);
+        if (!ok) {
+            errMsg = @"Host not mounted";
+        }
+    } else if ([action isEqualToString:@"hud_mode"]) {
+        BasisUIDevHUDView *hud = [self ensureDevHUDView];
+        BasisUIDevHUDMode mode = BasisUIDevHUDModeCollapsed;
+        if (BasisUIDevParseHUDMode(kv[@"mode"], &mode)) {
+            hud.mode = mode;
+            ok = YES;
+        } else {
+            errMsg = [NSString stringWithFormat:@"Invalid hud_mode: %@", kv[@"mode"] ?: @""];
+        }
+    } else if ([action isEqualToString:@"hud_wireframes"]) {
+        BasisUIDevHUDView *hud = [self ensureDevHUDView];
+        int64_t en = 0;
+        if (basisUIParseStrictInt64(kv[@"enabled"], &en)) {
+            hud.wireframesEnabled = (en != 0);
+            ok = YES;
+        } else {
+            errMsg = @"Invalid enabled flag for hud_wireframes";
+        }
+    } else if ([action isEqualToString:@"hud_inspect"]) {
+        BasisUIDevHUDView *hud = [self ensureDevHUDView];
+        BasisUIDevHUDNodeInspection *info = nil;
+        if (kv[@"x"] != nil && kv[@"y"] != nil) {
+            CGPoint pt = CGPointMake((CGFloat)kv[@"x"].doubleValue, (CGFloat)kv[@"y"].doubleValue);
+            info = [hud inspectAtPointInContainer:pt];
+        } else if (kv[@"label"].length > 0U) {
+            info = [hud inspectNodeWithLabel:kv[@"label"]];
+        } else {
+            int64_t vid = 0;
+            if (basisUIParseStrictInt64(kv[@"view_id"], &vid) && vid > 0 && vid <= INT32_MAX) {
+                info = [hud inspectNodeWithViewId:(int32_t)vid];
+            }
+        }
+        if (info != nil) {
+            ok = YES;
+        } else {
+            errMsg = @"Target node not found for hud_inspect";
+        }
+    } else if ([action isEqualToString:@"hud_audit"]) {
+        BasisUIDevHUDView *hud = [self ensureDevHUDView];
+        hud.auditEnabled = YES;
+        (void)[hud runTouchTargetAudit];
+        ok = YES;
+    } else if ([action isEqualToString:@"hud_dark"]) {
+        (void)[self ensureDevHUDView];
+        BasisUIDevDarkModeOverride ov = BasisUIDevDarkModeOverrideAuto;
+        if (BasisUIDevParseDarkModeOverride(kv[@"mode"], &ov)) {
+            self.devDarkModeOverride = ov;
+            ok = YES;
+        } else {
+            errMsg = [NSString stringWithFormat:@"Invalid hud_dark mode: %@", kv[@"mode"] ?: @""];
+        }
+    } else if ([action isEqualToString:@"hud_font_scale"]) {
+        (void)[self ensureDevHUDView];
+        NSString *rawScale = [[kv[@"scale"] ?: @""
+            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] lowercaseString];
+        if ([rawScale isEqualToString:@"system"] || [rawScale isEqualToString:@"sys"] ||
+            [rawScale isEqualToString:@"0"] || [rawScale isEqualToString:@"auto"]) {
+            self.devFontScaleOverride = 0.0;
+            ok = YES;
+        } else {
+            double sc = rawScale.doubleValue;
+            if (isfinite(sc) && sc > 0.0 && sc <= BASIS_UI_MAX_FONT_SCALE) {
+                self.devFontScaleOverride = sc;
+                ok = YES;
+            } else {
+                errMsg = [NSString stringWithFormat:@"Invalid hud_font_scale: %@", rawScale];
+            }
+        }
+    } else if ([action isEqualToString:@"hud_reload"]) {
+        (void)[self ensureDevHUDView];
+        [self devHUDDidRequestReload:self.devHUDView];
+        ok = (self.uiHost != nil && self.mounted);
+    } else if ([action isEqualToString:@"hud_reset"]) {
+        ok = [self resetDevStateAndRemount];
+        if (!ok) {
+            errMsg = @"hud_reset failed";
+        }
     } else {
         errMsg = [NSString stringWithFormat:@"Unknown dev command action: %@", action];
     }
 
-    if (self.devModeEnabled && ![action isEqualToString:@"reset_state"]) {
+    if (self.devModeEnabled && ![action isEqualToString:@"reset_state"] &&
+        ![action isEqualToString:@"hud_reset"]) {
         [self writeDevAckWithSeq:self.lastAppliedSeq
                            dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
                        assetsSeq:self.lastAppliedAssetsSeq
@@ -4579,9 +4842,19 @@ static double basisUIDynamicTypeFontScale(void) {
         return;
     }
     UIEdgeInsets sa = self.view.safeAreaInsets;
+#if TARGET_OS_SIMULATOR
+    BOOL dark = self.devModeEnabled
+                    ? [self effectiveDarkMode]
+                    : (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
+    double fs = self.devModeEnabled
+                    ? [self effectiveFontScale]
+                    : basisUIDynamicTypeFontScale();
+#else
     BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
     double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
     double fs = basisUIDynamicTypeFontScale();
+#endif
     if (CGSizeEqualToSize(size, self.lastEnvSize) &&
         UIEdgeInsetsEqualToEdgeInsets(sa, self.lastEnvSafeArea) &&
         dark == self.lastEnvDarkMode &&
@@ -4603,6 +4876,9 @@ static double basisUIDynamicTypeFontScale(void) {
                                       fontScale:fs
                                        instance:self.instanceId] == 1) {
         (void)[self.uiHost tickInstance:self.instanceId];
+#if TARGET_OS_SIMULATOR
+        [self.devHUDView refreshOverlaysAndReadout];
+#endif
     }
 }
 
