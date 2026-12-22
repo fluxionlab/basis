@@ -1,4 +1,22 @@
-import { ViewKind, VIEW_KIND_NAMES } from "./wire.js";
+import {
+  CANVAS_A11Y_ACTION_ACTIVATE,
+  CANVAS_A11Y_ACTION_CODE_ACTIVATE,
+  CANVAS_A11Y_ACTION_CODE_DECREMENT,
+  CANVAS_A11Y_ACTION_CODE_DELETE,
+  CANVAS_A11Y_ACTION_CODE_INCREMENT,
+  CANVAS_A11Y_ACTION_DECREMENT,
+  CANVAS_A11Y_ACTION_DELETE,
+  CANVAS_A11Y_ACTION_INCREMENT,
+  VIEW_KIND_NAMES,
+  ViewKind,
+} from "./wire.js";
+
+const CANVAS_A11Y_ACTION_SPECS = Object.freeze([
+  { bit: CANVAS_A11Y_ACTION_ACTIVATE, code: CANVAS_A11Y_ACTION_CODE_ACTIVATE, label: "Activate" },
+  { bit: CANVAS_A11Y_ACTION_INCREMENT, code: CANVAS_A11Y_ACTION_CODE_INCREMENT, label: "Increment" },
+  { bit: CANVAS_A11Y_ACTION_DECREMENT, code: CANVAS_A11Y_ACTION_CODE_DECREMENT, label: "Decrement" },
+  { bit: CANVAS_A11Y_ACTION_DELETE, code: CANVAS_A11Y_ACTION_CODE_DELETE, label: "Delete" },
+]);
 
 export const MIN_TOUCH_TARGET_PT = 44.0;
 export const WCAG_CONTRAST_NORMAL = 4.5;
@@ -933,6 +951,7 @@ export function createInspectorController(options = {}) {
   let auditEnabled = false;
   let activeTab = "inspect";
   let selectedViewId = 0;
+  let selectedCanvasA11yItemId = 0;
   let hoveredViewId = 0;
   let searchQuery = "";
   let collapsedIds = new Set();
@@ -1172,6 +1191,29 @@ export function createInspectorController(options = {}) {
     selBox.setAttribute("data-inspect-selected-id", String(selEntry.viewId));
     selBox.setAttribute("data-wire-rect", `${r.x},${r.y},${r.width},${r.height}`);
     ov.appendChild(selBox);
+
+    if (selEntry.view.kind === ViewKind.CanvasView && selectedCanvasA11yItemId > 0) {
+      const a11yNodes = Array.isArray(selEntry.view.canvasA11yNodes)
+        ? selEntry.view.canvasA11yNodes
+        : [];
+      const targetNode = a11yNodes.find((n) => n.itemId === selectedCanvasA11yItemId) || null;
+      if (targetNode) {
+        const ax = r.x + targetNode.x;
+        const ay = r.y + targetNode.y;
+        const a11yBox = makeDiv(doc, "basis-inspect-canvas-a11y");
+        setElStyle(a11yBox, "left", `${ax}px`);
+        setElStyle(a11yBox, "top", `${ay}px`);
+        setElStyle(a11yBox, "width", `${targetNode.width}px`);
+        setElStyle(a11yBox, "height", `${targetNode.height}px`);
+        a11yBox.setAttribute("data-inspect-canvas-a11y-id", String(targetNode.itemId));
+        a11yBox.setAttribute("data-inspect-canvas-a11y-view-id", String(selEntry.viewId));
+        a11yBox.setAttribute(
+          "data-inspect-canvas-a11y-rect",
+          `${targetNode.x},${targetNode.y},${targetNode.width},${targetNode.height}`
+        );
+        ov.appendChild(a11yBox);
+      }
+    }
 
     const dimBadge = makeDiv(
       doc,
@@ -1493,6 +1535,64 @@ export function createInspectorController(options = {}) {
     appendKv(container, "a11yIsolated", entry.inheritedIsolated ? "true" : "false");
     appendKv(container, "pointerEvents", v.pointerEvents ? "true" : "false");
     appendKv(container, "clipsToBounds", v.clipsToBounds ? "true" : "false");
+
+    if (v.kind === ViewKind.CanvasView) {
+      const a11yNodes = Array.isArray(v.canvasA11yNodes) ? v.canvasA11yNodes : [];
+      const backingW = v.canvasBacking ? v.canvasBacking.physW : 0;
+      const backingH = v.canvasBacking ? v.canvasBacking.physH : 0;
+      appendKv(container, "canvasBacking", `${backingW}×${backingH}px @${fmtNum(v.canvasScale || 1)}x`);
+      const sectionTitle = makeDiv(doc, "basis-detail-section-title", `Canvas A11y Nodes (${a11yNodes.length})`);
+      sectionTitle.setAttribute("data-canvas-a11y-section", "true");
+      container.appendChild(sectionTitle);
+      if (a11yNodes.length === 0) {
+        container.appendChild(makeDiv(doc, "basis-detail-empty", "No virtual a11y nodes."));
+      } else {
+        for (const node of a11yNodes) {
+          const isNodeSel = selectedCanvasA11yItemId === node.itemId;
+          const card = makeDiv(doc, `basis-canvas-a11y-item${isNodeSel ? " is-selected" : ""}`);
+          card.setAttribute("data-inspector-canvas-a11y-item", String(node.itemId));
+          card.setAttribute("data-actions-mask", String(node.actionsMask));
+          const roleName = A11Y_ROLE_NAMES[node.role] || `Role(${node.role})`;
+          const selBtn = doc.createElement("button");
+          selBtn.setAttribute("type", "button");
+          if (selBtn.className !== undefined) selBtn.className = "basis-canvas-a11y-select";
+          selBtn.textContent =
+            `#${node.itemId} ${roleName}` +
+            (node.label ? ` "${node.label}"` : "") +
+            (node.value ? ` [${node.value}]` : "") +
+            ` mask=${node.actionsMask}`;
+          if (typeof selBtn.addEventListener === "function") {
+            selBtn.addEventListener("click", () => {
+              selectCanvasA11yNode(v.viewId, node.itemId);
+            });
+          }
+          card.appendChild(selBtn);
+
+          const actionsRow = makeDiv(doc, "basis-canvas-a11y-actions");
+          for (const spec of CANVAS_A11Y_ACTION_SPECS) {
+            if ((node.actionsMask & spec.bit) === 0) continue;
+            const actBtn = doc.createElement("button");
+            actBtn.setAttribute("type", "button");
+            if (actBtn.className !== undefined) actBtn.className = "basis-copy-chip";
+            actBtn.textContent = spec.label;
+            actBtn.setAttribute("data-canvas-a11y-action", String(spec.code));
+            actBtn.setAttribute("data-canvas-a11y-action-name", spec.label);
+            actBtn.setAttribute("data-canvas-a11y-item-id", String(node.itemId));
+            if (typeof actBtn.addEventListener === "function") {
+              actBtn.addEventListener("click", () => {
+                const h = getHost();
+                if (h && typeof h.triggerCanvasA11yAction === "function") {
+                  h.triggerCanvasA11yAction(v.viewId, node.itemId, spec.code);
+                }
+              });
+            }
+            actionsRow.appendChild(actBtn);
+          }
+          card.appendChild(actionsRow);
+          container.appendChild(card);
+        }
+      }
+    }
   }
 
   function renderAuditPanel() {
@@ -1555,6 +1655,15 @@ export function createInspectorController(options = {}) {
     lastSnapshot = buildViewSnapshot(host, env);
     if (selectedViewId > 0 && !lastSnapshot.byId.has(selectedViewId)) {
       selectedViewId = 0;
+      selectedCanvasA11yItemId = 0;
+    } else if (selectedViewId > 0 && selectedCanvasA11yItemId > 0) {
+      const selEntry = lastSnapshot.byId.get(selectedViewId);
+      const nodes = Array.isArray(selEntry?.view?.canvasA11yNodes)
+        ? selEntry.view.canvasA11yNodes
+        : [];
+      if (!nodes.some((n) => n.itemId === selectedCanvasA11yItemId)) {
+        selectedCanvasA11yItemId = 0;
+      }
     }
     if (hoveredViewId > 0 && !lastSnapshot.byId.has(hoveredViewId)) {
       hoveredViewId = 0;
@@ -1667,11 +1776,35 @@ export function createInspectorController(options = {}) {
 
   function selectView(viewId) {
     const id = viewId | 0;
-    selectedViewId = id > 0 && lastSnapshot && lastSnapshot.byId.has(id) ? id : 0;
+    const nextViewId = id > 0 && lastSnapshot && lastSnapshot.byId.has(id) ? id : 0;
+    if (nextViewId !== selectedViewId) {
+      selectedCanvasA11yItemId = 0;
+    }
+    selectedViewId = nextViewId;
     renderOverlay();
     renderTree();
     renderDetail();
     return selectedViewId;
+  }
+
+  function selectCanvasA11yNode(viewId, itemId) {
+    if (!lastSnapshot) refresh();
+    const vid = viewId | 0;
+    const iid = itemId | 0;
+    const entry = vid > 0 && lastSnapshot ? lastSnapshot.byId.get(vid) || null : null;
+    if (!entry || entry.view.kind !== ViewKind.CanvasView) {
+      selectedCanvasA11yItemId = 0;
+      renderOverlay();
+      renderDetail();
+      return 0;
+    }
+    selectedViewId = vid;
+    const nodes = Array.isArray(entry.view.canvasA11yNodes) ? entry.view.canvasA11yNodes : [];
+    selectedCanvasA11yItemId = nodes.some((n) => n.itemId === iid) ? iid : 0;
+    renderOverlay();
+    renderTree();
+    renderDetail();
+    return selectedCanvasA11yItemId;
   }
 
   function hoverView(viewId) {
@@ -1743,6 +1876,7 @@ export function createInspectorController(options = {}) {
     auditEnabled = false;
     hoveredViewId = 0;
     selectedViewId = 0;
+    selectedCanvasA11yItemId = 0;
     clearTimers();
     removeTrackedListeners(overlayListeners);
     removeTrackedListeners(baseListeners);
@@ -1776,6 +1910,11 @@ export function createInspectorController(options = {}) {
     expandAll,
     collapseAll,
     selectView,
+    selectCanvasA11yNode,
+    getSelectedCanvasA11y: () => ({
+      viewId: selectedViewId,
+      itemId: selectedCanvasA11yItemId,
+    }),
     hoverView,
     getSelectedViewId: () => selectedViewId,
     getHoveredViewId: () => hoveredViewId,

@@ -476,6 +476,14 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         }
       });
     }
+    const backingLostBtn = doc.getElementById("basis-canvas-backing-lost");
+    if (backingLostBtn && typeof backingLostBtn.addEventListener === "function") {
+      backingLostBtn.addEventListener("click", () => {
+        if (activeHost && typeof activeHost.triggerCanvasBackingLost === "function") {
+          activeHost.triggerCanvasBackingLost(0);
+        }
+      });
+    }
     updateHmrStatusBanner(doc, replay.getSnapshot());
   }
 

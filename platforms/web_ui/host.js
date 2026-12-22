@@ -1,5 +1,20 @@
 import {
   ARIA_ROLE_BY_CODE,
+  CANVAS_A11Y_ACTION_ACTIVATE,
+  CANVAS_A11Y_ACTION_CODE_ACTIVATE,
+  CANVAS_A11Y_ACTION_CODE_DECREMENT,
+  CANVAS_A11Y_ACTION_CODE_DELETE,
+  CANVAS_A11Y_ACTION_CODE_INCREMENT,
+  CANVAS_A11Y_ACTION_DECREMENT,
+  CANVAS_A11Y_ACTION_DELETE,
+  CANVAS_A11Y_ACTION_INCREMENT,
+  CANVAS_ARBITRATION_CAPTURED,
+  CANVAS_ARBITRATION_CONSUMED,
+  CANVAS_ARBITRATION_PREVENT_PARENT,
+  CANVAS_POINTER_CANCEL,
+  CANVAS_POINTER_DOWN,
+  CANVAS_POINTER_MOVE,
+  CANVAS_POINTER_UP,
   DownlinkOp,
   IMAGE_FORMAT_PNG,
   IMAGE_FORMAT_RGBA8,
@@ -15,6 +30,11 @@ import {
   validateAssetRelativePath,
 } from "./wire.js";
 import { BASIS_FONT_STACK, createTextMeasurer } from "./text_measurer.js";
+import {
+  applyLocusFrameToBacking,
+  createCanvasBackingState,
+  resetCanvasBackingState,
+} from "./locus_canvas.js";
 
 const KEYBOARD_TYPE_INPUTMODE = Object.freeze({
   0: "text",
@@ -172,7 +192,8 @@ function defaultPointerEventsForKind(kind) {
     kind === ViewKind.Button ||
     kind === ViewKind.TextField ||
     kind === ViewKind.MultilineTextField ||
-    kind === ViewKind.ScrollView
+    kind === ViewKind.ScrollView ||
+    kind === ViewKind.CanvasView
   );
 }
 
@@ -288,6 +309,10 @@ export function createBasisWebHost(options = {}) {
   let blurOnScrollCount = 0;
   let navTransactionsSent = 0;
   let focusRestoreCount = 0;
+  let canvasPointerCalls = 0;
+  let canvasBackingLostCount = 0;
+  let canvasA11yActionsSent = 0;
+  let canvasBlockedScrollTransitions = 0;
 
   function scheduleTimeout(fn, delayMs = 0) {
     const setT = win && typeof win.setTimeout === "function" ? win.setTimeout : setTimeout;
@@ -348,12 +373,525 @@ export function createBasisWebHost(options = {}) {
     }
   }
 
+  function clearImageDecodeHandles(img) {
+    if (!img) return;
+    if (img.decodeImg) {
+      img.decodeImg.onload = null;
+      img.decodeImg.onerror = null;
+      img.decodeImg = null;
+    }
+    img.decodedSource = null;
+    img.decoded = false;
+  }
+
   function clearRegisteredImages() {
     for (const img of registeredImages.values()) {
+      clearImageDecodeHandles(img);
       if (img.objectUrl) revokeUrlSafe(img.objectUrl);
       img.objectUrl = null;
     }
     registeredImages.clear();
+  }
+
+  function buildRgba8CanvasSource(entry) {
+    if (!entry || entry.format !== IMAGE_FORMAT_RGBA8 || !entry.payload) return null;
+    if (entry.width <= 0 || entry.height <= 0) return null;
+    const c = createCanvasElement();
+    if (c && typeof c.getContext === "function") {
+      c.width = entry.width;
+      c.height = entry.height;
+      const ctx = c.getContext("2d");
+      if (ctx && typeof ctx.createImageData === "function" && typeof ctx.putImageData === "function") {
+        const imgData = ctx.createImageData(entry.width, entry.height);
+        if (imgData && imgData.data && imgData.data.length === entry.payload.byteLength) {
+          imgData.data.set(entry.payload);
+          ctx.putImageData(imgData, 0, 0);
+          return c;
+        }
+      }
+    }
+    return {
+      kind: "rgba8",
+      width: entry.width,
+      height: entry.height,
+      data: entry.payload,
+    };
+  }
+
+  function resolveCanvasImage(imageId) {
+    const entry = registeredImages.get(imageId | 0);
+    if (!entry) return { ready: false, pending: false };
+    if (entry.format === IMAGE_FORMAT_RGBA8) {
+      if (!entry.decodedSource) {
+        entry.decodedSource = buildRgba8CanvasSource(entry);
+        entry.decoded = Boolean(entry.decodedSource);
+      }
+      return entry.decodedSource
+        ? { ready: true, source: entry.decodedSource, width: entry.width, height: entry.height }
+        : { ready: false, pending: false };
+    }
+    if (entry.format === IMAGE_FORMAT_PNG) {
+      if (entry.decoded && entry.decodedSource) {
+        return {
+          ready: true,
+          source: entry.decodedSource,
+          width: entry.decodedWidth || entry.width,
+          height: entry.decodedHeight || entry.height,
+        };
+      }
+      if (entry.decodeFailed) return { ready: false, pending: false };
+      return { ready: false, pending: true };
+    }
+    return { ready: false, pending: false };
+  }
+
+  function redrawCanvasFromCache(view) {
+    if (!view || view.detached || !view.canvasBacking) return;
+    const pf = view.canvasBacking.pendingFrame;
+    if (!pf || !pf.wireBytes || pf.wireBytes.byteLength === 0) return;
+    // Fence against retired activeTextIds if a newer frame changed held text set (`DEF-03`).
+    const heldSet = new Set(view.canvasHeldTextIds);
+    for (const tid of pf.activeTextIds) {
+      if (tid > 0 && !heldSet.has(tid)) {
+        view.canvasBacking.pendingImageIds.clear();
+        view.canvasBacking.pendingFrame = null;
+        return;
+      }
+    }
+    const res = applyLocusFrameToBacking(
+      view.canvasBacking,
+      {
+        logicalWidth: pf.logicalWidth,
+        logicalHeight: pf.logicalHeight,
+        scale: pf.scale,
+        fullRedraw: Boolean(pf.fullRedraw),
+        activeTextIds: pf.activeTextIds,
+        wireBytes: pf.wireBytes,
+      },
+      {
+        createCanvas: createCanvasElement,
+        measurer,
+        resolveImage: resolveCanvasImage,
+      }
+    );
+    if (res.ok) {
+      view.el.setAttribute("data-canvas-render-count", String(view.canvasBacking.renderCount));
+    }
+  }
+
+  function startCanvasPngDecode(entry) {
+    if (!entry || entry.format !== IMAGE_FORMAT_PNG) return;
+    if (!doc || typeof doc.createElement !== "function") return;
+    if (!entry.objectUrl) return;
+    let img = null;
+    try {
+      img = doc.createElement("img");
+    } catch {
+      return;
+    }
+    if (!img) return;
+    const capturedId = entry.imageId;
+    const capturedSeq = entry.regSeq;
+    entry.decodeImg = img;
+    entry.decoded = false;
+    entry.decodeFailed = false;
+    img.onload = () => {
+      if (disposed) return;
+      const cur = registeredImages.get(capturedId);
+      if (!cur || cur.regSeq !== capturedSeq) return;
+      cur.decoded = true;
+      cur.decodedSource = img;
+      cur.decodedWidth = img.naturalWidth > 0 ? img.naturalWidth : cur.width;
+      cur.decodedHeight = img.naturalHeight > 0 ? img.naturalHeight : cur.height;
+      cur.decodeImg = null;
+      img.onload = null;
+      img.onerror = null;
+      for (const v of views.values()) {
+        if (
+          v.kind === ViewKind.CanvasView &&
+          v.canvasBacking &&
+          v.canvasBacking.pendingImageIds.has(capturedId)
+        ) {
+          redrawCanvasFromCache(v);
+        }
+      }
+    };
+    img.onerror = () => {
+      if (disposed) return;
+      const cur = registeredImages.get(capturedId);
+      if (!cur || cur.regSeq !== capturedSeq) return;
+      cur.decodeFailed = true;
+      cur.decodeImg = null;
+      img.onload = null;
+      img.onerror = null;
+    };
+    img.src = entry.objectUrl;
+  }
+
+  function releaseCanvasScrollLocks(view) {
+    if (!view || !view.canvasBlockedScrollAncestors) return;
+    for (const anc of view.canvasBlockedScrollAncestors) {
+      if (anc.canvasPreemptCount > 0) {
+        anc.canvasPreemptCount -= 1;
+        canvasBlockedScrollTransitions += 1;
+      }
+      if (anc.canvasPreemptCount === 0 && anc.el && anc.el.style) {
+        anc.el.style.touchAction = anc.canvasSavedTouchAction || "";
+        if (typeof anc.el.removeAttribute === "function") {
+          anc.el.removeAttribute("data-canvas-scroll-locked");
+        }
+      }
+    }
+    view.canvasBlockedScrollAncestors.clear();
+  }
+
+  function lockCanvasScrollAncestors(view) {
+    if (!view || !view.canvasBlockedScrollAncestors) return;
+    let curId = view.parentId;
+    let guard = 0;
+    while (curId > 0 && guard < 1024) {
+      const anc = views.get(curId);
+      if (!anc) break;
+      if (anc.kind === ViewKind.ScrollView && !view.canvasBlockedScrollAncestors.has(anc)) {
+        view.canvasBlockedScrollAncestors.add(anc);
+        if (anc.canvasPreemptCount === 0 && anc.el && anc.el.style) {
+          anc.canvasSavedTouchAction = anc.el.style.touchAction || "";
+          anc.el.style.touchAction = "none";
+          if (typeof anc.el.setAttribute === "function") {
+            anc.el.setAttribute("data-canvas-scroll-locked", "true");
+          }
+        }
+        anc.canvasPreemptCount += 1;
+        canvasBlockedScrollTransitions += 1;
+      }
+      curId = anc.parentId;
+      guard += 1;
+    }
+  }
+
+  function syncCanvasScrollLocks(view) {
+    if (!view || view.kind !== ViewKind.CanvasView) return;
+    let anyPreventing = false;
+    for (const rec of view.activeCanvasPointers.values()) {
+      if (rec.preventing) {
+        anyPreventing = true;
+        break;
+      }
+    }
+    if (anyPreventing) {
+      lockCanvasScrollAncestors(view);
+    } else {
+      releaseCanvasScrollLocks(view);
+    }
+  }
+
+  function releaseAllCanvasPointers(view, notifyBridge = false) {
+    if (!view || view.kind !== ViewKind.CanvasView) return;
+    const entries = Array.from(view.activeCanvasPointers.entries());
+    view.activeCanvasPointers.clear();
+    for (const [domId, rec] of entries) {
+      if (rec.captured && typeof view.el.releasePointerCapture === "function") {
+        try {
+          view.el.releasePointerCapture(domId);
+        } catch {
+          // Synthetic/detached elements may throw NotFoundError.
+        }
+      }
+      if (
+        notifyBridge &&
+        !disposed &&
+        !view.detached &&
+        bridge &&
+        typeof bridge.canvasPointer === "function" &&
+        instanceId > 0
+      ) {
+        canvasPointerCalls += 1;
+        bridge.canvasPointer(
+          instanceId,
+          hostGen,
+          view.viewId,
+          rec.basisPointerId,
+          CANVAS_POINTER_CANCEL,
+          0,
+          0
+        );
+      }
+    }
+    releaseCanvasScrollLocks(view);
+  }
+
+  function handleCanvasPointer(view, ev, kindCode) {
+    if (disposed || !view || view.detached || isInIsolatedSubtree(view)) return;
+    const domId = ev && typeof ev.pointerId === "number" ? ev.pointerId : 0;
+    const isEnd = kindCode === CANVAS_POINTER_UP || kindCode === CANVAS_POINTER_CANCEL;
+    let rec = view.activeCanvasPointers.get(domId);
+
+    if (kindCode === CANVAS_POINTER_DOWN) {
+      // Recover gracefully if an uncaptured pointer missed its previous release (`DEF-01`).
+      if (rec) {
+        handleCanvasPointer(view, { pointerId: domId, target: view.el }, CANVAS_POINTER_CANCEL);
+      }
+      const tgt = ev && ev.target ? ev.target : view.el;
+      if (!isElementInsideInteractiveFocusTarget(tgt)) {
+        blurActiveTextInput("tap");
+      }
+      const basisPointerId = view.canvasNextPointerId++;
+      rec = {
+        domId,
+        basisPointerId,
+        captured: false,
+        preventing: false,
+      };
+      view.activeCanvasPointers.set(domId, rec);
+    } else if (!rec) {
+      return;
+    }
+
+    const pt = computeLocalPoint(view, ev);
+    if (isEnd) {
+      view.activeCanvasPointers.delete(domId);
+    }
+
+    let mask = 0;
+    if (bridge && typeof bridge.canvasPointer === "function" && instanceId > 0) {
+      canvasPointerCalls += 1;
+      mask =
+        bridge.canvasPointer(
+          instanceId,
+          hostGen,
+          view.viewId,
+          rec.basisPointerId,
+          kindCode,
+          pt.x,
+          pt.y
+        ) | 0;
+    }
+
+    if (mask < 0) {
+      if (rec.captured && typeof view.el.releasePointerCapture === "function") {
+        try {
+          view.el.releasePointerCapture(domId);
+        } catch {
+          // Ignore release errors for synthetic events.
+        }
+      }
+      view.activeCanvasPointers.delete(domId);
+      syncCanvasScrollLocks(view);
+      return;
+    }
+
+    if ((mask & CANVAS_ARBITRATION_CONSUMED) !== 0) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    }
+    if (!isEnd && (mask & CANVAS_ARBITRATION_CAPTURED) !== 0) {
+      rec.captured = true;
+      if (typeof view.el.setPointerCapture === "function") {
+        try {
+          view.el.setPointerCapture(domId);
+        } catch {
+          // Synthetic/detached events may throw NotFoundError.
+        }
+      }
+    }
+    if (!isEnd && (mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0) {
+      rec.preventing = true;
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (activeNavGesture) {
+        const g = activeNavGesture;
+        activeNavGesture = null;
+        if (g.startedTx) cancelNavTransaction(g.view);
+      }
+    } else if (!isEnd) {
+      rec.preventing = false;
+    }
+    if (
+      kindCode === CANVAS_POINTER_DOWN &&
+      activeNavGesture &&
+      ((mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0 ||
+        (mask & CANVAS_ARBITRATION_CONSUMED) !== 0)
+    ) {
+      const g = activeNavGesture;
+      activeNavGesture = null;
+      if (g.startedTx) cancelNavTransaction(g.view);
+    }
+
+    if (isEnd && rec.captured && typeof view.el.releasePointerCapture === "function") {
+      try {
+        view.el.releasePointerCapture(domId);
+      } catch {
+        // Ignore release errors for synthetic events.
+      }
+    }
+
+    syncCanvasScrollLocks(view);
+
+    if (mask !== 0 || isEnd) {
+      requestFrame(instanceId);
+    }
+  }
+
+  function canvasActionBitToCode(bit) {
+    if (bit === CANVAS_A11Y_ACTION_ACTIVATE) return CANVAS_A11Y_ACTION_CODE_ACTIVATE;
+    if (bit === CANVAS_A11Y_ACTION_INCREMENT) return CANVAS_A11Y_ACTION_CODE_INCREMENT;
+    if (bit === CANVAS_A11Y_ACTION_DECREMENT) return CANVAS_A11Y_ACTION_CODE_DECREMENT;
+    if (bit === CANVAS_A11Y_ACTION_DELETE) return CANVAS_A11Y_ACTION_CODE_DELETE;
+    return 0;
+  }
+
+  function triggerCanvasA11yAction(viewId, itemId, actionCode) {
+    if (disposed) return false;
+    const vid = viewId | 0;
+    const iid = itemId | 0;
+    const act = actionCode | 0;
+    const v = views.get(vid);
+    if (!v || v.detached || v.kind !== ViewKind.CanvasView) return false;
+    if (iid <= 0 || act < 1 || act > 4) return false;
+    const ok = sendEvent(UplinkKind.CanvasA11yAction, vid, {
+      itemId: iid,
+      action: act,
+    });
+    if (ok) {
+      canvasA11yActionsSent += 1;
+      requestFrame(instanceId);
+    }
+    return ok;
+  }
+
+  function triggerCanvasBackingLost(targetViewId = 0) {
+    if (disposed) return 0;
+    const tid = targetViewId | 0;
+    let count = 0;
+    for (const v of views.values()) {
+      if (v.detached || v.kind !== ViewKind.CanvasView) continue;
+      if (tid > 0 && v.viewId !== tid) continue;
+      releaseAllCanvasPointers(v, true);
+      resetCanvasBackingState(v.canvasBacking);
+      v.canvasBacking.backingLostCount += 1;
+      v.el.setAttribute("data-canvas-backing-lost", "true");
+      v.el.setAttribute("data-canvas-backing-width", "0");
+      v.el.setAttribute("data-canvas-backing-height", "0");
+      const sent = sendEvent(UplinkKind.CanvasBackingLost, v.viewId);
+      if (sent) {
+        canvasBackingLostCount += 1;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      requestFrame(instanceId);
+    }
+    return count;
+  }
+
+  function clearCanvasA11yDom(view) {
+    if (!view || !view.canvasA11yEls) return;
+    for (const rec of view.canvasA11yEls.values()) {
+      if (rec.el && typeof rec.el.removeEventListener === "function" && rec.onKeyDown) {
+        rec.el.removeEventListener("keydown", rec.onKeyDown);
+      }
+      if (rec.el && rec.el.parentNode && typeof rec.el.parentNode.removeChild === "function") {
+        rec.el.parentNode.removeChild(rec.el);
+      }
+    }
+    view.canvasA11yEls.clear();
+  }
+
+  function syncCanvasA11yNodesDom(view, nodes) {
+    if (!view || view.kind !== ViewKind.CanvasView) return;
+    const nextNodes = Array.isArray(nodes) ? nodes.slice() : [];
+    view.canvasA11yNodes = nextNodes;
+    view.el.setAttribute("data-canvas-a11y-count", String(nextNodes.length));
+    const layer = view.canvasA11yLayerEl;
+    if (!layer || !view.canvasA11yEls) return;
+
+    const keepIds = new Set();
+    for (const node of nextNodes) {
+      keepIds.add(node.itemId);
+    }
+    for (const [itemId, rec] of Array.from(view.canvasA11yEls.entries())) {
+      if (!keepIds.has(itemId)) {
+        if (rec.el && typeof rec.el.removeEventListener === "function" && rec.onKeyDown) {
+          rec.el.removeEventListener("keydown", rec.onKeyDown);
+        }
+        if (rec.el && rec.el.parentNode === layer && typeof layer.removeChild === "function") {
+          layer.removeChild(rec.el);
+        }
+        view.canvasA11yEls.delete(itemId);
+      }
+    }
+
+    for (const node of nextNodes) {
+      let rec = view.canvasA11yEls.get(node.itemId);
+      if (!rec) {
+        const el = doc.createElement("div");
+        if (el.classList && typeof el.classList.add === "function") {
+          el.classList.add("basis-canvas-a11y-node");
+        }
+        el.style.position = "absolute";
+        el.style.pointerEvents = "none";
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("data-canvas-a11y-item-id", String(node.itemId));
+        const onKeyDown = (ev) => {
+          if (disposed || view.detached || isInIsolatedSubtree(view) || !ev) return;
+          const curNode = view.canvasA11yNodes.find((n) => n.itemId === node.itemId);
+          if (!curNode) return;
+          let actionCode = 0;
+          if (ev.key === "Enter" || ev.key === " ") {
+            if ((curNode.actionsMask & CANVAS_A11Y_ACTION_ACTIVATE) !== 0) {
+              actionCode = canvasActionBitToCode(CANVAS_A11Y_ACTION_ACTIVATE);
+            }
+          } else if (ev.key === "ArrowUp") {
+            if ((curNode.actionsMask & CANVAS_A11Y_ACTION_INCREMENT) !== 0) {
+              actionCode = canvasActionBitToCode(CANVAS_A11Y_ACTION_INCREMENT);
+            }
+          } else if (ev.key === "ArrowDown") {
+            if ((curNode.actionsMask & CANVAS_A11Y_ACTION_DECREMENT) !== 0) {
+              actionCode = canvasActionBitToCode(CANVAS_A11Y_ACTION_DECREMENT);
+            }
+          } else if (ev.key === "Delete" || ev.key === "Backspace") {
+            if ((curNode.actionsMask & CANVAS_A11Y_ACTION_DELETE) !== 0) {
+              actionCode = canvasActionBitToCode(CANVAS_A11Y_ACTION_DELETE);
+            }
+          }
+          if (actionCode > 0) {
+            if (typeof ev.preventDefault === "function") ev.preventDefault();
+            if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+            triggerCanvasA11yAction(view.viewId, curNode.itemId, actionCode);
+          }
+        };
+        if (typeof el.addEventListener === "function") {
+          el.addEventListener("keydown", onKeyDown);
+        }
+        if (typeof layer.appendChild === "function") {
+          layer.appendChild(el);
+        }
+        rec = { el, onKeyDown };
+        view.canvasA11yEls.set(node.itemId, rec);
+      }
+
+      const el = rec.el;
+      el.style.left = `${node.x}px`;
+      el.style.top = `${node.y}px`;
+      el.style.width = `${node.width}px`;
+      el.style.height = `${node.height}px`;
+      el.style.pointerEvents = "none";
+      const ariaRole = ARIA_ROLE_BY_CODE[node.role] || "";
+      if (ariaRole) {
+        el.setAttribute("role", ariaRole);
+      } else {
+        el.removeAttribute("role");
+      }
+      if (node.label) {
+        el.setAttribute("aria-label", node.label);
+      } else {
+        el.removeAttribute("aria-label");
+      }
+      if (node.value) {
+        el.setAttribute("aria-valuetext", node.value);
+      } else {
+        el.removeAttribute("aria-valuetext");
+      }
+      el.setAttribute("data-actions-mask", String(node.actionsMask));
+    }
   }
 
   function childHostEl(view) {
@@ -1498,6 +2036,12 @@ export function createBasisWebHost(options = {}) {
     if (ev) lastHandledGestureMoveEvent = ev;
     if (ev && typeof ev.buttons === "number" && ev.buttons === 0) {
       clearAllScrollViewPointerDrags();
+      const domId = typeof ev.pointerId === "number" ? ev.pointerId : 0;
+      for (const v of views.values()) {
+        if (v.kind === ViewKind.CanvasView && v.activeCanvasPointers && v.activeCanvasPointers.has(domId)) {
+          handleCanvasPointer(v, ev, CANVAS_POINTER_CANCEL);
+        }
+      }
       if (activeNavGesture) {
         const g = activeNavGesture;
         activeNavGesture = null;
@@ -1577,6 +2121,17 @@ export function createBasisWebHost(options = {}) {
     if (ev && ev === lastHandledGestureEndEvent) return;
     if (ev) lastHandledGestureEndEvent = ev;
     clearAllScrollViewPointerDrags();
+    // Always close out matching active CanvasView pointers even if released outside
+    // the canvas (`mask=0`, `CONSUMED` without capture, etc. -> `DEF-01`).
+    if (ev && (ev.type === "pointerup" || ev.type === "pointercancel")) {
+      const domId = typeof ev.pointerId === "number" ? ev.pointerId : 0;
+      const endKind = ev.type === "pointercancel" ? CANVAS_POINTER_CANCEL : CANVAS_POINTER_UP;
+      for (const v of views.values()) {
+        if (v.kind === ViewKind.CanvasView && v.activeCanvasPointers && v.activeCanvasPointers.has(domId)) {
+          handleCanvasPointer(v, ev, endKind);
+        }
+      }
+    }
     if (!activeNavGesture) return;
     const g = activeNavGesture;
     if (
@@ -1783,7 +2338,9 @@ export function createBasisWebHost(options = {}) {
   function computeLocalPoint(view, ev) {
     let lx = 0;
     let ly = 0;
-    if (ev && typeof ev.offsetX === "number" && typeof ev.offsetY === "number" && ev.target === view.el) {
+    const isDirectTarget =
+      ev && (ev.target === view.el || (view.canvasEl && ev.target === view.canvasEl));
+    if (ev && typeof ev.offsetX === "number" && typeof ev.offsetY === "number" && isDirectTarget) {
       lx = ev.offsetX;
       ly = ev.offsetY;
     } else if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number") {
@@ -1949,24 +2506,32 @@ export function createBasisWebHost(options = {}) {
       });
     }
 
-    const onPointer = (kind) => (ev) => {
-      if (isInIsolatedSubtree(view)) return;
-      if (!defaultPointerEventsForKind(view.kind) && !view.pointerEvents) return;
-      if (kind === UplinkKind.PointerDown) {
-        const tgt = ev && ev.target ? ev.target : view.el;
-        if (!isElementInsideInteractiveFocusTarget(tgt)) {
-          blurActiveTextInput("tap");
+    if (view.kind === ViewKind.CanvasView) {
+      add("pointerdown", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_DOWN));
+      add("pointermove", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_MOVE));
+      add("pointerup", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_UP));
+      add("pointercancel", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_CANCEL));
+      add("lostpointercapture", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_CANCEL));
+    } else {
+      const onPointer = (kind) => (ev) => {
+        if (isInIsolatedSubtree(view)) return;
+        if (!defaultPointerEventsForKind(view.kind) && !view.pointerEvents) return;
+        if (kind === UplinkKind.PointerDown) {
+          const tgt = ev && ev.target ? ev.target : view.el;
+          if (!isElementInsideInteractiveFocusTarget(tgt)) {
+            blurActiveTextInput("tap");
+          }
         }
-      }
-      const pt = computeLocalPoint(view, ev);
-      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
-      sendEvent(kind, view.viewId, { x: pt.x, y: pt.y });
-      requestFrame(instanceId);
-    };
+        const pt = computeLocalPoint(view, ev);
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        sendEvent(kind, view.viewId, { x: pt.x, y: pt.y });
+        requestFrame(instanceId);
+      };
 
-    add("pointerdown", onPointer(UplinkKind.PointerDown));
-    add("pointerup", onPointer(UplinkKind.PointerUp));
-    add("pointercancel", onPointer(UplinkKind.PointerCancel));
+      add("pointerdown", onPointer(UplinkKind.PointerDown));
+      add("pointerup", onPointer(UplinkKind.PointerUp));
+      add("pointercancel", onPointer(UplinkKind.PointerCancel));
+    }
 
     if (view.kind === ViewKind.NavigationStack) {
       add(
@@ -2076,14 +2641,22 @@ export function createBasisWebHost(options = {}) {
       };
       add("wheel", (ev) => {
         if (disposed || isInIsolatedSubtree(view)) return;
+        if (view.canvasPreemptCount > 0) {
+          if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+          return;
+        }
         blurActiveTextInput("scroll");
         if (canWheelScroll(view, ev)) {
           clearSuppressionForUserScroll();
           armUserScrollGesture(view);
         }
       });
-      add("touchmove", () => {
+      add("touchmove", (ev) => {
         if (disposed || isInIsolatedSubtree(view)) return;
+        if (view.canvasPreemptCount > 0) {
+          if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+          return;
+        }
         clearSuppressionForUserScroll();
         armUserScrollGesture(view);
         blurActiveTextInput("scroll");
@@ -2098,6 +2671,7 @@ export function createBasisWebHost(options = {}) {
       });
       add("pointerdown", (ev) => {
         if (disposed || isInIsolatedSubtree(view)) return;
+        if (view.canvasPreemptCount > 0) return;
         const tgt = ev && ev.target ? ev.target : view.el;
         if (tgt === view.el) {
           clearAllScrollViewPointerDrags(view.viewId);
@@ -2279,7 +2853,48 @@ export function createBasisWebHost(options = {}) {
       if (kind === ViewKind.NavigationStack) el.classList.add("basis-nav-stack");
       if (kind === ViewKind.BottomSheet) el.classList.add("basis-bottom-sheet");
       if (kind === ViewKind.ModalDialog) el.classList.add("basis-modal-dialog");
-      if (kind === ViewKind.CanvasView) el.classList.add("basis-canvas-placeholder");
+      if (kind === ViewKind.CanvasView) el.classList.add("basis-canvas-view");
+    }
+    let canvasEl = null;
+    let canvasA11yLayerEl = null;
+    let canvasBacking = null;
+    if (kind === ViewKind.CanvasView) {
+      canvasEl = createCanvasElement();
+      if (canvasEl) {
+        if (canvasEl.classList && typeof canvasEl.classList.add === "function") {
+          canvasEl.classList.add("basis-canvas-backing");
+        }
+        if (typeof canvasEl.setAttribute === "function") {
+          canvasEl.setAttribute("data-canvas-backing", "true");
+        }
+        if (canvasEl.style) {
+          canvasEl.style.position = "absolute";
+          canvasEl.style.left = "0px";
+          canvasEl.style.top = "0px";
+          canvasEl.style.width = "100%";
+          canvasEl.style.height = "100%";
+          canvasEl.style.display = "block";
+        }
+        if (typeof el.appendChild === "function") {
+          el.appendChild(canvasEl);
+        }
+      }
+      canvasA11yLayerEl = doc.createElement("div");
+      if (canvasA11yLayerEl.classList && typeof canvasA11yLayerEl.classList.add === "function") {
+        canvasA11yLayerEl.classList.add("basis-canvas-a11y-layer");
+      }
+      canvasA11yLayerEl.setAttribute("data-canvas-a11y-layer", "true");
+      canvasA11yLayerEl.style.position = "absolute";
+      canvasA11yLayerEl.style.left = "0px";
+      canvasA11yLayerEl.style.top = "0px";
+      canvasA11yLayerEl.style.width = "100%";
+      canvasA11yLayerEl.style.height = "100%";
+      canvasA11yLayerEl.style.pointerEvents = "none";
+      if (typeof el.appendChild === "function") {
+        el.appendChild(canvasA11yLayerEl);
+      }
+      canvasBacking = createCanvasBackingState(canvasEl);
+      el.setAttribute("data-canvas-backing", "true");
     }
     let contentEl = null;
     if (kind === ViewKind.ScrollView) {
@@ -2390,7 +3005,19 @@ export function createBasisWebHost(options = {}) {
       canvasLogicalWidth: 0,
       canvasLogicalHeight: 0,
       canvasScale: 1,
+      canvasEl,
+      canvasA11yLayerEl,
+      canvasBacking,
+      canvasLastFrameWire: null,
+      canvasLastFrameActiveIds: [],
+      canvasLastFrameFlags: 0,
       canvasA11yNodes: [],
+      canvasA11yEls: kind === ViewKind.CanvasView ? new Map() : null,
+      activeCanvasPointers: kind === ViewKind.CanvasView ? new Map() : null,
+      canvasBlockedScrollAncestors: kind === ViewKind.CanvasView ? new Set() : null,
+      canvasNextPointerId: 1,
+      canvasPreemptCount: 0,
+      canvasSavedTouchAction: "",
       listeners: [],
     };
     syncElementPointerEvents(view);
@@ -2592,6 +3219,11 @@ export function createBasisWebHost(options = {}) {
     for (const view of views.values()) {
       view.detached = true;
       view.activeGestureTxId = 0;
+      if (view.kind === ViewKind.CanvasView) {
+        releaseAllCanvasPointers(view);
+        clearCanvasA11yDom(view);
+        resetCanvasBackingState(view.canvasBacking);
+      }
       cancelPendingImageLoad(view);
       clearScrollSuppressionTimer(view);
       view.scrollSuppression = null;
@@ -2797,7 +3429,10 @@ export function createBasisWebHost(options = {}) {
         }
         case DownlinkOp.RegisterImage: {
           const prev = registeredImages.get(op.imageId);
-          if (prev && prev.objectUrl) revokeUrlSafe(prev.objectUrl);
+          if (prev) {
+            clearImageDecodeHandles(prev);
+            if (prev.objectUrl) revokeUrlSafe(prev.objectUrl);
+          }
           const pngBytes =
             op.format === IMAGE_FORMAT_PNG
               ? op.payload
@@ -2806,7 +3441,7 @@ export function createBasisWebHost(options = {}) {
                 : null;
           const objectUrl = pngBytes ? createObjectUrlForBytes(pngBytes, "image/png") : null;
           const regSeq = nextImageRegSeq++;
-          registeredImages.set(op.imageId, {
+          const imgEntry = {
             imageId: op.imageId,
             format: op.format,
             width: op.width,
@@ -2815,7 +3450,17 @@ export function createBasisWebHost(options = {}) {
             pngBytes,
             objectUrl,
             regSeq,
-          });
+            decoded: false,
+            decodeFailed: false,
+            decodedSource: null,
+            decodedWidth: op.width,
+            decodedHeight: op.height,
+            decodeImg: null,
+          };
+          registeredImages.set(op.imageId, imgEntry);
+          if (op.format === IMAGE_FORMAT_PNG) {
+            startCanvasPngDecode(imgEntry);
+          }
           break;
         }
         case DownlinkOp.SetLayoutFrame: {
@@ -3127,19 +3772,41 @@ export function createBasisWebHost(options = {}) {
           v.canvasLogicalWidth = op.logicalWidth;
           v.canvasLogicalHeight = op.logicalHeight;
           v.canvasScale = op.scale;
+          v.canvasLastFrameFlags = op.canvasFlags;
+          if (op.wireBytes && op.wireBytes.byteLength > 0) {
+            v.canvasLastFrameWire = op.wireBytes.slice();
+            v.canvasLastFrameActiveIds = nextIds.slice();
+          } else if (op.fullRedraw) {
+            v.canvasLastFrameWire = new Uint8Array(0);
+            v.canvasLastFrameActiveIds = nextIds.slice();
+          }
           v.canvasFrameCount += 1;
-          v.el.setAttribute("data-canvas-placeholder", "true");
+          const res = applyLocusFrameToBacking(v.canvasBacking, op, {
+            createCanvas: createCanvasElement,
+            measurer,
+            resolveImage: resolveCanvasImage,
+          });
+          v.el.removeAttribute("data-canvas-placeholder");
+          v.el.removeAttribute("data-canvas-backing-lost");
+          v.el.setAttribute("data-canvas-backing", "true");
           v.el.setAttribute("data-canvas-width", String(op.logicalWidth));
           v.el.setAttribute("data-canvas-height", String(op.logicalHeight));
           v.el.setAttribute("data-canvas-scale", String(op.scale));
           v.el.setAttribute("data-canvas-frame-count", String(v.canvasFrameCount));
+          v.el.setAttribute("data-canvas-backing-width", String(v.canvasBacking.physW));
+          v.el.setAttribute("data-canvas-backing-height", String(v.canvasBacking.physH));
+          v.el.setAttribute("data-canvas-render-count", String(v.canvasBacking.renderCount));
+          if (!res.ok) {
+            v.el.setAttribute("data-canvas-backing-error", String(res.error || "ERROR"));
+          } else {
+            v.el.removeAttribute("data-canvas-backing-error");
+          }
           break;
         }
         case DownlinkOp.SetCanvasA11yNodes: {
           const v = views.get(op.viewId);
           if (!v) break;
-          v.canvasA11yNodes = op.nodes.slice();
-          v.el.setAttribute("data-canvas-a11y-count", String(v.canvasA11yNodes.length));
+          syncCanvasA11yNodesDom(v, op.nodes);
           break;
         }
         case DownlinkOp.TriggerHaptic: {
@@ -3152,7 +3819,10 @@ export function createBasisWebHost(options = {}) {
         }
         case DownlinkOp.UnregisterImage: {
           const prev = registeredImages.get(op.imageId);
-          if (prev && prev.objectUrl) revokeUrlSafe(prev.objectUrl);
+          if (prev) {
+            clearImageDecodeHandles(prev);
+            if (prev.objectUrl) revokeUrlSafe(prev.objectUrl);
+          }
           registeredImages.delete(op.imageId);
           break;
         }
@@ -3164,6 +3834,11 @@ export function createBasisWebHost(options = {}) {
           v.activeGestureTxId = 0;
           if (activeNavGesture && activeNavGesture.view === v) {
             activeNavGesture = null;
+          }
+          if (v.kind === ViewKind.CanvasView) {
+            releaseAllCanvasPointers(v);
+            clearCanvasA11yDom(v);
+            resetCanvasBackingState(v.canvasBacking);
           }
           nextNavTxByViewId.delete(op.viewId);
           cancelPendingImageLoad(v);
@@ -3308,6 +3983,11 @@ export function createBasisWebHost(options = {}) {
   function reconnect(env = {}) {
     if (disposed || !bridge || instanceId <= 0) return 0;
     cancelPendingWake();
+    for (const v of views.values()) {
+      if (v.kind === ViewKind.CanvasView) {
+        releaseAllCanvasPointers(v);
+      }
+    }
     const prevGen = hostGen;
     const prevSeq = lastSeq;
     const nextGen = env.hostGen ?? hostGen + 1;
@@ -3712,6 +4392,10 @@ export function createBasisWebHost(options = {}) {
       blurOnScrollCount,
       navTransactionsSent,
       focusRestoreCount,
+      canvasPointerCalls,
+      canvasBackingLostCount,
+      canvasA11yActionsSent,
+      canvasBlockedScrollTransitions,
       activeNavGesture: activeNavGesture !== null,
       text: measurer.getStats(),
     };
@@ -3732,6 +4416,9 @@ export function createBasisWebHost(options = {}) {
     unregisterWake,
     applyReplayEvent,
     refreshAssets,
+    triggerCanvasA11yAction,
+    triggerCanvasBackingLost,
+    resolveCanvasImage,
     getEnvironment: () => ({ ...currentEnv }),
     setRejectNext(flag) {
       rejectNext = Boolean(flag);

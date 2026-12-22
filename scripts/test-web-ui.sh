@@ -2022,7 +2022,8 @@ function recSetShapedText(viewId, shapedTextId, text) {
       assert.notEqual(v.el.style.display, "grid", "must not use CSS Grid on business nodes");
       if (v.kind === wire.ViewKind.CanvasView) {
         sawCanvasPlaceholder = true;
-        assert.equal(v.el.getAttribute("data-canvas-placeholder"), "true");
+        assert.equal(v.el.getAttribute("data-canvas-backing"), "true");
+        assert.equal(v.el.getAttribute("data-canvas-placeholder"), null);
       }
     }
 
@@ -2037,7 +2038,7 @@ function recSetShapedText(viewId, shapedTextId, text) {
     assert.equal(disp.liveViews, 0, `root ${rk} liveViews=0`);
     assert.equal(disp.retireViolations, 0, `root ${rk} retireViolations=0`);
   }
-  assert(sawCanvasPlaceholder, "expected at least one built-in root to materialize CanvasView placeholder");
+  assert(sawCanvasPlaceholder, "expected at least one built-in root to materialize CanvasView backing");
 
   // 4. Deep assertions on showcase_card_root: inset border, hit-through, pointer local coords, Button Press,
   //    Details toggle, ReorderChildren minimal move, reconnect dark mode, and dispose=1.
@@ -8892,13 +8893,2772 @@ kill -TERM "$m03_hmr_pid" 2>/dev/null || true
 wait "$m03_hmr_pid" 2>/dev/null || true
 m03_inspector_passed=$((m03_inspector_passed + 1))
 
+# --- M-01: @locus CanvasView complete protocol closure (5 checks) ---
+m01_canvas_passed=0
+m01_canvas_failed=0
+m01_canvas_unknown=0
+
+echo "==> [web_ui Q-03 M-01 1/5..5/5] Verifying 17/17 LCDS opcodes, deterministic RGBA8 pixel readback, damage union contract, sync canvasPointer arbitration, virtual a11y + Inspector + BackingLost, and built-in canvas roots..."
+node --input-type=module - "$BASIS_ROOT" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [basisRoot, builtinBundlePath] = process.argv.slice(2);
+const wire = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/wire.js")).href);
+const lc = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/locus_canvas.js")).href);
+const hostMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/host.js")).href);
+const replayMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/replay.js")).href);
+const inspMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
+
+// ---------------- Deterministic Software RGBA8 Canvas 2D Stub ----------------
+function parseCssColor(str) {
+  if (!str || typeof str !== "string") return [0, 0, 0, 0];
+  const s = str.trim().toLowerCase();
+  if (s === "transparent") return [0, 0, 0, 0];
+  let m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+  if (m) {
+    return [
+      Math.max(0, Math.min(255, Math.round(Number(m[1])))),
+      Math.max(0, Math.min(255, Math.round(Number(m[2])))),
+      Math.max(0, Math.min(255, Math.round(Number(m[3])))),
+      m[4] !== undefined ? Math.max(0, Math.min(1, Number(m[4]))) : 1,
+    ];
+  }
+  m = s.match(/^#([0-9a-f]{6})$/);
+  if (m) {
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
+  }
+  return [0, 0, 0, 1];
+}
+
+function blendChannel(mode, cs, cd) {
+  switch (mode) {
+    case "multiply": return cs * cd;
+    case "screen": return cs + cd - cs * cd;
+    case "overlay": return cd < 0.5 ? 2 * cs * cd : 1 - 2 * (1 - cs) * (1 - cd);
+    case "darken": return Math.min(cs, cd);
+    case "lighten": return Math.max(cs, cd);
+    default: return cs;
+  }
+}
+
+function blendPixel(buf, idx, sr, sg, sb, sa, op) {
+  if (sa < 0) sa = 0;
+  if (sa > 1) sa = 1;
+  const dr = buf[idx] / 255;
+  const dg = buf[idx + 1] / 255;
+  const db = buf[idx + 2] / 255;
+  const da = buf[idx + 3] / 255;
+  let outA = 0, outR = 0, outG = 0, outB = 0;
+  if (op === "destination-out") {
+    outA = da * (1 - sa);
+    outR = dr * (1 - sa);
+    outG = dg * (1 - sa);
+    outB = db * (1 - sa);
+    if (outA > 0) { outR /= outA; outG /= outA; outB /= outA; }
+  } else if (op === "source-in") {
+    outA = sa * da;
+    outR = sr; outG = sg; outB = sb;
+  } else if (op === "destination-in") {
+    outA = da * sa;
+    outR = dr; outG = dg; outB = db;
+  } else if (op === "lighter") {
+    outA = Math.min(1, sa + da);
+    const pr = Math.min(1, sr * sa + dr * da);
+    const pg = Math.min(1, sg * sa + dg * da);
+    const pb = Math.min(1, sb * sa + db * da);
+    if (outA > 0) { outR = pr / outA; outG = pg / outA; outB = pb / outA; }
+  } else if (op === "source-over") {
+    outA = sa + da * (1 - sa);
+    if (outA > 0) {
+      outR = (sr * sa + dr * da * (1 - sa)) / outA;
+      outG = (sg * sa + dg * da * (1 - sa)) / outA;
+      outB = (sb * sa + db * da * (1 - sa)) / outA;
+    }
+  } else {
+    const br = blendChannel(op, sr, dr);
+    const bg = blendChannel(op, sg, dg);
+    const bb = blendChannel(op, sb, db);
+    outA = sa + da * (1 - sa);
+    if (outA > 0) {
+      const pr = sa * (1 - da) * sr + sa * da * br + (1 - sa) * da * dr;
+      const pg = sa * (1 - da) * sg + sa * da * bg + (1 - sa) * da * dg;
+      const pb = sa * (1 - da) * sb + sa * da * bb + (1 - sa) * da * db;
+      outR = pr / outA; outG = pg / outA; outB = pb / outA;
+    }
+  }
+  buf[idx] = Math.round(Math.max(0, Math.min(1, outR)) * 255);
+  buf[idx + 1] = Math.round(Math.max(0, Math.min(1, outG)) * 255);
+  buf[idx + 2] = Math.round(Math.max(0, Math.min(1, outB)) * 255);
+  buf[idx + 3] = Math.round(Math.max(0, Math.min(1, outA)) * 255);
+}
+
+class SoftGradient {
+  constructor(kind, params) { this.kind = kind; this.params = params; this.stops = []; }
+  addColorStop(offset, color) {
+    this.stops.push({ offset, rgba: parseCssColor(color) });
+    this.stops.sort((a, b) => a.offset - b.offset);
+  }
+  sample(lx, ly) {
+    if (this.stops.length === 0) return [0, 0, 0, 0];
+    let t = 0;
+    if (this.kind === "linear") {
+      const [x0, y0, x1, y1] = this.params;
+      const dx = x1 - x0, dy = y1 - y0;
+      const len2 = dx * dx + dy * dy;
+      t = len2 > 0 ? ((lx - x0) * dx + (ly - y0) * dy) / len2 : 0;
+    } else {
+      const [cx, cy, r0, , , r1] = this.params;
+      const dist = Math.hypot(lx - cx, ly - cy);
+      t = r1 > r0 ? (dist - r0) / (r1 - r0) : 0;
+    }
+    t = Math.max(0, Math.min(1, t));
+    if (t <= this.stops[0].offset) return this.stops[0].rgba;
+    const last = this.stops[this.stops.length - 1];
+    if (t >= last.offset) return last.rgba;
+    for (let i = 0; i < this.stops.length - 1; i++) {
+      const a = this.stops[i], b = this.stops[i + 1];
+      if (t >= a.offset && t <= b.offset) {
+        const span = b.offset - a.offset;
+        const f = span > 0 ? (t - a.offset) / span : 0;
+        return [
+          a.rgba[0] + (b.rgba[0] - a.rgba[0]) * f,
+          a.rgba[1] + (b.rgba[1] - a.rgba[1]) * f,
+          a.rgba[2] + (b.rgba[2] - a.rgba[2]) * f,
+          a.rgba[3] + (b.rgba[3] - a.rgba[3]) * f,
+        ];
+      }
+    }
+    return last.rgba;
+  }
+}
+
+function pointInPolys(px, py, polys, rule) {
+  let winding = 0;
+  let crossings = 0;
+  for (const poly of polys) {
+    const n = poly.length;
+    if (n < 3) continue;
+    for (let i = 0; i < n; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % n];
+      const y1 = p1[1], y2 = p2[1];
+      if ((y1 > py) !== (y2 > py)) {
+        const ix = p1[0] + ((py - y1) * (p2[0] - p1[0])) / (y2 - y1);
+        if (px < ix) crossings ^= 1;
+      }
+      if (y1 <= py) {
+        if (y2 > py && (p2[0] - p1[0]) * (py - y1) - (px - p1[0]) * (y2 - y1) > 0) winding += 1;
+      } else {
+        if (y2 <= py && (p2[0] - p1[0]) * (py - y1) - (px - p1[0]) * (y2 - y1) < 0) winding -= 1;
+      }
+    }
+  }
+  return rule === "evenodd" ? crossings === 1 : winding !== 0;
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function mulMat(m, a, b, c, d, e, f) {
+  return [
+    m[0] * a + m[2] * b,
+    m[1] * a + m[3] * b,
+    m[0] * c + m[2] * d,
+    m[1] * c + m[3] * d,
+    m[0] * e + m[2] * f + m[4],
+    m[1] * e + m[3] * f + m[5],
+  ];
+}
+
+function invertMat(m) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (Math.abs(det) < 1e-12) return [1, 0, 0, 1, 0, 0];
+  return [
+    m[3] / det,
+    -m[1] / det,
+    -m[2] / det,
+    m[0] / det,
+    (m[2] * m[5] - m[3] * m[4]) / det,
+    (m[1] * m[4] - m[0] * m[5]) / det,
+  ];
+}
+
+function createMockClassList() {
+  const s = new Set();
+  return {
+    add: (...c) => c.forEach((x) => x && s.add(x)),
+    remove: (...c) => c.forEach((x) => s.delete(x)),
+    contains: (c) => s.has(c),
+    toString: () => Array.from(s).join(" "),
+  };
+}
+
+function makeSoftCanvas(tag = "canvas") {
+  let _w = 1, _h = 1;
+  let _data = new Uint8ClampedArray(4);
+  const attrs = new Map();
+  const listeners = new Map();
+  const classList = createMockClassList();
+  const stateOf = () => ({
+    m: [1, 0, 0, 1, 0, 0],
+    clip: null,
+    globalAlpha: 1,
+    globalCompositeOperation: "source-over",
+    fillStyle: "#000000",
+    strokeStyle: "#000000",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+    miterLimit: 10,
+    shadowColor: "transparent",
+    shadowBlur: 0,
+    shadowOffsetX: 0,
+    shadowOffsetY: 0,
+    font: "14px sans-serif",
+    textBaseline: "alphabetic",
+    textAlign: "left",
+  });
+  let st = stateOf();
+  const stack = [];
+  let polys = [];
+  let curPoly = null;
+  let lastPt = [0, 0];
+
+  const tx = (x, y) => [st.m[0] * x + st.m[2] * y + st.m[4], st.m[1] * x + st.m[3] * y + st.m[5]];
+  const sampleStyle = (style, px, py) => {
+    if (style instanceof SoftGradient) {
+      const inv = invertMat(st.m);
+      const lx = inv[0] * px + inv[2] * py + inv[4];
+      const ly = inv[1] * px + inv[3] * py + inv[5];
+      return style.sample(lx, ly);
+    }
+    return parseCssColor(style);
+  };
+  const writePx = (px, py, style, alphaOverride = null) => {
+    const x = px | 0, y = py | 0;
+    if (x < 0 || y < 0 || x >= _w || y >= _h) return;
+    if (st.clip && !st.clip[y * _w + x]) return;
+    const rgba = Array.isArray(style) ? style : sampleStyle(style, x + 0.5, y + 0.5);
+    const a = (alphaOverride !== null ? alphaOverride : rgba[3]) * st.globalAlpha;
+    if (a <= 0 && st.globalCompositeOperation === "source-over") return;
+    blendPixel(_data, (y * _w + x) * 4, rgba[0] / 255, rgba[1] / 255, rgba[2] / 255, a, st.globalCompositeOperation);
+  };
+  const applyShadowForMask = (maskFn) => {
+    const srgba = parseCssColor(st.shadowColor);
+    if (srgba[3] <= 0) return;
+    const fillRgba = Array.isArray(st.fillStyle) ? st.fillStyle : parseCssColor(String(st.fillStyle));
+    const casterAlpha = Number.isFinite(fillRgba[3]) ? fillRgba[3] : 1;
+    const baseAlpha = srgba[3] * casterAlpha;
+    if (baseAlpha <= 0) return;
+    const blur = Math.max(0, Math.round(st.shadowBlur));
+    const ox = st.shadowOffsetX || 0;
+    const oy = st.shadowOffsetY || 0;
+    const step = blur > 8 ? Math.max(1, Math.floor(blur / 4)) : 1;
+    const rad = Math.max(0, blur);
+    for (let y = 0; y < _h; y++) {
+      for (let x = 0; x < _w; x++) {
+        if (st.clip && !st.clip[y * _w + x]) continue;
+        if (rad === 0) {
+          if (maskFn(x + 0.5 - ox, y + 0.5 - oy)) {
+            writePx(x, y, srgba, baseAlpha);
+          }
+          continue;
+        }
+        let sum = 0, cnt = 0;
+        for (let dy = -rad; dy <= rad; dy += step) {
+          for (let dx = -rad; dx <= rad; dx += step) {
+            cnt += 1;
+            if (maskFn(x + 0.5 - ox + dx, y + 0.5 - oy + dy)) sum += 1;
+          }
+        }
+        if (sum > 0) {
+          writePx(x, y, srgba, baseAlpha * (sum / cnt));
+        }
+      }
+    }
+  };
+
+  const ctx = {
+    get globalAlpha() { return st.globalAlpha; },
+    set globalAlpha(v) { st.globalAlpha = Number(v); },
+    get globalCompositeOperation() { return st.globalCompositeOperation; },
+    set globalCompositeOperation(v) { st.globalCompositeOperation = String(v); },
+    get fillStyle() { return st.fillStyle; },
+    set fillStyle(v) { st.fillStyle = v; },
+    get strokeStyle() { return st.strokeStyle; },
+    set strokeStyle(v) { st.strokeStyle = v; },
+    get lineWidth() { return st.lineWidth; },
+    set lineWidth(v) { st.lineWidth = Number(v); },
+    get lineCap() { return st.lineCap; },
+    set lineCap(v) { st.lineCap = String(v); },
+    get lineJoin() { return st.lineJoin; },
+    set lineJoin(v) { st.lineJoin = String(v); },
+    get miterLimit() { return st.miterLimit; },
+    set miterLimit(v) { st.miterLimit = Number(v); },
+    get shadowColor() { return st.shadowColor; },
+    set shadowColor(v) { st.shadowColor = String(v); },
+    get shadowBlur() { return st.shadowBlur; },
+    set shadowBlur(v) { st.shadowBlur = Number(v); },
+    get shadowOffsetX() { return st.shadowOffsetX; },
+    set shadowOffsetX(v) { st.shadowOffsetX = Number(v); },
+    get shadowOffsetY() { return st.shadowOffsetY; },
+    set shadowOffsetY(v) { st.shadowOffsetY = Number(v); },
+    get font() { return st.font; },
+    set font(v) { st.font = String(v); },
+    get textBaseline() { return st.textBaseline; },
+    set textBaseline(v) { st.textBaseline = String(v); },
+    get textAlign() { return st.textAlign; },
+    set textAlign(v) { st.textAlign = String(v); },
+    save() {
+      stack.push({ ...st, m: st.m.slice(), clip: st.clip ? st.clip.slice() : null });
+    },
+    restore() {
+      if (stack.length > 0) st = stack.pop();
+    },
+    setTransform(a, b, c, d, e, f) { st.m = [a, b, c, d, e, f]; },
+    transform(a, b, c, d, e, f) { st.m = mulMat(st.m, a, b, c, d, e, f); },
+    scale(sx, sy) { st.m = mulMat(st.m, sx, 0, 0, sy, 0, 0); },
+    translate(dx, dy) { st.m = mulMat(st.m, 1, 0, 0, 1, dx, dy); },
+    beginPath() { polys = []; curPoly = null; },
+    moveTo(x, y) {
+      const p = tx(x, y);
+      curPoly = [p];
+      polys.push(curPoly);
+      lastPt = [x, y];
+    },
+    lineTo(x, y) {
+      const p = tx(x, y);
+      if (!curPoly) { curPoly = [p]; polys.push(curPoly); }
+      else curPoly.push(p);
+      lastPt = [x, y];
+    },
+    rect(x, y, w, h) {
+      const p0 = tx(x, y), p1 = tx(x + w, y), p2 = tx(x + w, y + h), p3 = tx(x, y + h);
+      polys.push([p0, p1, p2, p3]);
+      curPoly = null;
+      lastPt = [x, y];
+    },
+    quadraticCurveTo(cx, cy, x, y) {
+      const [x0, y0] = lastPt;
+      if (!curPoly) { curPoly = [tx(x0, y0)]; polys.push(curPoly); }
+      const steps = 10;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps, mt = 1 - t;
+        curPoly.push(tx(mt * mt * x0 + 2 * mt * t * cx + t * t * x, mt * mt * y0 + 2 * mt * t * cy + t * t * y));
+      }
+      lastPt = [x, y];
+    },
+    bezierCurveTo(c1x, c1y, c2x, c2y, x, y) {
+      const [x0, y0] = lastPt;
+      if (!curPoly) { curPoly = [tx(x0, y0)]; polys.push(curPoly); }
+      const steps = 12;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps, mt = 1 - t;
+        curPoly.push(tx(
+          mt * mt * mt * x0 + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * x,
+          mt * mt * mt * y0 + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * y
+        ));
+      }
+      lastPt = [x, y];
+    },
+    closePath() { curPoly = null; },
+    clip(rule = "nonzero") {
+      const next = new Uint8Array(_w * _h);
+      const prev = st.clip;
+      for (let y = 0; y < _h; y++) {
+        for (let x = 0; x < _w; x++) {
+          const i = y * _w + x;
+          if (prev && !prev[i]) continue;
+          if (pointInPolys(x + 0.5, y + 0.5, polys, rule)) next[i] = 1;
+        }
+      }
+      st.clip = next;
+    },
+    clearRect(x, y, w, h) {
+      const p0 = tx(x, y), p1 = tx(x + w, y), p2 = tx(x + w, y + h), p3 = tx(x, y + h);
+      const poly = [p0, p1, p2, p3];
+      const minX = Math.max(0, Math.floor(Math.min(p0[0], p1[0], p2[0], p3[0])));
+      const maxX = Math.min(_w, Math.ceil(Math.max(p0[0], p1[0], p2[0], p3[0])));
+      const minY = Math.max(0, Math.floor(Math.min(p0[1], p1[1], p2[1], p3[1])));
+      const maxY = Math.min(_h, Math.ceil(Math.max(p0[1], p1[1], p2[1], p3[1])));
+      for (let py = minY; py < maxY; py++) {
+        for (let px = minX; px < maxX; px++) {
+          const i = py * _w + px;
+          if (st.clip && !st.clip[i]) continue;
+          if (pointInPolys(px + 0.5, py + 0.5, [poly], "nonzero")) {
+            const o = i * 4;
+            _data[o] = 0; _data[o + 1] = 0; _data[o + 2] = 0; _data[o + 3] = 0;
+          }
+        }
+      }
+    },
+    fillRect(x, y, w, h) {
+      const p0 = tx(x, y), p1 = tx(x + w, y), p2 = tx(x + w, y + h), p3 = tx(x, y + h);
+      const poly = [p0, p1, p2, p3];
+      const minX = Math.max(0, Math.floor(Math.min(p0[0], p1[0], p2[0], p3[0])));
+      const maxX = Math.min(_w, Math.ceil(Math.max(p0[0], p1[0], p2[0], p3[0])));
+      const minY = Math.max(0, Math.floor(Math.min(p0[1], p1[1], p2[1], p3[1])));
+      const maxY = Math.min(_h, Math.ceil(Math.max(p0[1], p1[1], p2[1], p3[1])));
+      for (let py = minY; py < maxY; py++) {
+        for (let px = minX; px < maxX; px++) {
+          if (pointInPolys(px + 0.5, py + 0.5, [poly], "nonzero")) {
+            writePx(px, py, st.fillStyle);
+          }
+        }
+      }
+    },
+    strokeRect(x, y, w, h) {
+      const saved = polys;
+      polys = [[tx(x, y), tx(x + w, y), tx(x + w, y + h), tx(x, y + h)]];
+      this.stroke();
+      polys = saved;
+    },
+    fill(rule = "nonzero") {
+      const snap = polys;
+      if (parseCssColor(st.shadowColor)[3] > 0) {
+        applyShadowForMask((px, py) => pointInPolys(px, py, snap, rule));
+      }
+      for (let py = 0; py < _h; py++) {
+        for (let px = 0; px < _w; px++) {
+          if (pointInPolys(px + 0.5, py + 0.5, snap, rule)) {
+            writePx(px, py, st.fillStyle);
+          }
+        }
+      }
+    },
+    stroke() {
+      const scaleAvg = Math.max(1e-6, (Math.hypot(st.m[0], st.m[1]) + Math.hypot(st.m[2], st.m[3])) * 0.5);
+      const halfW = Math.max(0.5, st.lineWidth * scaleAvg * 0.5);
+      for (let py = 0; py < _h; py++) {
+        for (let px = 0; px < _w; px++) {
+          let hit = false;
+          for (const poly of polys) {
+            if (poly.length < 2) continue;
+            for (let i = 0; i < poly.length; i++) {
+              const a = poly[i], b = poly[(i + 1) % poly.length];
+              if (distToSegment(px + 0.5, py + 0.5, a[0], a[1], b[0], b[1]) <= halfW) {
+                hit = true;
+                break;
+              }
+            }
+            if (hit) break;
+          }
+          if (hit) writePx(px, py, st.strokeStyle);
+        }
+      }
+    },
+    createLinearGradient(x0, y0, x1, y1) { return new SoftGradient("linear", [x0, y0, x1, y1]); },
+    createRadialGradient(x0, y0, r0, x1, y1, r1) { return new SoftGradient("radial", [x0, y0, r0, x1, y1, r1]); },
+    measureText(str) {
+      const fm = st.font.match(/(\d+(?:\.\d+)?)px/);
+      const fs = fm ? Number(fm[1]) : 14;
+      return { width: String(str).length * fs * 0.55 };
+    },
+    fillText(str, x, y) {
+      const s = String(str ?? "");
+      if (!s) return;
+      const fm = st.font.match(/(\d+(?:\.\d+)?)px/);
+      const fs = fm ? Number(fm[1]) : 14;
+      const w = Math.max(2, s.length * fs * 0.55);
+      this.fillRect(x, y - fs * 0.75, w, Math.max(2, fs * 0.75));
+    },
+    drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh) {
+      if (!src) return;
+      let sW = 0, sH = 0, sData = null;
+      if (src._rawData) { sW = src.width; sH = src.height; sData = src._rawData; }
+      else if (src.data && src.width > 0 && src.height > 0) { sW = src.width; sH = src.height; sData = src.data; }
+      else if (src._decodedRgba && src.naturalWidth > 0) { sW = src.naturalWidth; sH = src.naturalHeight; sData = src._decodedRgba; }
+      if (!sData || sW <= 0 || sH <= 0) return;
+      if (arguments.length === 5) { dx = sx; dy = sy; dw = sw; dh = sh; sx = 0; sy = 0; sw = sW; sh = sH; }
+      else if (arguments.length === 3) { dx = sx; dy = sy; dw = sW; dh = sH; sx = 0; sy = 0; sw = sW; sh = sH; }
+      const p0 = tx(dx, dy), p1 = tx(dx + dw, dy), p2 = tx(dx + dw, dy + dh), p3 = tx(dx, dy + dh);
+      const minX = Math.max(0, Math.floor(Math.min(p0[0], p1[0], p2[0], p3[0])));
+      const maxX = Math.min(_w, Math.ceil(Math.max(p0[0], p1[0], p2[0], p3[0])));
+      const minY = Math.max(0, Math.floor(Math.min(p0[1], p1[1], p2[1], p3[1])));
+      const maxY = Math.min(_h, Math.ceil(Math.max(p0[1], p1[1], p2[1], p3[1])));
+      const inv = invertMat(st.m);
+      for (let py = minY; py < maxY; py++) {
+        for (let px = minX; px < maxX; px++) {
+          const lx = inv[0] * (px + 0.5) + inv[2] * (py + 0.5) + inv[4];
+          const ly = inv[1] * (px + 0.5) + inv[3] * (py + 0.5) + inv[5];
+          if (lx < dx || lx >= dx + dw || ly < dy || ly >= dy + dh) continue;
+          const u = (lx - dx) / dw;
+          const v = (ly - dy) / dh;
+          const ix = Math.max(0, Math.min(sW - 1, Math.floor(sx + u * sw)));
+          const iy = Math.max(0, Math.min(sH - 1, Math.floor(sy + v * sh)));
+          const o = (iy * sW + ix) * 4;
+          writePx(px, py, [sData[o], sData[o + 1], sData[o + 2], sData[o + 3] / 255]);
+        }
+      }
+    },
+    createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+    putImageData(imgData, dx, dy) {
+      for (let y = 0; y < imgData.height; y++) {
+        for (let x = 0; x < imgData.width; x++) {
+          const px = dx + x, py = dy + y;
+          if (px < 0 || py < 0 || px >= _w || py >= _h) continue;
+          const so = (y * imgData.width + x) * 4, d = (py * _w + px) * 4;
+          _data[d] = imgData.data[so]; _data[d + 1] = imgData.data[so + 1];
+          _data[d + 2] = imgData.data[so + 2]; _data[d + 3] = imgData.data[so + 3];
+        }
+      }
+    },
+    getImageData(x, y, w, h) {
+      const out = new Uint8ClampedArray(w * h * 4);
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const px = x + i, py = y + j;
+          if (px < 0 || py < 0 || px >= _w || py >= _h) continue;
+          const so = (py * _w + px) * 4, d = (j * w + i) * 4;
+          out[d] = _data[so]; out[d + 1] = _data[so + 1]; out[d + 2] = _data[so + 2]; out[d + 3] = _data[so + 3];
+        }
+      }
+      return { width: w, height: h, data: out };
+    },
+  };
+
+  return {
+    tagName: tag.toUpperCase(),
+    get width() { return _w; },
+    set width(v) { _w = Math.max(1, v | 0); _data = new Uint8ClampedArray(_w * _h * 4); st = stateOf(); stack.length = 0; },
+    get height() { return _h; },
+    set height(v) { _h = Math.max(1, v | 0); _data = new Uint8ClampedArray(_w * _h * 4); st = stateOf(); stack.length = 0; },
+    get _rawData() { return _data; },
+    classList,
+    style: { position: "", left: "", top: "", width: "", height: "", display: "" },
+    parentNode: null,
+    children: [],
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
+    getContext: (kind) => (kind === "2d" ? ctx : null),
+  };
+}
+
+function makeDom() {
+  const byId = new Map();
+  const makeEl = (tag) => {
+    if (String(tag).toLowerCase() === "canvas") return makeSoftCanvas("canvas");
+    const attrs = new Map();
+    const listeners = [];
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      className: "",
+      classList: createMockClassList(),
+      style: { touchAction: "", position: "", left: "", top: "", width: "", height: "", pointerEvents: "" },
+      children: [],
+      parentNode: null,
+      hidden: false,
+      textContent: "",
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollWidth: 400,
+      scrollHeight: 1200,
+      clientWidth: 390,
+      clientHeight: 844,
+      capturedPointers: new Set(),
+      setAttribute(k, v) { attrs.set(k, String(v)); if (k === "id") byId.set(String(v), el); },
+      getAttribute: (k) => attrs.get(k) ?? null,
+      removeAttribute: (k) => attrs.delete(k),
+      appendChild(child) {
+        if (child.parentNode && child.parentNode.removeChild) child.parentNode.removeChild(child);
+        child.parentNode = el;
+        el.children.push(child);
+        return child;
+      },
+      insertBefore(child, ref) {
+        if (child.parentNode && child.parentNode.removeChild) child.parentNode.removeChild(child);
+        child.parentNode = el;
+        const idx = ref ? el.children.indexOf(ref) : -1;
+        if (idx >= 0) el.children.splice(idx, 0, child);
+        else el.children.push(child);
+        return child;
+      },
+      removeChild(child) {
+        const i = el.children.indexOf(child);
+        if (i >= 0) { el.children.splice(i, 1); child.parentNode = null; }
+      },
+      addEventListener(type, fn, capture = false) { listeners.push({ type, fn, capture: Boolean(capture) }); },
+      removeEventListener(type, fn, capture = false) {
+        const i = listeners.findIndex((r) => r.type === type && r.fn === fn && r.capture === Boolean(capture));
+        if (i >= 0) listeners.splice(i, 1);
+      },
+      dispatchEvent(ev) {
+        if (!ev.target) ev.target = el;
+        let defaultPrevented = false;
+        let stopped = false;
+        ev.preventDefault = () => { defaultPrevented = true; ev.defaultPrevented = true; };
+        ev.stopPropagation = () => { stopped = true; };
+        for (const r of listeners.filter((x) => x.type === ev.type && x.capture).slice()) r.fn(ev);
+        if (!stopped) {
+          for (const r of listeners.filter((x) => x.type === ev.type && !x.capture).slice()) r.fn(ev);
+        }
+        return { defaultPrevented, stopped };
+      },
+      setPointerCapture(pid) { el.capturedPointers.add(pid); },
+      releasePointerCapture(pid) { el.capturedPointers.delete(pid); },
+      getBoundingClientRect() {
+        const parsePx = (s) => Number.parseFloat(s) || 0;
+        const scale = Number(el._visualScale || 1);
+        return {
+          left: parsePx(el.style.left) * scale,
+          top: parsePx(el.style.top) * scale,
+          width: parsePx(el.style.width) * scale,
+          height: parsePx(el.style.height) * scale,
+        };
+      },
+    };
+    return el;
+  };
+  const viewport = makeEl("div");
+  viewport.setAttribute("id", "basis-viewport");
+  const doc = {
+    viewport,
+    body: makeEl("body"),
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    _register: (id, el) => { el.setAttribute("id", id); return el; },
+  };
+  return doc;
+}
+
+// ---------------- LCDS Binary Frame Builder Helper ----------------
+class LcdsBuilder {
+  constructor() { this.chunks = []; this.damage = []; this.cmds = []; }
+  addDamage(x, y, w, h) { this.damage.push([x, y, w, h]); return this; }
+  addOp(opcode, writer) {
+    const body = [];
+    const pushI32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, v, true); body.push(b); };
+    const pushF64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v, true); body.push(b); };
+    const pushRect = (x, y, w, h) => { pushF64(x); pushF64(y); pushF64(w); pushF64(h); };
+    const pushRadii = (r) => { for (let i = 0; i < 8; i++) pushF64(r); };
+    const pushColor = (r, g, b, a) => { pushF64(r); pushF64(g); pushF64(b); pushF64(a); };
+    const pushSolid = (r, g, b, a) => { pushI32(1); pushI32(0); pushColor(r, g, b, a); };
+    const pushStroke = (w, align, paintFn) => { pushF64(w); pushF64(4); pushI32(0); pushI32(0); pushI32(align); pushI32(0); paintFn(); };
+    writer({ pushI32, pushF64, pushRect, pushRadii, pushColor, pushSolid, pushStroke });
+    const payLen = body.reduce((s, b) => s + b.byteLength, 0);
+    const recLen = 8 + payLen;
+    const out = new Uint8Array(recLen);
+    const dv = new DataView(out.buffer);
+    dv.setInt32(0, opcode, true);
+    dv.setInt32(4, recLen, true);
+    let off = 8;
+    for (const b of body) { out.set(b, off); off += b.byteLength; }
+    this.cmds.push(out);
+    return this;
+  }
+  build(flags = 0) {
+    const total = 24 + this.damage.length * 32 + this.cmds.reduce((s, c) => s + c.byteLength, 0);
+    const out = new Uint8Array(total);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, lc.LOCUS_WIRE_MAGIC, true);
+    dv.setInt32(4, lc.LOCUS_WIRE_VERSION, true);
+    dv.setInt32(8, this.damage.length, true);
+    dv.setInt32(12, this.cmds.length, true);
+    dv.setInt32(16, total, true);
+    dv.setInt32(20, flags, true);
+    let off = 24;
+    for (const [x, y, w, h] of this.damage) {
+      dv.setFloat64(off, x, true); dv.setFloat64(off + 8, y, true);
+      dv.setFloat64(off + 16, w, true); dv.setFloat64(off + 24, h, true);
+      off += 32;
+    }
+    for (const c of this.cmds) { out.set(c, off); off += c.byteLength; }
+    return out;
+  }
+}
+
+const pxAt = (canvas, x, y) => {
+  const d = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+  return [d[0], d[1], d[2], d[3]];
+};
+const diffPixels = (a, b) => {
+  assert.equal(a.width, b.width);
+  assert.equal(a.height, b.height);
+  const da = a.getContext("2d").getImageData(0, 0, a.width, a.height).data;
+  const db = b.getContext("2d").getImageData(0, 0, b.width, b.height).data;
+  let diff = 0;
+  for (let i = 0; i < da.length; i += 4) {
+    if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2] || da[i + 3] !== db[i + 3]) diff += 1;
+  }
+  return diff;
+};
+
+// ---------------- Check 1/5: Authoritative 17/17 LCDS opcodes & negative wire rejection ----------------
+{
+  const hdrText = fs.readFileSync(path.join(basisRoot, "platforms/shared/basis_ui_canvas.h"), "utf8");
+  const authOps = [];
+  for (const m of hdrText.matchAll(/BASIS_LOCUS_OP_[A-Z0-9_]+\s*=\s*(\d+)/g)) {
+    authOps.push(Number(m[1]));
+  }
+  authOps.sort((a, b) => a - b);
+  assert.equal(authOps.length, 17, "authoritative header must declare exactly 17 LCDS opcodes");
+  for (const op of authOps) {
+    assert(lc.LOCUS_OP_NAMES[op], `missing LOCUS_OP_NAMES mapping for opcode ${op}`);
+  }
+  assert.equal(Object.keys(lc.LOCUS_OP_NAMES).length, 17, "must not contain extra unknown opcodes");
+  assert.equal(Object.keys(lc.LocusOp).length, 17);
+
+  // Dimension limits & non-finite rejection
+  assert.equal(lc.computeBackingSize(100, 50, 2).width, 200);
+  assert.equal(lc.computeBackingSize(100, 50, 2).height, 100);
+  assert.equal(lc.computeBackingSize(16385, 10, 1).ok, false);
+  assert.equal(lc.computeBackingSize(100, NaN, 1).ok, false);
+  assert.equal(lc.computeBackingSize(Infinity, 10, 1).ok, false);
+  assert.equal(lc.computeBackingSize(0, 10, 1).ok, false);
+
+  // Valid baseline frame
+  const okWire = new LcdsBuilder()
+    .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 10, 10); w.pushSolid(1, 0, 0, 1); })
+    .build();
+  assert.equal(lc.validateAndDecodeLocusFrame(okWire, []).ok, true);
+
+  // Negative mutations: bad magic, bad version, unaligned, bad flags, unknown opcode, unbalanced stack, unauthorized text
+  const mut = (fn) => { const c = okWire.slice(); fn(new DataView(c.buffer), c); return c; };
+  assert.equal(lc.validateAndDecodeLocusFrame(mut((dv) => dv.setUint32(0, 0xdeadbeef, true))).ok, false);
+  assert.equal(lc.validateAndDecodeLocusFrame(mut((dv) => dv.setInt32(4, 99, true))).ok, false);
+  assert.equal(lc.validateAndDecodeLocusFrame(okWire.subarray(0, okWire.byteLength - 4)).ok, false);
+  assert.equal(lc.validateAndDecodeLocusFrame(mut((dv) => dv.setInt32(20, 2, true))).ok, false);
+  assert.equal(lc.validateAndDecodeLocusFrame(mut((dv) => dv.setInt32(24, 99, true))).ok, false);
+
+  const unbal = new LcdsBuilder()
+    .addOp(lc.LocusOp.PushTransform, (w) => { w.pushF64(1); w.pushF64(0); w.pushF64(0); w.pushF64(1); w.pushF64(0); w.pushF64(0); })
+    .build();
+  assert.equal(lc.validateAndDecodeLocusFrame(unbal).error, "UNBALANCED_STACK");
+
+  const authTextWire = new LcdsBuilder()
+    .addOp(lc.LocusOp.DrawTextRun, (w) => {
+      w.pushI32(42); w.pushI32(0); w.pushF64(0);
+      w.pushRect(0, 0, 50, 20); w.pushColor(0, 0, 0, 1);
+      w.pushI32(0); w.pushI32(0); w.pushColor(0, 0, 0, 0); w.pushF64(1);
+    }).build();
+  assert.equal(lc.validateAndDecodeLocusFrame(authTextWire, [1, 2, 3]).error, "UNAUTHORIZED_TEXT");
+  assert.equal(lc.validateAndDecodeLocusFrame(authTextWire, [1, 42]).ok, true);
+
+  console.log("    [PASS] M-01 1/5: 17/17 authoritative LCDS opcodes verified (unknown=0) & malformed frames rejected.");
+}
+
+// ---------------- Check 2/5: 17/17 LCDS instruction pixel readback & Section 4.1 damage union contract ----------------
+{
+  const c = makeSoftCanvas();
+  const b = lc.createCanvasBackingState(c);
+  const { createTextMeasurer } = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/text_measurer.js")).href);
+  const measurer = createTextMeasurer({ createCanvas: () => makeSoftCanvas() });
+  const tid = measurer.shape("Hi", 12, false, 0, 700);
+  const rgbaImg = { width: 2, height: 2, data: new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255]) };
+  const resolveImage = (id) => (id === 7 ? { ready: true, source: rgbaImg, width: 2, height: 2 } : { ready: false, pending: true });
+
+  // Build ONE frame exercising ALL 17 LCDS opcodes!
+  const all17 = new LcdsBuilder()
+    .addOp(lc.LocusOp.PushTransform, (w) => { w.pushF64(1); w.pushF64(0); w.pushF64(0); w.pushF64(1); w.pushF64(0); w.pushF64(0); })
+    .addOp(lc.LocusOp.PushClipRect, (w) => w.pushRect(0, 0, 64, 64))
+    .addOp(lc.LocusOp.PushClipRoundedRect, (w) => { w.pushRect(0, 0, 64, 64); w.pushRadii(4); })
+    .addOp(lc.LocusOp.PushClipPath, (w) => { w.pushI32(0); w.pushI32(5); w.pushI32(0); w.pushI32(0); w.pushF64(0); w.pushF64(0); w.pushI32(1); w.pushI32(0); w.pushF64(64); w.pushF64(0); w.pushI32(1); w.pushI32(0); w.pushF64(64); w.pushF64(64); w.pushI32(1); w.pushI32(0); w.pushF64(0); w.pushF64(64); w.pushI32(4); w.pushI32(0); })
+    .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(2, 2, 16, 16); w.pushSolid(1, 0, 0, 1); })
+    .addOp(lc.LocusOp.DrawRectStroke, (w) => { w.pushRect(20, 2, 12, 12); w.pushStroke(2, lc.LocusStrokeAlign.Inside, () => w.pushSolid(0, 1, 0, 1)); })
+    .addOp(lc.LocusOp.DrawRoundedRectFill, (w) => { w.pushRect(2, 22, 16, 16); w.pushRadii(4); w.pushI32(2); w.pushI32(2); w.pushF64(2); w.pushF64(22); w.pushF64(18); w.pushF64(38); w.pushF64(0); w.pushColor(0, 0, 1, 1); w.pushF64(1); w.pushColor(0, 1, 1, 1); })
+    .addOp(lc.LocusOp.DrawRoundedRectStroke, (w) => { w.pushRect(22, 22, 14, 14); w.pushRadii(3); w.pushStroke(2, lc.LocusStrokeAlign.Outside, () => w.pushSolid(1, 1, 0, 1)); })
+    .addOp(lc.LocusOp.DrawBoxShadow, (w) => { w.pushRect(42, 22, 12, 12); w.pushRadii(2); w.pushF64(2); w.pushF64(2); w.pushF64(1); w.pushF64(0); w.pushColor(0, 0, 0, 1); w.pushI32(0); w.pushI32(0); })
+    .addOp(lc.LocusOp.DrawPathFill, (w) => { w.pushI32(1); w.pushI32(4); w.pushI32(0); w.pushI32(0); w.pushF64(2); w.pushF64(44); w.pushI32(1); w.pushI32(0); w.pushF64(16); w.pushF64(44); w.pushI32(1); w.pushI32(0); w.pushF64(9); w.pushF64(58); w.pushI32(4); w.pushI32(0); w.pushI32(3); w.pushI32(2); w.pushF64(9); w.pushF64(50); w.pushF64(10); w.pushF64(0); w.pushColor(1, 0, 1, 1); w.pushF64(1); w.pushColor(0.2, 0, 0.2, 1); })
+    .addOp(lc.LocusOp.DrawPathStroke, (w) => { w.pushI32(0); w.pushI32(3); w.pushI32(0); w.pushI32(0); w.pushF64(20); w.pushF64(44); w.pushI32(2); w.pushI32(0); w.pushF64(28); w.pushF64(58); w.pushF64(34); w.pushF64(44); w.pushI32(3); w.pushI32(0); w.pushF64(36); w.pushF64(48); w.pushF64(38); w.pushF64(54); w.pushF64(40); w.pushF64(50); w.pushStroke(2, lc.LocusStrokeAlign.Center, () => w.pushSolid(1, 0.5, 0, 1)); })
+    .addOp(lc.LocusOp.PushOpacityLayer, (w) => { w.pushF64(0.5); w.pushRect(40, 2, 16, 16); w.pushI32(lc.LocusBlendMode.Multiply); w.pushI32(0); })
+    .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(40, 2, 16, 16); w.pushSolid(0, 0.8, 0.8, 1); })
+    .addOp(lc.LocusOp.PopOpacityLayer, () => {})
+    .addOp(lc.LocusOp.DrawTextRun, (w) => { w.pushI32(tid); w.pushI32(1); w.pushF64(52); w.pushRect(42, 42, 20, 16); w.pushColor(1, 1, 1, 1); w.pushI32(lc.LocusTextDecoration.Underline); w.pushI32(1); w.pushColor(1, 0, 0, 1); w.pushF64(1); })
+    .addOp(lc.LocusOp.DrawImage, (w) => { w.pushI32(7); w.pushI32(lc.LocusImageFit.Fill); w.pushI32(0); w.pushI32(0); w.pushRect(50, 4, 10, 10); w.pushRect(0, 0, 0, 0); w.pushRadii(0); })
+    .addOp(lc.LocusOp.PopClip, () => {})
+    .addOp(lc.LocusOp.PopClip, () => {})
+    .addOp(lc.LocusOp.PopClip, () => {})
+    .addOp(lc.LocusOp.PopTransform, () => {})
+    .build();
+
+  const res17 = lc.applyLocusFrameToBacking(b, {
+    logicalWidth: 64, logicalHeight: 64, scale: 1, fullRedraw: true, activeTextIds: [tid], wireBytes: all17,
+  }, { createCanvas: () => makeSoftCanvas(), measurer, resolveImage });
+  assert.equal(res17.ok, true);
+  assert.equal(res17.rendered, true);
+  for (let op = 1; op <= 17; op++) {
+    assert(b.opCounts[op] >= 1, `LCDS opcode ${op} must be executed at least once`);
+  }
+  assert.deepEqual(pxAt(c, 8, 8), [255, 0, 0, 255], "DrawRectFill red pixel");
+  assert.deepEqual(pxAt(c, 20, 6), [0, 255, 0, 255], "DrawRectStroke Inside green pixel");
+  assert.deepEqual(pxAt(c, 52, 6), [255, 0, 0, 255], "DrawImage RGBA8 top-left red pixel");
+  assert.deepEqual(pxAt(c, 57, 11), [255, 255, 0, 255], "DrawImage RGBA8 bottom-right yellow pixel");
+  assert.equal(measurer.getStats().drawInFlightCount, 0, "Party 4 drawInFlight must drain to 0 after draw");
+
+  // Party 4 drawInFlight protection test: retire layout while DrawTextRun active keeps entry alive until endDrawFlight.
+  assert.equal(measurer.beginDrawFlight(tid), true);
+  assert.equal(measurer.retire(tid), true);
+  assert.equal(measurer.liveCount(), 1, "drawInFlight must keep shaped text alive after layout retire");
+  assert.equal(measurer.endDrawFlight(tid), true);
+  assert.equal(measurer.liveCount(), 0, "shaped text must free once all 4 parties drop");
+
+  // Section 4.1 overlapping damage rect zero double-blending + incremental vs full diff_pixels === 0!
+  const cInc = makeSoftCanvas();
+  const bInc = lc.createCanvasBackingState(cInc);
+  const cFull = makeSoftCanvas();
+  const bFull = lc.createCanvasBackingState(cFull);
+  const overlapWire = new LcdsBuilder()
+    .addDamage(0, 0, 20, 20)
+    .addDamage(10, 0, 20, 20)
+    .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 30, 20); w.pushSolid(1, 0, 0, 0.5); })
+    .build();
+  lc.applyLocusFrameToBacking(bInc, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: overlapWire });
+  lc.applyLocusFrameToBacking(bFull, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: overlapWire });
+  assert.equal(diffPixels(cInc, cFull), 0, "incremental overlapping damage must match full redraw bit-for-bit");
+  assert.equal(pxAt(cInc, 15, 10)[3], 128, "overlapping damage pixel must NOT double-blend (expected alpha 128, got single pass)");
+
+  // Empty command damage clear (deleting last primitive!)
+  const clearDmgWire = new LcdsBuilder().addDamage(0, 0, 10, 10).build();
+  lc.applyLocusFrameToBacking(bInc, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: clearDmgWire });
+  assert.deepEqual(pxAt(cInc, 5, 5), [0, 0, 0, 0], "empty-command damage rect must clear pixels to transparent");
+  assert.equal(pxAt(cInc, 25, 10)[3], 128, "pixels outside damage rect must stay untouched");
+
+  // wireLen === 0 without fullRedraw preserves pixels; damage=0 && cmd=0 skips!
+  const beforeSkip = bInc.renderCount;
+  lc.applyLocusFrameToBacking(bInc, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: new Uint8Array(0) });
+  assert.equal(bInc.renderCount, beforeSkip);
+  assert.equal(pxAt(cInc, 25, 10)[3], 128, "wireLen=0 must preserve existing backing pixels");
+  const noopWire = new LcdsBuilder().build();
+  const rNoop = lc.applyLocusFrameToBacking(bInc, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: noopWire });
+  assert.equal(rNoop.skipped, true);
+
+  // Oversized dimension >16384 clears backing & reports error
+  const rBig = lc.applyLocusFrameToBacking(bInc, { logicalWidth: 20000, logicalHeight: 20, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: new Uint8Array(0) });
+  assert.equal(rBig.ok, false);
+  assert.equal(bInc.physW, 0);
+
+  console.log("    [PASS] M-01 2/5: All 17/17 LCDS opcodes rendered, Party 4 drawInFlight verified, zero double-blend & diff_pixels===0.");
+}
+
+// ---------------- Helpers to build minimal Downlink frames ----------------
+function makeDownlink(seq, fullSync, ops) {
+  const payLen = ops.reduce((s, o) => s + o.byteLength, 0);
+  const total = 32 + payLen;
+  const out = new Uint8Array(total);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, wire.DOWNLINK_MAGIC, true);
+  dv.setInt32(4, wire.PROTOCOL_VERSION, true);
+  dv.setUint32(8, total, true);
+  dv.setInt32(12, 1, true);
+  dv.setInt32(16, seq, true);
+  dv.setInt32(20, fullSync ? 0 : Math.max(0, seq - 1), true);
+  dv.setInt32(24, ops.length, true);
+  dv.setInt32(28, fullSync ? 1 : 0, true);
+  let off = 32;
+  for (const o of ops) { out.set(o, off); off += o.byteLength; }
+  return out;
+}
+function opCreateView(id, kind) {
+  const b = new Uint8Array(16); const dv = new DataView(b.buffer);
+  dv.setInt32(0, wire.DownlinkOp.CreateView, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, id, true); dv.setInt32(12, kind, true); return b;
+}
+function opInsertChild(parentId, childId, index) {
+  const b = new Uint8Array(24); const dv = new DataView(b.buffer);
+  dv.setInt32(0, wire.DownlinkOp.InsertChild, true); dv.setInt32(4, 24, true);
+  dv.setInt32(8, parentId, true); dv.setInt32(12, childId, true); dv.setInt32(16, index, true); return b;
+}
+function opSetLayout(id, x, y, w, h) {
+  const b = new Uint8Array(48); const dv = new DataView(b.buffer);
+  dv.setInt32(0, wire.DownlinkOp.SetLayoutFrame, true); dv.setInt32(4, 48, true);
+  dv.setInt32(8, id, true); dv.setFloat64(16, x, true); dv.setFloat64(24, y, true);
+  dv.setFloat64(32, w, true); dv.setFloat64(40, h, true); return b;
+}
+function opSetCanvasFrame(id, flags, lw, lh, scale, activeIds, wireBytes) {
+  const idsPad = Math.ceil((48 + activeIds.length * 4) / 8) * 8;
+  const total = idsPad + wireBytes.byteLength;
+  const b = new Uint8Array(total); const dv = new DataView(b.buffer);
+  dv.setInt32(0, wire.DownlinkOp.SetCanvasFrame, true); dv.setInt32(4, total, true);
+  dv.setInt32(8, id, true); dv.setInt32(12, flags, true);
+  dv.setFloat64(16, lw, true); dv.setFloat64(24, lh, true); dv.setFloat64(32, scale, true);
+  dv.setInt32(40, activeIds.length, true); dv.setInt32(44, wireBytes.byteLength, true);
+  for (let i = 0; i < activeIds.length; i++) dv.setInt32(48 + i * 4, activeIds[i], true);
+  b.set(wireBytes, idsPad);
+  return b;
+}
+function opSetCanvasA11yNodes(id, nodes) {
+  const enc = (s) => { const u = new Uint16Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const chunks = [];
+  for (const n of nodes) {
+    const lu = enc(n.label || ""); const vu = enc(n.value || "");
+    const raw = 56 + (lu.length + vu.length) * 2;
+    const al = Math.ceil(raw / 8) * 8;
+    const c = new Uint8Array(al); const dv = new DataView(c.buffer);
+    dv.setInt32(0, n.itemId, true); dv.setInt32(4, n.role, true); dv.setInt32(8, n.actionsMask, true);
+    dv.setFloat64(16, n.x, true); dv.setFloat64(24, n.y, true); dv.setFloat64(32, n.width, true); dv.setFloat64(40, n.height, true);
+    dv.setInt32(48, lu.length, true); dv.setInt32(52, vu.length, true);
+    for (let i = 0; i < lu.length; i++) dv.setUint16(56 + i * 2, lu[i], true);
+    for (let i = 0; i < vu.length; i++) dv.setUint16(56 + lu.length * 2 + i * 2, vu[i], true);
+    chunks.push(c);
+  }
+  const total = 16 + chunks.reduce((s, c) => s + c.byteLength, 0);
+  const b = new Uint8Array(total); const dv = new DataView(b.buffer);
+  dv.setInt32(0, wire.DownlinkOp.SetCanvasA11yNodes, true); dv.setInt32(4, total, true);
+  dv.setInt32(8, id, true); dv.setInt32(12, nodes.length, true);
+  let off = 16;
+  for (const c of chunks) { b.set(c, off); off += c.byteLength; }
+  return b;
+}
+
+// ---------------- Check 3/5: Sync canvasPointer 3-bit arbitration, 0.5x scale, scroll lock/unlock & zero duplicate async events ----------------
+{
+  const doc = makeDom();
+  const events = [];
+  const cpCalls = [];
+  let returnMask = wire.CANVAS_ARBITRATION_CONSUMED | wire.CANVAS_ARBITRATION_CAPTURED | wire.CANVAS_ARBITRATION_PREVENT_PARENT;
+  let hostRef = null;
+  const fakeBridge = {
+    mount: () => 1,
+    reconnect: () => 1,
+    dispose: () => 1,
+    enqueueEvent(inst, bytes) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      events.push({ kind: dv.getInt32(24, true), viewId: dv.getInt32(20, true), aux: dv.getInt32(28, true), itemId: bytes.byteLength >= 36 ? dv.getInt32(32, true) : 0 });
+      return 1;
+    },
+    canvasPointer(inst, gen, viewId, pid, kind, x, y) {
+      cpCalls.push({ inst, gen, viewId, pid, kind, x, y });
+      return returnMask;
+    },
+    flush() {
+      if (hostRef && hostRef.getStats().acceptedFrames === 0) {
+        const frame = makeDownlink(1, true, [
+          opCreateView(1, wire.ViewKind.ScrollView),
+          opCreateView(2, wire.ViewKind.CanvasView),
+          opInsertChild(0, 1, 0),
+          opInsertChild(1, 2, 0),
+          opSetLayout(1, 0, 0, 200, 200),
+          opSetLayout(2, 0, 0, 200, 200),
+          opSetCanvasFrame(2, 1, 200, 200, 2, [], new LcdsBuilder().addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 50, 50); w.pushSolid(0, 0, 1, 1); }).build()),
+        ]);
+        hostRef.submit(frame, frame.byteLength);
+      }
+      return 1;
+    },
+  };
+  const win = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {} };
+  hostRef = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas(), getVisualScale: () => 0.5 });
+  hostRef.mount(fakeBridge, { hostGen: 1, width: 200, height: 200, scale: 2 });
+  const scrollV = hostRef.getView(1);
+  const canvasV = hostRef.getView(2);
+  assert.equal(canvasV.el.style.pointerEvents, "auto", "N-02: non-isolated CanvasView must accept pointer hits");
+  canvasV.el._visualScale = 0.5;
+  canvasV.canvasEl._visualScale = 0.5;
+
+  // Dispatch pointerdown targeting CHILD <canvas> at 0.5x visual scale (clientX=25 => logicalX=50).
+  const d1 = canvasV.el.dispatchEvent({ type: "pointerdown", pointerId: 10, target: canvasV.canvasEl, clientX: 25, clientY: 15 });
+  assert.equal(cpCalls.length, 1);
+  assert.equal(cpCalls[0].x, 50, "must undo 0.5x visualScale for child <canvas> target");
+  assert.equal(cpCalls[0].y, 30);
+  assert.equal(d1.stopped, true, "CONSUMED must call stopPropagation()");
+  assert.equal(d1.defaultPrevented, true, "PREVENT_PARENT must call preventDefault()");
+  assert.equal(canvasV.el.capturedPointers.has(10), true, "CAPTURED must call setPointerCapture");
+  assert.equal(scrollV.el.style.touchAction, "none", "PREVENT_PARENT must lock ancestor ScrollView");
+  const wEv = scrollV.el.dispatchEvent({ type: "wheel", deltaY: 50 });
+  assert.equal(wEv.defaultPrevented, true, "locked ScrollView must prevent wheel scrolling");
+
+  // Second pointer keeps lock alive when first lifts!
+  canvasV.el.dispatchEvent({ type: "pointerdown", pointerId: 11, target: canvasV.el, clientX: 10, clientY: 10 });
+  returnMask = wire.CANVAS_ARBITRATION_CONSUMED | wire.CANVAS_ARBITRATION_PREVENT_PARENT;
+  canvasV.el.dispatchEvent({ type: "pointerup", pointerId: 10, target: canvasV.el, clientX: 25, clientY: 15 });
+  assert.equal(scrollV.el.style.touchAction, "none", "scroll lock must stay held while second pointer prevents");
+  returnMask = 0;
+  canvasV.el.dispatchEvent({ type: "pointerup", pointerId: 11, target: canvasV.el, clientX: 10, clientY: 10 });
+  assert.equal(scrollV.el.style.touchAction, "", "scroll lock must release when last preventing pointer lifts");
+
+  const asyncPointers = events.filter((e) => e.kind === wire.UplinkKind.PointerDown || e.kind === wire.UplinkKind.PointerUp || e.kind === wire.UplinkKind.PointerCancel);
+  assert.equal(asyncPointers.length, 0, "CanvasView must NEVER emit async PointerDown/Up/Cancel");
+
+  // Reconnect releases active canvas capture/lock cleanly
+  returnMask = wire.CANVAS_ARBITRATION_CONSUMED | wire.CANVAS_ARBITRATION_CAPTURED | wire.CANVAS_ARBITRATION_PREVENT_PARENT;
+  canvasV.el.dispatchEvent({ type: "pointerdown", pointerId: 12, target: canvasV.el, clientX: 5, clientY: 5 });
+  assert.equal(scrollV.el.style.touchAction, "none");
+  assert.equal(hostRef.reconnect({ hostGen: 2, width: 200, height: 200, scale: 2 }), 1);
+  assert.equal(scrollV.el.style.touchAction, "", "reconnect must release canvas scroll lock");
+  assert.equal(hostRef.dispose().ok, true);
+  console.log("    [PASS] M-01 3/5: Sync canvasPointer 3-bit arbitration, 0.5x scale, multi-pointer scroll lock/unlock & zero async pointer duplicates verified.");
+}
+
+// ---------------- Check 4/5: Virtual a11y nodes, Inspector focus/actions (N-01), replay.js & BackingLost recovery ----------------
+{
+  const doc = makeDom();
+  const detailEl = doc._register("basis-inspector-detail", doc.createElement("div"));
+  const overlayEl = doc._register("basis-inspector-overlay", doc.createElement("div"));
+  const panelEl = doc._register("basis-inspector-panel", doc.createElement("aside"));
+  const treeEl = doc._register("basis-inspector-tree", doc.createElement("div"));
+  const recorded = [];
+  const uplinkLog = [];
+  let frameSeq = 1;
+  let hostRef = null;
+  let pendingRestore = false;
+
+  const fakeBridge = {
+    mount: () => 1,
+    reconnect: () => 1,
+    dispose: () => 1,
+    enqueueEvent(inst, bytes) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const kind = dv.getInt32(24, true);
+      const aux = dv.getInt32(28, true);
+      const itemId = bytes.byteLength >= 36 ? dv.getInt32(32, true) : 0;
+      uplinkLog.push({ kind, aux, itemId });
+      if (kind === wire.UplinkKind.CanvasBackingLost) pendingRestore = true;
+      return 1;
+    },
+    canvasPointer: () => 0,
+    flush() {
+      if (hostRef && (hostRef.getStats().acceptedFrames === 0 || pendingRestore)) {
+        const isRestore = pendingRestore;
+        pendingRestore = false;
+        const wBytes = new LcdsBuilder().addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 80, 60); w.pushSolid(0.1, 0.6, 0.9, 1); }).build();
+        const frame = makeDownlink(frameSeq++, !isRestore, [
+          ...(isRestore ? [] : [opCreateView(5, wire.ViewKind.CanvasView), opInsertChild(0, 5, 0), opSetLayout(5, 10, 20, 120, 80)]),
+          opSetCanvasFrame(5, 1, 120, 80, 1, [], wBytes),
+          opSetCanvasA11yNodes(5, [
+            { itemId: 11, role: wire.A11yRole.Adjustable, actionsMask: 15, x: 10, y: 12, width: 30, height: 24, label: "Bar 1", value: "60" },
+          ]),
+        ]);
+        hostRef.submit(frame, frame.byteLength);
+      }
+      return 1;
+    },
+  };
+  const replay = replayMod.createReplayController({ preserveState: true });
+  let inspectorRef = null;
+  const win = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {} };
+  hostRef = hostMod.createBasisWebHost({
+    container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas(),
+    onEventSent: (rec) => { recorded.push(rec); replay.record(rec); },
+    onFrameCommitted: () => { if (inspectorRef) inspectorRef.refresh(); },
+  });
+  hostRef.mount(fakeBridge, { hostGen: 1, width: 200, height: 200, scale: 1 });
+  const cv = hostRef.getView(5);
+  assert.equal(cv.canvasA11yLayerEl.style.pointerEvents, "none", "virtual a11y layer must be non-intrusive");
+  assert.equal(cv.canvasA11yLayerEl.children.length, 1);
+  assert.equal(cv.canvasA11yLayerEl.children[0].getAttribute("aria-label"), "Bar 1");
+
+  inspectorRef = inspMod.createInspectorController({
+    doc, win, getHost: () => hostRef, getEnv: () => hostRef.getEnvironment(),
+    detailEl, overlayEl, panelEl, treeEl,
+  });
+  inspectorRef.setInspectEnabled(true);
+  inspectorRef.selectCanvasA11yNode(5, 11);
+  const focusBox = overlayEl.children.find((e) => e.getAttribute("data-inspect-canvas-a11y-id") === "11");
+  assert(focusBox, "Inspector must highlight selected virtual canvas a11y node focus box");
+  assert.equal(focusBox.style.left, "20px", "focus box must add canvas origin (10 + 10)");
+  assert.equal(focusBox.style.top, "32px", "focus box must add canvas origin (20 + 12)");
+
+  // N-01: verify Inspector Delete button sends action code 4 (NOT mask bit 8)!
+  const card = detailEl.children.find((e) => e.getAttribute("data-inspector-canvas-a11y-item") === "11");
+  assert(card);
+  const actRow = card.children.find((e) => e.className === "basis-canvas-a11y-actions");
+  const delBtn = actRow.children.find((e) => e.getAttribute("data-canvas-a11y-action-name") === "Delete");
+  assert(delBtn);
+  assert.equal(delBtn.getAttribute("data-canvas-a11y-action"), "4", "Delete action code must be 4 (not bit 8)");
+  delBtn.dispatchEvent({ type: "click" });
+  const lastUp = uplinkLog[uplinkLog.length - 1];
+  assert.equal(lastUp.kind, wire.UplinkKind.CanvasA11yAction);
+  assert.equal(lastUp.aux, 4, "wire CanvasA11yAction for Delete must be 4");
+  assert.equal(replay.getEvents().some((e) => e.kind === wire.UplinkKind.CanvasA11yAction && e.payload.action === 4), true, "replay.js must record CanvasA11yAction");
+
+  // BackingLost clears pixels, sends UplinkKind::CanvasBackingLost (excluded from replay), and restores on flush!
+  const beforeLost = pxAt(cv.canvasEl, 10, 10);
+  assert(beforeLost[3] === 255, "canvas must have opaque pixels before BackingLost");
+  assert.equal(hostRef.triggerCanvasBackingLost(5), 1);
+  assert.equal(uplinkLog[uplinkLog.length - 1].kind, wire.UplinkKind.CanvasBackingLost);
+  assert.equal(replay.getEvents().some((e) => e.kind === wire.UplinkKind.CanvasBackingLost), false, "CanvasBackingLost must stay excluded from replay");
+  hostRef.flush();
+  const afterRestore = pxAt(cv.canvasEl, 10, 10);
+  assert.deepEqual(afterRestore, beforeLost, "CanvasBackingLost must fully restore canvas pixels");
+
+  // Clearing nodes removes proxy DOM cleanly
+  const clearNodesFrame = makeDownlink(frameSeq++, false, [opSetCanvasA11yNodes(5, [])]);
+  hostRef.submit(clearNodesFrame, clearNodesFrame.byteLength);
+  assert.equal(cv.canvasA11yLayerEl.children.length, 0);
+
+  inspectorRef.dispose();
+  assert.equal(hostRef.dispose().ok, true);
+  console.log("    [PASS] M-01 4/5: Virtual a11y layer, Inspector focus/actions (N-01 code 1..4), replay.js recording & BackingLost recovery verified.");
+}
+
+// ---------------- Check 5/5: Built-in nav_canvas_golden_root (3), endurance_composite_root (4) & media_forms_root (6) ----------------
+{
+  const loadBuiltIn = (hostAdapter) => {
+    const rafQ = new Map();
+    let rid = 1;
+    const sb = {
+      console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+      Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+      Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+      setTimeout, clearTimeout,
+      requestAnimationFrame: (cb) => { const id = rid++; rafQ.set(id, cb); return id; },
+      cancelAnimationFrame: (id) => rafQ.delete(id),
+      __BASIS_WEB_HOST__: hostAdapter,
+    };
+    sb.globalThis = sb; sb.self = sb; sb.window = sb;
+    vm.runInNewContext(fs.readFileSync(builtinBundlePath, "utf8"), sb, { filename: "builtin_bundle.js" });
+    return {
+      bridge: sb.__BASIS_UI_BRIDGE__,
+      win: sb,
+      drainRaf: () => { const cbs = Array.from(rafQ.values()); rafQ.clear(); for (const cb of cbs) cb(16); },
+    };
+  };
+
+  // Root 3: nav_canvas_golden_root — navigate to detail page, verify dual canvases render, drag bar, Delete clears canvas, dispose=1!
+  {
+    const doc = makeDom();
+    const env = loadBuiltIn(null);
+    const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: env.win, createCanvas: () => makeSoftCanvas() });
+    assert.equal(env.bridge.selectRoot(3), 1);
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 1, darkMode: false });
+    const openBtn = host.getViews().find((v) => v.kind === wire.ViewKind.Button && /Item #1|Telemetry|Open/i.test(v.a11yLabel || v.text || ""));
+    if (openBtn) {
+      openBtn.el.dispatchEvent({ type: "click" });
+      env.drainRaf();
+      host.flush();
+    }
+    const chartCv = host.findByLabel("Chart Canvas");
+    const sparkCv = host.findByLabel("Mini Sparkline Canvas");
+    assert(chartCv && sparkCv, "nav_canvas_golden_root must mount BOTH Chart Canvas and Mini Sparkline Canvas");
+    for (const cv of [chartCv, sparkCv]) {
+      assert.equal(cv.el.getAttribute("data-canvas-backing"), "true");
+      assert.equal(cv.el.getAttribute("data-canvas-backing-error"), null);
+      assert(cv.canvasBacking.physW > 0 && cv.canvasBacking.physH > 0);
+      assert(cv.canvasBacking.renderCount >= 1);
+      const raw = cv.canvasEl._rawData;
+      let nonZero = 0;
+      for (let i = 3; i < raw.length; i += 4) { if (raw[i] > 0) nonZero += 1; }
+      assert(nonZero > 0, `CanvasView #${cv.viewId} (${cv.a11yLabel}) must render visible pixels`);
+    }
+    // Exercise sync pointer drag on Chart Canvas & verify BackingLost + Delete empty-command clear
+    chartCv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: chartCv.canvasEl, offsetX: 30, offsetY: 60 });
+    chartCv.el.dispatchEvent({ type: "pointermove", pointerId: 1, target: chartCv.canvasEl, offsetX: 70, offsetY: 60 });
+    chartCv.el.dispatchEvent({ type: "pointerup", pointerId: 1, target: chartCv.canvasEl, offsetX: 70, offsetY: 60 });
+    env.drainRaf();
+    host.flush();
+    assert(host.getStats().canvasPointerCalls >= 3, "built-in Chart Canvas drag must call sync canvasPointer");
+
+    assert(host.triggerCanvasBackingLost(chartCv.viewId) >= 1);
+    env.drainRaf();
+    host.flush();
+    assert(chartCv.canvasBacking.physW > 0 && chartCv.canvasBacking.renderCount >= 2);
+
+    const barNode = chartCv.canvasA11yNodes.find((n) => (n.actionsMask & wire.CANVAS_A11Y_ACTION_DELETE) !== 0);
+    assert(barNode, "Chart Canvas Primary Bar must expose Delete action mask");
+    assert.equal(host.triggerCanvasA11yAction(chartCv.viewId, barNode.itemId, wire.CANVAS_A11Y_ACTION_CODE_DELETE), true);
+    env.drainRaf();
+    host.flush();
+    assert.equal(chartCv.canvasBacking.lastCommandCount, 0, "Delete on Chart Canvas must emit empty-command damage clear");
+    assert(chartCv.canvasBacking.lastDamageCount > 0, "Delete on Chart Canvas must include non-empty damage rect");
+    assert.equal(chartCv.canvasA11yLayerEl.children.length, 0, "Delete must clear virtual a11y nodes");
+    const disp = host.dispose();
+    assert.equal(disp.ok, true);
+    assert.equal(disp.clean, 1);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+
+  // Root 4: endurance_composite_root (navigate to detail page containing Endurance Canvas)
+  {
+    const doc = makeDom();
+    const env = loadBuiltIn(null);
+    const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: env.win, createCanvas: () => makeSoftCanvas() });
+    assert.equal(env.bridge.selectRoot(4), 1);
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 1, darkMode: false });
+    const pushBtn = host.findByLabel("Endurance Push Detail");
+    assert(pushBtn, "endurance_composite_root must expose Endurance Push Detail button");
+    pushBtn.el.dispatchEvent({ type: "click" });
+    env.drainRaf();
+    host.flush();
+    const endCv = host.findByLabel("Endurance Canvas");
+    assert(endCv, "endurance_composite_root detail page must mount Endurance Canvas");
+    assert.equal(endCv.el.getAttribute("data-canvas-backing-error"), null);
+    assert(endCv.canvasBacking.physW > 0 && endCv.canvasBacking.physH > 0);
+    assert(endCv.canvasBacking.renderCount >= 1);
+    endCv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: endCv.canvasEl, offsetX: 30, offsetY: 50 });
+    endCv.el.dispatchEvent({ type: "pointermove", pointerId: 1, target: endCv.canvasEl, offsetX: 60, offsetY: 50 });
+    endCv.el.dispatchEvent({ type: "pointerup", pointerId: 1, target: endCv.canvasEl, offsetX: 60, offsetY: 50 });
+    env.drainRaf();
+    host.flush();
+    const disp = host.dispose();
+    assert.equal(disp.ok, true);
+    assert.equal(disp.clean, 1);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+
+  // Root 5: media_forms_root (DrawImageCanvas RGBA8 + PNG) — N-03
+  {
+    const doc = makeDom();
+    const env = loadBuiltIn(null);
+    const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: env.win, createCanvas: () => makeSoftCanvas() });
+    assert.equal(env.bridge.selectRoot(5), 1);
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 1, darkMode: false });
+    const drawImgCv = host.findByLabel("DrawImageCanvas");
+    assert(drawImgCv, "media_forms_root must mount DrawImageCanvas");
+    assert.equal(drawImgCv.el.getAttribute("data-canvas-backing-error"), null);
+    assert(drawImgCv.canvasBacking.opCounts[lc.LocusOp.DrawImage] >= 1, "DrawImageCanvas must execute DrawImage opcode");
+    const raw = drawImgCv.canvasEl._rawData;
+    let nonZero = 0;
+    for (let i = 3; i < raw.length; i += 4) { if (raw[i] > 0) nonZero += 1; }
+    assert(nonZero > 0, "DrawImageCanvas RGBA8 slice must render visible pixels");
+    const disp = host.dispose();
+    assert.equal(disp.ok, true);
+    assert.equal(disp.clean, 1);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+
+  console.log("    [PASS] M-01 5/5: Built-in nav_canvas_golden_root, endurance_composite_root & media_forms_root DrawImageCanvas rendered & disposed clean=1.");
+}
+
+// ---------------- DEF-01..DEF-05 Regression Suite ----------------
+{
+  const failures = [];
+  const checkDef = async (name, fn) => {
+    try {
+      await fn();
+      console.log(`    [PASS] ${name}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      failures.push(`${name}: ${msg}`);
+      console.error(`    [FAIL] ${name}: ${msg}`);
+    }
+  };
+
+  // DEF-01: Uncaptured pointer released outside CanvasView + mask < 0 must NOT deadlock next pointerdown with same pointerId.
+  await checkDef("DEF-01 pointer lifecycle no deadlock (outside release & mask<0)", () => {
+    const doc = makeDom();
+    let mask = 0;
+    let calls = 0;
+    const kinds = [];
+    let hostRef = null;
+    const win = {
+      requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout,
+      _listeners: [],
+      addEventListener(t, fn, c = false) { this._listeners.push({ t, fn, c: Boolean(c) }); },
+      removeEventListener(t, fn, c = false) {
+        const i = this._listeners.findIndex((r) => r.t === t && r.fn === fn && r.c === Boolean(c));
+        if (i >= 0) this._listeners.splice(i, 1);
+      },
+      dispatchEvent(ev) {
+        if (!ev.target) ev.target = doc.body;
+        ev.preventDefault = () => { ev.defaultPrevented = true; };
+        ev.stopPropagation = () => {};
+        for (const r of this._listeners.filter((x) => x.t === ev.type && x.c).slice()) r.fn(ev);
+      },
+    };
+    const fakeBridge = {
+      mount: () => 1, reconnect: () => 1, dispose: () => 1, enqueueEvent: () => 1,
+      canvasPointer(_inst, _gen, _vid, _pid, k) { calls += 1; kinds.push(k); return mask; },
+      flush() {
+        if (hostRef && hostRef.getStats().acceptedFrames === 0) {
+          const f = makeDownlink(1, true, [
+            opCreateView(1, wire.ViewKind.ScrollView),
+            opCreateView(2, wire.ViewKind.CanvasView),
+            opInsertChild(0, 1, 0),
+            opInsertChild(1, 2, 0),
+            opSetLayout(1, 0, 0, 200, 200),
+            opSetLayout(2, 0, 0, 200, 200),
+          ]);
+          hostRef.submit(f, f.byteLength);
+        }
+        return 1;
+      },
+    };
+    hostRef = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas() });
+    hostRef.mount(fakeBridge, { hostGen: 1, width: 200, height: 200, scale: 1 });
+    const cv = hostRef.getView(2);
+    const sv = hostRef.getView(1);
+
+    // 1) mask=0 (uncaptured), release on window (outside canvas), re-press same pointerId=1
+    mask = 0;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 10, clientY: 10 });
+    win.dispatchEvent({ type: "pointerup", pointerId: 1, target: doc.body, clientX: 300, clientY: 300 });
+    assert.equal(cv.activeCanvasPointers.size, 0, "outside pointerup must clear activeCanvasPointers");
+    const callsBefore2nd = calls;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 20, clientY: 20 });
+    assert.equal(calls, callsBefore2nd + 1, "second pointerdown with same pointerId must NOT deadlock");
+    win.dispatchEvent({ type: "pointerup", pointerId: 1, target: doc.body, clientX: 20, clientY: 20 });
+    assert.equal(cv.activeCanvasPointers.size, 0);
+
+    // 2) mask=CONSUMED (no capture), outside release
+    mask = wire.CANVAS_ARBITRATION_CONSUMED;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 2, target: cv.canvasEl, clientX: 10, clientY: 10 });
+    win.dispatchEvent({ type: "pointercancel", pointerId: 2, target: doc.body, clientX: 10, clientY: 10 });
+    assert.equal(cv.activeCanvasPointers.size, 0);
+
+    // 3) mask < 0 must NOT leak activeCanvasPointers or scroll lock
+    mask = -1;
+    const beforeErr = calls;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 3, target: cv.canvasEl, clientX: 5, clientY: 5 });
+    assert.equal(calls, beforeErr + 1);
+    assert.equal(cv.activeCanvasPointers.size, 0, "mask < 0 must clean up activeCanvasPointers");
+    assert.equal(sv.el.style.touchAction, "", "mask < 0 must not leave ScrollView locked");
+    assert.equal(hostRef.dispose().ok, true);
+  });
+
+  // DEF-02: Empty physical damage skips repaint even when commands > 0; malformed frame preserves existing backing size & pixels.
+  await checkDef("DEF-02 empty physDamage skip & malformed frame zero side-effects", () => {
+    const c = makeSoftCanvas();
+    const b = lc.createCanvasBackingState(c);
+    const semiRed = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: semiRed });
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128]);
+
+    // Off-canvas damage rect + non-empty command -> physDamage.length === 0 -> must SKIP!
+    const offDmg = new LcdsBuilder()
+      .addDamage(100, 100, 20, 20)
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    const rOff = lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: offDmg });
+    assert.equal(rOff.rendered, false, "off-canvas physDamage must skip render");
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128], "must NOT double-blend when physDamage is empty");
+
+    // Zero damage rects + non-empty command -> must SKIP!
+    const zeroDmg = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    const rZero = lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: zeroDmg });
+    assert.equal(rZero.rendered, false, "damage_count===0 incremental frame must skip render");
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128]);
+
+    // Malformed frame WITH changed dimensions must preserve 40x40 green pixels untouched!
+    const green = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(0, 1, 0, 1); })
+      .build();
+    lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: green });
+    const bad = green.slice();
+    new DataView(bad.buffer).setUint32(0, 0xdeadbeef, true);
+    const rBad = lc.applyLocusFrameToBacking(b, { logicalWidth: 80, logicalHeight: 80, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: bad });
+    assert.equal(rBad.ok, false);
+    assert.equal(b.physW, 40, "malformed frame must not mutate physW");
+    assert.equal(c.width, 40, "malformed frame must not resize canvas");
+    assert.deepEqual(pxAt(c, 10, 10), [0, 255, 0, 255], "malformed frame must preserve existing pixels");
+  });
+
+  // DEF-03: Async PNG decode redraws incremental frame strictly within its damage union; source_rect safely clamped.
+  await checkDef("DEF-03 async PNG incremental redraw preserves undamaged region & source_rect clamp", () => {
+    const doc = makeDom();
+    let pendingImgEl = null;
+    const origCreate = doc.createElement;
+    doc.createElement = (tag) => {
+      const el = origCreate(tag);
+      if (String(tag).toLowerCase() === "img") pendingImgEl = el;
+      return el;
+    };
+    const origUrl = globalThis.URL;
+    const fakeUrlApi = { createObjectURL: () => "blob:fake-png-1", revokeObjectURL: () => {} };
+    let hostRef = null;
+    const win = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {} };
+    const fakeBridge = {
+      mount: () => 1, reconnect: () => 1, dispose: () => 1, enqueueEvent: () => 1, canvasPointer: () => 0,
+      flush() {
+        if (hostRef && hostRef.getStats().acceptedFrames === 0) {
+          const f1 = makeDownlink(1, true, [
+            opCreateView(5, wire.ViewKind.CanvasView),
+            opInsertChild(0, 5, 0),
+            opSetLayout(5, 0, 0, 100, 50),
+            opSetCanvasFrame(5, 1, 100, 50, 1, [], new LcdsBuilder().addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(0, 0, 1, 1); }).build()),
+          ]);
+          hostRef.submit(f1, f1.byteLength);
+        }
+        return 1;
+      },
+    };
+    hostRef = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas(), urlApi: fakeUrlApi, blobFactory: (p) => p });
+    hostRef.mount(fakeBridge, { hostGen: 1, width: 100, height: 50, scale: 1 });
+    const cv = hostRef.getView(5);
+    assert.deepEqual(pxAt(cv.canvasEl, 10, 10), [0, 0, 255, 255]);
+
+    // Register PNG image 9 (not decoded yet) + incremental frame damaging only (50,0,40,40)
+    const pngHdr = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const opReg = new Uint8Array(40);
+    const rdv = new DataView(opReg.buffer);
+    rdv.setInt32(0, wire.DownlinkOp.RegisterImage, true); rdv.setInt32(4, 40, true);
+    rdv.setInt32(8, 9, true); rdv.setInt32(12, wire.IMAGE_FORMAT_PNG, true);
+    rdv.setInt32(16, 2, true); rdv.setInt32(20, 2, true); rdv.setInt32(24, 8, true);
+    opReg.set(pngHdr, 32);
+    const drawImgWire = new LcdsBuilder()
+      .addDamage(50, 0, 40, 40)
+      .addOp(lc.LocusOp.DrawImage, (w) => {
+        w.pushI32(9); w.pushI32(lc.LocusImageFit.Fill); w.pushI32(1); w.pushI32(0);
+        w.pushRect(50, 0, 40, 40); w.pushRect(-1, -1, 10, 10); w.pushRadii(0);
+      })
+      .build();
+    const f2 = makeDownlink(2, false, [opReg, opSetCanvasFrame(5, 0, 100, 50, 1, [], drawImgWire)]);
+    assert.equal(hostRef.submit(f2, f2.byteLength), 1);
+    assert(pendingImgEl && typeof pendingImgEl.onload === "function", "PNG decode img element must be created");
+
+    // Complete async PNG decode as 2x2 opaque green
+    pendingImgEl.naturalWidth = 2;
+    pendingImgEl.naturalHeight = 2;
+    pendingImgEl._decodedRgba = new Uint8ClampedArray([
+      0, 255, 0, 255,  0, 255, 0, 255,
+      0, 255, 0, 255,  0, 255, 0, 255,
+    ]);
+    pendingImgEl.onload();
+    assert.deepEqual(pxAt(cv.canvasEl, 10, 10), [0, 0, 255, 255], "async PNG redraw must preserve undamaged blue box");
+    assert.deepEqual(pxAt(cv.canvasEl, 60, 10), [0, 255, 0, 255], "async PNG redraw must paint green image in damaged rect (clamped source_rect)");
+
+    // Empty intersection source_rect must safely skip without throwing
+    const cSrc = makeSoftCanvas(); const bSrc = lc.createCanvasBackingState(cSrc);
+    const outSrcWire = new LcdsBuilder().addOp(lc.LocusOp.DrawImage, (w) => {
+      w.pushI32(9); w.pushI32(0); w.pushI32(1); w.pushI32(0);
+      w.pushRect(0, 0, 20, 20); w.pushRect(10, 10, 5, 5); w.pushRadii(0);
+    }).build();
+    const rOut = lc.applyLocusFrameToBacking(bSrc, { logicalWidth: 20, logicalHeight: 20, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: outSrcWire }, { resolveImage: (id) => hostRef.resolveCanvasImage(id) });
+    assert.equal(rOut.ok, true);
+    assert.deepEqual(pxAt(cSrc, 5, 5), [0, 0, 0, 0]);
+    assert.equal(hostRef.dispose().ok, true);
+    void origUrl;
+  });
+
+  // DEF-04: PushOpacityLayer strictly clipped to bounds across all 10 BlendModes (esp. DstIn, SrcIn, Clear) + empty bounds skip.
+  await checkDef("DEF-04 PushOpacityLayer bounds isolation across 10 BlendModes & empty bounds", () => {
+    for (const bm of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      const c = makeSoftCanvas();
+      const b = lc.createCanvasBackingState(c);
+      const wireBm = new LcdsBuilder()
+        .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 100, 100); w.pushSolid(0, 0, 1, 1); })
+        .addOp(lc.LocusOp.PushOpacityLayer, (w) => { w.pushF64(1.0); w.pushRect(20, 20, 40, 40); w.pushI32(bm); w.pushI32(0); })
+        .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(25, 25, 20, 20); w.pushSolid(1, 0, 0, 1); })
+        .addOp(lc.LocusOp.PopOpacityLayer, () => {})
+        .build();
+      const res = lc.applyLocusFrameToBacking(b, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: wireBm }, { createCanvas: () => makeSoftCanvas() });
+      assert.equal(res.ok, true);
+      assert.deepEqual(pxAt(c, 5, 5), [0, 0, 255, 255], `BlendMode ${bm} must NOT alter pixels outside bounds (5,5)`);
+    }
+    // Empty bounds skips layer completely
+    const cE = makeSoftCanvas(); const bE = lc.createCanvasBackingState(cE);
+    const wireEmpty = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 50, 50); w.pushSolid(0, 0, 1, 1); })
+      .addOp(lc.LocusOp.PushOpacityLayer, (w) => { w.pushF64(1.0); w.pushRect(10, 10, 0, 20); w.pushI32(lc.LocusBlendMode.DstIn); w.pushI32(0); })
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 50, 50); w.pushSolid(1, 0, 0, 1); })
+      .addOp(lc.LocusOp.PopOpacityLayer, () => {})
+      .build();
+    lc.applyLocusFrameToBacking(bE, { logicalWidth: 50, logicalHeight: 50, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: wireEmpty }, { createCanvas: () => makeSoftCanvas() });
+    assert.deepEqual(pxAt(cE, 25, 25), [0, 0, 255, 255], "empty bounds opacity layer must be skipped");
+  });
+
+  // DEF-05: DrawBoxShadow HiDPI blur scaling consistency & single-pass semi-transparent alpha (no double-blend).
+  await checkDef("DEF-05 DrawBoxShadow HiDPI scale consistency & single-pass alpha", () => {
+    const shWire = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawBoxShadow, (w) => {
+        w.pushRect(20, 20, 30, 30); w.pushRadii(0);
+        w.pushF64(0); w.pushF64(0); w.pushF64(8); w.pushF64(0);
+        w.pushColor(0, 0, 0, 1); w.pushI32(0); w.pushI32(0);
+      }).build();
+    const c1 = makeSoftCanvas(); const b1 = lc.createCanvasBackingState(c1);
+    const c2 = makeSoftCanvas(); const b2 = lc.createCanvasBackingState(c2);
+    lc.applyLocusFrameToBacking(b1, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: shWire });
+    lc.applyLocusFrameToBacking(b2, { logicalWidth: 100, logicalHeight: 100, scale: 2, fullRedraw: true, activeTextIds: [], wireBytes: shWire });
+    const a1 = pxAt(c1, 54, 35)[3];
+    const a2 = pxAt(c2, 108, 70)[3];
+    assert(a1 > 0 && a2 > 0, `expected shadow pixels at dx=4pt (got a1=${a1}, a2=${a2})`);
+    assert(Math.abs(a1 - a2) <= 25, `HiDPI shadowBlur must match across scale=1/2 (got a1=${a1}, a2=${a2})`);
+
+    // Semi-transparent single-pass alpha (blur=4, offset=(16,0), rgba(0,0,0,0.4) -> core alpha <= 105, NOT 126+)
+    const semiWire = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawBoxShadow, (w) => {
+        w.pushRect(10, 10, 40, 40); w.pushRadii(0);
+        w.pushF64(16); w.pushF64(0); w.pushF64(4); w.pushF64(0);
+        w.pushColor(0, 0, 0, 0.4); w.pushI32(0); w.pushI32(0);
+      }).build();
+    const cs = makeSoftCanvas(); const bs = lc.createCanvasBackingState(cs);
+    lc.applyLocusFrameToBacking(bs, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: semiWire });
+    const coreA = pxAt(cs, 58, 30)[3];
+    assert(coreA >= 90 && coreA <= 106, `semi-transparent shadow core alpha must be single-pass ~102 (got ${coreA})`);
+  });
+
+  if (failures.length > 0) {
+    throw new Error(`DEF regression failures:\n${failures.join("\n")}`);
+  }
+}
+MJS
+m01_canvas_passed=5
+
+# ==============================================================================
+# [Q-03 M-02] Out-of-repo read-only full-feature E2E + HMR, CI wiring, docs & redlines (3 checks)
+# ==============================================================================
+m02_ci_docs_passed=0
+m02_ci_docs_failed=0
+m02_ci_docs_unknown=0
+
+echo "==> [web_ui Q-03 M-02 1/3] Verifying out-of-repo read-only (chmod a-w) multi-package full-feature app (Bold, secure+submit, asset:// PNG, draggable CanvasView LCDS pixels + sync arbitration + a11y + BackingLost, NavStack + multi-level BottomSheet + ModalDialog, async wake) & --watch HMR replay..."
+m02_ro_root="$ext_root/m02_ro_studio_workspace"
+m02_ro_theme="$m02_ro_root/studio_theme"
+m02_ro_app="$m02_ro_root/studio_app"
+mkdir -p "$m02_ro_theme/src" "$m02_ro_app/src/models" "$m02_ro_app/src/pages"
+
+cat > "$m02_ro_theme/moon.mod" <<'EOF'
+name = "acme/studio_theme"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+}
+EOF
+
+cat > "$m02_ro_theme/src/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+}
+EOF
+
+cat > "$m02_ro_theme/src/theme.mbt" <<'EOF'
+///|
+pub fn studio_surface() -> @ui.Color {
+  @ui.Color::rgb(248, 250, 252)
+}
+
+///|
+pub fn studio_accent() -> @ui.Color {
+  @ui.Color::rgb(37, 99, 235)
+}
+EOF
+
+cat > "$m02_ro_app/moon.mod" <<'EOF'
+name = "acme/studio_app"
+version = "0.1.0"
+source = "src"
+
+import {
+  "acme/studio_theme@0.1.0",
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/delta@0.1.0",
+  "fluxionlab/layout@0.1.0",
+  "fluxionlab/locus@0.1.0",
+}
+EOF
+
+cat > "$m02_ro_app/moon.work" <<'EOF'
+members = [
+  ".",
+  "../studio_theme",
+]
+EOF
+
+cat > "$m02_ro_app/src/models/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/delta/core",
+}
+EOF
+
+cat > "$m02_ro_app/src/models/state.mbt" <<'EOF'
+///|
+pub struct StudioState {
+  passcode : @core.Atom[String]
+  submits : @core.Atom[Int32]
+  wakes : @core.Atom[Int32]
+  canvas_taps : @core.Atom[Int32]
+  a11y_count : @core.Atom[Int32]
+  badge_dims : @core.Atom[String]
+  marker_x : @core.Atom[Int32]
+  sheet_dismisses : @core.Atom[Int32]
+  modal_dismisses : @core.Atom[Int32]
+  nav : @ui.NavController
+  sheet : @ui.BottomSheetController
+  modal : @ui.ModalDialogController
+  canvas_ctrl : @ui.CanvasController
+}
+
+///|
+pub fn StudioState::new(ctx : @ui.ViewCtx) -> StudioState {
+  {
+    passcode: ctx.atom(""),
+    submits: ctx.atom(0),
+    wakes: ctx.atom(0),
+    canvas_taps: ctx.atom(0),
+    a11y_count: ctx.atom(0),
+    badge_dims: ctx.atom("pending"),
+    marker_x: ctx.atom(24),
+    sheet_dismisses: ctx.atom(0),
+    modal_dismisses: ctx.atom(0),
+    nav: @ui.NavController::new(),
+    sheet: @ui.BottomSheetController::new(),
+    modal: @ui.ModalDialogController::new(),
+    canvas_ctrl: @ui.CanvasController::new(),
+  }
+}
+
+///|
+pub fn StudioState::status_line(self : StudioState) -> String {
+  "W:\{self.badge_dims.get()} SUB:\{self.submits.get()} WK:\{self.wakes.get()} TAP:\{self.canvas_taps.get()} A11Y:\{self.a11y_count.get()} MX:\{self.marker_x.get()} SD:\{self.sheet_dismisses.get()} MD:\{self.modal_dismisses.get()} TAG:V1"
+}
+
+///|
+pub fn StudioState::bump_wake(self : StudioState, ctx : @ui.ViewCtx) -> Unit {
+  self.wakes.update(n => n + 1)
+  ctx.request_frame()
+}
+
+///|
+pub fn StudioState::record_submit(self : StudioState, ctx : @ui.ViewCtx) -> Unit {
+  self.submits.update(n => n + 1)
+  self.wakes.update(n => n + 1)
+  ctx.request_frame()
+}
+EOF
+
+cat > "$m02_ro_app/src/pages/moon.pkg" <<'EOF'
+import {
+  "acme/studio_app/models",
+  "acme/studio_theme" @theme,
+  "fluxionlab/basis/ui",
+  "fluxionlab/basis/ui_wire",
+  "fluxionlab/layout",
+  "fluxionlab/locus",
+}
+EOF
+
+cat > "$m02_ro_app/src/pages/app.mbt" <<'EOF'
+///|
+fn build_studio_home(home_ctx : @ui.ViewCtx, state : @models.StudioState) -> Unit {
+  let marker_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+
+  @ui.scroll_view(home_ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..background(@theme.studio_surface())
+  ..a11y(role=@ui_wire.A11yRole::ScrollArea, label="Studio Scroll")
+  ..children(sc => {
+    @ui.column(sc)
+    ..style(
+      @layout.flex_column()
+      .with_width(@layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(12.0))
+      .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0))
+      .with_flex_shrink(0.0),
+    )
+    ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Home Body")
+    ..children(col => {
+      @ui.row(col)
+      ..style(
+        @layout.flex_row()
+        .with_align_items(@layout.AlignItems::Center)
+        .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0)),
+      )
+      ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Header")
+      ..children(hdr => {
+        @ui.image(hdr, "asset://icons/badge.png")
+        ..style(@layout.flex_column().with_size(@layout.px(24.0), @layout.px(24.0)))
+        ..corner_radius(6.0)
+        ..a11y(role=@ui_wire.A11yRole::Image, label="Studio Badge")
+        ..on_loaded((w, h) => state.badge_dims.set("\{w.round().to_int()}x\{h.round().to_int()}"))
+        .mount()
+
+        @ui.static_text(hdr, "Studio Canvas")
+        ..font_size(20.0)
+        ..font_weight(@ui.FontWeight::Bold)
+        ..color(@ui.Color::rgb(15, 23, 42))
+        ..a11y(role=@ui_wire.A11yRole::Header, label="Studio Title")
+        .mount()
+      })
+      .mount()
+
+      @ui.text(col, () => state.status_line())
+      ..font_size(13.0)
+      ..color(@ui.Color::rgb(30, 41, 59))
+      ..a11y(role=@ui_wire.A11yRole::Text, label="Studio Status")
+      .mount()
+
+      @ui.text_field(col)
+      ..style(@layout.flex_column().with_size(@layout.px(280.0), @layout.px(44.0)))
+      ..placeholder("Vault Passcode")
+      ..secure(true)
+      ..autofill(@ui_wire.AutofillKind::Password)
+      ..return_key_type(@ui_wire.ReturnKeyType::Done)
+      ..background(@ui.Color::white())
+      ..border(@ui.Color::rgb(203, 213, 225), 1.0)
+      ..corner_radius(8.0)
+      ..a11y(role=@ui_wire.A11yRole::TextField, label="Studio Passcode")
+      ..on_change(v => state.passcode.set(v))
+      ..on_submit(() => state.record_submit(col))
+      .mount()
+
+      @ui.row(col)
+      ..style(@layout.flex_row().with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+      ..children(actions => {
+        @ui.static_button(actions, "Wake Async")
+        ..background(@theme.studio_accent())
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Wake")
+        ..on_press(() => state.bump_wake(actions))
+        .mount()
+
+        @ui.static_button(actions, "Open Detail")
+        ..background(@ui.Color::rgb(15, 118, 110))
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Detail")
+        ..on_press(() => {
+          let _ = state.nav.push("detail", dctx => {
+            @ui.column(dctx)
+            ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)).with_padding(@layout.edges_uniform(16.0)))
+            ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Detail Page")
+            ..children(dc => {
+              @ui.static_text(dc, "Detail Screen")
+              ..font_weight(@ui.FontWeight::Bold)
+              ..a11y(role=@ui_wire.A11yRole::Header, label="Studio Detail Title")
+              .mount()
+
+              @ui.static_button(dc, "Back")
+              ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Back")
+              ..on_press(() => {
+                let _ = state.nav.pop()
+              })
+              .mount()
+            })
+            .mount()
+          })
+        })
+        .mount()
+
+        @ui.static_button(actions, "Open Sheet")
+        ..background(@ui.Color::rgb(71, 85, 105))
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Sheet")
+        ..on_press(() => {
+          let _ = state.sheet.open(key="lvl1", sctx => {
+            @ui.column(sctx)
+            ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)).with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+            ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Sheet L1")
+            ..children(sb1 => {
+              @ui.static_text(sb1, "Sheet Level 1")
+              ..a11y(label="Studio Sheet L1 Title")
+              .mount()
+
+              @ui.static_button(sb1, "Push Sheet L2")
+              ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Push Sheet L2")
+              ..on_press(() => {
+                let _ = state.sheet.push("lvl2", s2ctx => {
+                  @ui.column(s2ctx)
+                  ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)).with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+                  ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Sheet L2")
+                  ..children(sb2 => {
+                    @ui.static_text(sb2, "Sheet Level 2")
+                    ..a11y(label="Studio Sheet L2 Title")
+                    .mount()
+
+                    @ui.static_button(sb2, "Open Modal")
+                    ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Modal")
+                    ..on_press(() => {
+                      let _ = state.modal.present(
+                        key="studio_modal",
+                        dismissible=true,
+                        backdrop_label="Studio Modal Backdrop",
+                        mctx => {
+                          @ui.column(mctx)
+                          ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)))
+                          ..a11y(role=@ui_wire.A11yRole::Dialog, label="Studio Modal Card")
+                          ..children(mc => {
+                            @ui.static_text(mc, "Confirm Action")
+                            ..a11y(label="Studio Modal Title")
+                            .mount()
+                          })
+                          .mount()
+                        },
+                      )
+                    })
+                    .mount()
+                  })
+                  .mount()
+                })
+              })
+              .mount()
+            })
+            .mount()
+          })
+        })
+        .mount()
+      })
+      .mount()
+
+      @ui.canvas_view(col)
+      ..style(
+        @layout.BoxStyle::default()
+        .with_size(@layout.px(280.0), @layout.px(120.0))
+        .with_flex_shrink(0.0),
+      )
+      ..controller(state.canvas_ctrl)
+      ..background(@ui.Color::white())
+      ..border(@ui.Color::rgb(203, 213, 225), 1.0)
+      ..corner_radius(10.0)
+      ..a11y(role=@ui_wire.A11yRole::Canvas, label="Studio Sketch Pad")
+      ..bind_a11y_nodes(() => {
+        let mx = state.marker_x.get().to_double()
+        [
+          @ui_wire.WireCanvasA11yNode::new(
+            item_id=101,
+            role=@ui_wire.A11yRole::Adjustable,
+            actions_mask=15,
+            rect=@ui_wire.WireRect::new(mx, 36.0, 36.0, 44.0),
+            label="Marker Slider",
+            value="x=\{state.marker_x.get()}",
+          ),
+        ]
+      })
+      ..setup((scene, _router, _scope) => {
+        let track = scene.create_node(
+          visual=@locus.NodeVisual::from_box(
+            @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0xe2e8f0ffU)),
+          ),
+          rect=@locus.Rect::new(16.0, 50.0, 248.0, 16.0),
+        )
+        let marker = scene.create_node(
+          visual=@locus.NodeVisual::from_box(
+            @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0x2563ebffU)),
+          ),
+          rect=@locus.Rect::new(24.0, 36.0, 36.0, 44.0),
+        )
+        let _ = scene.append_child(scene.root(), track)
+        let _ = scene.append_child(scene.root(), marker)
+        marker_node.val = marker
+      })
+      ..on_a11y_action((item_id, action) => {
+        if item_id == 101 {
+          state.a11y_count.update(n => n + 1)
+          let cur = state.marker_x.get()
+          let next_x = match action {
+            Increment => (cur + 40).min(220)
+            Decrement => (cur - 40).max(16)
+            Activate => 144
+            Delete => 24
+          }
+          state.marker_x.set(next_x)
+          state.canvas_ctrl.mark_dirty()
+          col.request_frame()
+        }
+      })
+      ..on_prepare(pctx => {
+        if pctx.scene().contains(marker_node.val) {
+          let _ = pctx
+            .scene()
+            .set_rect(
+              marker_node.val,
+              @locus.Rect::new(state.marker_x.get().to_double(), 36.0, 36.0, 44.0),
+            )
+        }
+      })
+      ..on_pointer(p => {
+        match p.kind() {
+          Down => {
+            p.consume()
+            p.prevent_parent_scroll()
+            if p.scene().contains(marker_node.val) {
+              let _ = p.set_pointer_capture(marker_node.val)
+            }
+            let nx = p.x().max(16.0).min(220.0).round().to_int()
+            state.marker_x.set(nx)
+            if p.scene().contains(marker_node.val) {
+              let _ = p
+                .scene()
+                .set_rect(
+                  marker_node.val,
+                  @locus.Rect::new(nx.to_double(), 36.0, 36.0, 44.0),
+                )
+            }
+            p.mark_dirty()
+            state.canvas_taps.update(n => n + 1)
+            col.request_frame()
+          }
+          Move => {
+            p.consume()
+            p.prevent_parent_scroll()
+            let nx = p.x().max(16.0).min(220.0).round().to_int()
+            state.marker_x.set(nx)
+            if p.scene().contains(marker_node.val) {
+              let _ = p
+                .scene()
+                .set_rect(
+                  marker_node.val,
+                  @locus.Rect::new(nx.to_double(), 36.0, 36.0, 44.0),
+                )
+            }
+            p.mark_dirty()
+            col.request_frame()
+          }
+          Up | Cancel => {
+            let _ = p.release_pointer_capture()
+            p.allow_parent_scroll()
+            p.consume()
+          }
+        }
+      })
+      .mount()
+    })
+    .mount()
+  })
+  .mount()
+}
+
+///|
+pub fn studio_root(ctx : @ui.ViewCtx) -> Unit {
+  let state = @models.StudioState::new(ctx)
+
+  @ui.stack(ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..background(@theme.studio_surface())
+  ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Root")
+  ..children(st => {
+    @ui.navigation_stack(
+      st,
+      controller=state.nav,
+      root_key="home",
+      root=home_ctx => build_studio_home(home_ctx, state),
+    )
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(@layout.dim_edges_uniform(@layout.px(0.0)))
+      .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+    )
+    ..a11y(role=@ui_wire.A11yRole::Group, label="Studio NavStack")
+    .mount()
+
+    @ui.bottom_sheet(st, controller=state.sheet)
+    ..a11y(role=@ui_wire.A11yRole::Sheet, label="Studio BottomSheet")
+    ..on_dismiss(() => state.sheet_dismisses.update(n => n + 1))
+    .mount()
+
+    @ui.modal_dialog(st, controller=state.modal)
+    ..a11y(role=@ui_wire.A11yRole::Dialog, label="Studio ModalDialog")
+    ..on_dismiss(() => state.modal_dismisses.update(n => n + 1))
+    .mount()
+  })
+  .mount()
+}
+EOF
+
+# Guard: zero non-comment ignore( across external studio blueprints.
+node - "$m02_ro_app/src" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(d, out) {
+  for (const name of fs.readdirSync(d)) {
+    const p = path.join(d, name);
+    const st = fs.statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (name.endsWith(".mbt")) out.push(p);
+  }
+}
+const files = [];
+walk(process.argv[2], files);
+if (files.length < 2) throw new Error(`expected >=2 .mbt files, got ${files.length}`);
+for (const f of files) {
+  const lines = fs.readFileSync(f, "utf8").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const code = lines[i].replace(/\/\/.*$/, "").replace(/"(?:\\.|[^"\\])*"/g, '""');
+    if (code.includes("ignore(")) {
+      throw new Error(`non-comment ignore( in ${f}:${i + 1}`);
+    }
+  }
+}
+JS
+
+# Lock read-only BEFORE build and live serving (N-04).
+chmod -R a-w "$m02_ro_root"
+node - "$m02_ro_root" "$ext_root/m02_ro_before.json" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const entries = [];
+walk(process.argv[2], process.argv[2], entries);
+fs.writeFileSync(process.argv[3], JSON.stringify(entries, null, 2));
+JS
+
+m02_out_ro="$ext_root/m02_out_ro"
+(
+  cd "$m02_ro_root"
+  bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+    --external-mod "studio_app" \
+    --entry-pkg pages \
+    --entry-fn studio_root \
+    --build-only \
+    --out "$m02_out_ro"
+)
+
+m02_ro_srv_log="$ext_root/m02_ro_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_ro_app" \
+  --entry-pkg pages \
+  --entry-fn studio_root \
+  --assets-dir "$ext_assets" \
+  --port 0 > "$m02_ro_srv_log" 2>&1 &
+m02_ro_srv_pid=$!
+bg_pids+=("$m02_ro_srv_pid")
+
+m02_ro_url=""
+for _ in $(seq 1 160); do
+  if [[ -f "$m02_ro_srv_log" ]]; then
+    m02_ro_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$m02_ro_srv_log" | head -n 1 || true)"
+    if [[ -n "$m02_ro_url" ]]; then break; fi
+  fi
+  sleep 0.05
+done
+if [[ -z "$m02_ro_url" ]]; then
+  echo "error: m02 read-only serve-web failed to start" >&2
+  cat "$m02_ro_srv_log" >&2
+  exit 1
+fi
+
+# Decoupled writable copy for --watch HMR replay (N-04).
+m02_rw_root="$ext_root/m02_rw_studio_workspace"
+cp -R "$m02_ro_root" "$m02_rw_root"
+chmod -R u+w "$m02_rw_root"
+m02_rw_app="$m02_rw_root/studio_app"
+m02_rw_srv_log="$ext_root/m02_rw_watch.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_rw_app" \
+  --entry-pkg pages \
+  --entry-fn studio_root \
+  --assets-dir "$ext_assets" \
+  --watch \
+  --port 0 > "$m02_rw_srv_log" 2>&1 &
+m02_rw_srv_pid=$!
+bg_pids+=("$m02_rw_srv_pid")
+
+m02_rw_url=""
+for _ in $(seq 1 160); do
+  if [[ -f "$m02_rw_srv_log" ]]; then
+    m02_rw_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$m02_rw_srv_log" | head -n 1 || true)"
+    if [[ -n "$m02_rw_url" ]]; then break; fi
+  fi
+  sleep 0.05
+done
+if [[ -z "$m02_rw_url" ]]; then
+  echo "error: m02 writable --watch serve-web failed to start" >&2
+  cat "$m02_rw_srv_log" >&2
+  exit 1
+fi
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$m02_out_ro/bundle.js" "$m02_ro_url" "$m02_rw_url" "$m02_rw_app/src/models/state.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, roBundlePath, roUrl, rwUrl, rwAppMbtPath] = process.argv.slice(2);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const wire = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const mainMod = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function httpGetBuffer(urlStr) {
+  return new Promise((resolve, reject) => {
+    http.get(urlStr, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+    }).on("error", reject);
+  });
+}
+
+function parsePngDims(buf) {
+  if (buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function parseCssRgba(str) {
+  const m = String(str || "").match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (m) {
+    return [
+      Math.round(Number(m[1])),
+      Math.round(Number(m[2])),
+      Math.round(Number(m[3])),
+      m[4] !== undefined ? Math.round(Number(m[4]) * 255) : 255,
+    ];
+  }
+  const hx = String(str || "").match(/^#([0-9a-f]{6})$/i);
+  if (hx) {
+    const n = parseInt(hx[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+  }
+  return [0, 0, 0, 255];
+}
+
+// Minimal deterministic RGBA8 software Canvas 2D backing supporting clip/clearRect/fillRect/transform/getImageData.
+function makeM02Canvas() {
+  let w = 1, h = 1;
+  let data = new Uint8ClampedArray(4);
+  const attrs = new Map();
+  const listeners = new Map();
+  let st = { m: [1, 0, 0, 1, 0, 0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" };
+  const stack = [];
+  let rects = [];
+  const tx = (x, y) => [st.m[0] * x + st.m[2] * y + st.m[4], st.m[1] * x + st.m[3] * y + st.m[5]];
+  const pxRect = (x, y, rw, rh) => {
+    const p0 = tx(x, y), p1 = tx(x + rw, y + rh);
+    return [
+      Math.max(0, Math.floor(Math.min(p0[0], p1[0]))),
+      Math.max(0, Math.floor(Math.min(p0[1], p1[1]))),
+      Math.min(w, Math.ceil(Math.max(p0[0], p1[0]))),
+      Math.min(h, Math.ceil(Math.max(p0[1], p1[1]))),
+    ];
+  };
+  const ctx = {
+    get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; },
+    get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
+    get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = Number(v); },
+    get globalAlpha() { return st.globalAlpha; }, set globalAlpha(v) { st.globalAlpha = Number(v); },
+    get globalCompositeOperation() { return st.globalCompositeOperation; }, set globalCompositeOperation(v) { st.globalCompositeOperation = String(v); },
+    lineCap: "butt", lineJoin: "miter", miterLimit: 10, shadowColor: "transparent", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, font: "14px sans-serif", textBaseline: "alphabetic", textAlign: "left",
+    save() { stack.push({ ...st, m: st.m.slice(), clip: st.clip ? st.clip.slice() : null }); },
+    restore() { if (stack.length > 0) st = stack.pop(); },
+    setTransform(a, b, c, d, e, f) { st.m = [a, b, c, d, e, f]; },
+    transform(a, b, c, d, e, f) {
+      const m = st.m;
+      st.m = [m[0]*a+m[2]*b, m[1]*a+m[3]*b, m[0]*c+m[2]*d, m[1]*c+m[3]*d, m[0]*e+m[2]*f+m[4], m[1]*e+m[3]*f+m[5]];
+    },
+    scale(sx, sy) { ctx.transform(sx, 0, 0, sy, 0, 0); },
+    translate(dx, dy) { ctx.transform(1, 0, 0, 1, dx, dy); },
+    beginPath() { rects = []; },
+    rect(x, y, rw, rh) { rects.push(pxRect(x, y, rw, rh)); },
+    moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {}, closePath() {},
+    clip() {
+      const next = new Uint8Array(w * h);
+      for (const [x0, y0, x1, y1] of rects) {
+        for (let py = y0; py < y1; py++) {
+          for (let px = x0; px < x1; px++) {
+            const idx = py * w + px;
+            if (!st.clip || st.clip[idx]) next[idx] = 1;
+          }
+        }
+      }
+      st.clip = next;
+    },
+    clearRect(x, y, rw, rh) {
+      const [x0, y0, x1, y1] = pxRect(x, y, rw, rh);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const idx = py * w + px;
+          if (st.clip && !st.clip[idx]) continue;
+          const o = idx * 4;
+          data[o] = 0; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = 0;
+        }
+      }
+    },
+    fillRect(x, y, rw, rh) {
+      const [x0, y0, x1, y1] = pxRect(x, y, rw, rh);
+      const rgba = parseCssRgba(st.fillStyle);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const idx = py * w + px;
+          if (st.clip && !st.clip[idx]) continue;
+          const o = idx * 4;
+          data[o] = rgba[0]; data[o + 1] = rgba[1]; data[o + 2] = rgba[2]; data[o + 3] = rgba[3];
+        }
+      }
+    },
+    strokeRect() {},
+    fill() {
+      const rgba = parseCssRgba(st.fillStyle);
+      for (const [x0, y0, x1, y1] of rects) {
+        for (let py = y0; py < y1; py++) {
+          for (let px = x0; px < x1; px++) {
+            const idx = py * w + px;
+            if (st.clip && !st.clip[idx]) continue;
+            const o = idx * 4;
+            data[o] = rgba[0]; data[o + 1] = rgba[1]; data[o + 2] = rgba[2]; data[o + 3] = rgba[3];
+          }
+        }
+      }
+    },
+    stroke() {},
+    fillText() {},
+    drawImage() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    measureText: (s) => ({ width: String(s || "").length * 7 }),
+    getImageData(x, y, rw, rh) {
+      const out = new Uint8ClampedArray(rw * rh * 4);
+      for (let j = 0; j < rh; j++) {
+        for (let i = 0; i < rw; i++) {
+          const px = x + i, py = y + j;
+          if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          const so = (py * w + px) * 4, d = (j * rw + i) * 4;
+          out[d] = data[so]; out[d + 1] = data[so + 1]; out[d + 2] = data[so + 2]; out[d + 3] = data[so + 3];
+        }
+      }
+      return { width: rw, height: rh, data: out };
+    },
+  };
+  return {
+    tagName: "CANVAS",
+    get width() { return w; },
+    set width(v) { w = Math.max(1, v | 0); data = new Uint8ClampedArray(w * h * 4); st = { m: [1,0,0,1,0,0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" }; stack.length = 0; },
+    get height() { return h; },
+    set height(v) { h = Math.max(1, v | 0); data = new Uint8ClampedArray(w * h * 4); st = { m: [1,0,0,1,0,0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" }; stack.length = 0; },
+    get _rawData() { return data; },
+    style: { position: "", left: "", top: "", width: "", height: "", display: "", touchAction: "" },
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    parentNode: null, children: [],
+    setAttribute: (k, v) => attrs.set(String(k), String(v)),
+    getAttribute: (k) => attrs.get(String(k)) ?? null,
+    removeAttribute: (k) => attrs.delete(String(k)),
+    hasAttribute: (k) => attrs.has(String(k)),
+    setPointerCapture() {},
+    releasePointerCapture() {},
+    hasPointerCapture() { return false; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: w, height: h }),
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
+    getContext: (k) => (k === "2d" ? ctx : null),
+  };
+}
+
+function pxAt(canvas, x, y) {
+  const o = (y * canvas.width + x) * 4;
+  const d = canvas._rawData;
+  return [d[o], d[o + 1], d[o + 2], d[o + 3]];
+}
+
+function makeStudioDom(baseUrl) {
+  const byId = new Map();
+  const docListeners = new Map();
+  const pendingLoads = [];
+  let activeElement = null;
+  const addL = (m, t, fn, c = false) => { const k = c ? `${t}:c` : t; if (!m.has(k)) m.set(k, []); m.get(k).push(fn); };
+  const remL = (m, t, fn, c = false) => { const k = c ? `${t}:c` : t; const a = m.get(k); if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } };
+  const makeEl = (tag) => {
+    if (String(tag).toLowerCase() === "canvas") return makeM02Canvas();
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = { touchAction: "", position: "", left: "", top: "", width: "", height: "", pointerEvents: "", borderRadius: "", backgroundColor: "", fontWeight: "" };
+    let _src = "";
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      className: "",
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style,
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      hidden: false,
+      inert: false,
+      disabled: false,
+      checked: true,
+      type: "",
+      value: "",
+      selectionStart: 0,
+      selectionEnd: 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      clientWidth: 390,
+      clientHeight: 844,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      onload: null,
+      onerror: null,
+      _textContent: "",
+      _listeners: listeners,
+      setSelectionRange(s, e) { el.selectionStart = s; el.selectionEnd = e; },
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      hasPointerCapture() { return false; },
+      getBoundingClientRect() {
+        const w = parseFloat(style.width) || el.clientWidth || 280;
+        const h = parseFloat(style.height) || el.clientHeight || 120;
+        return { left: 0, top: 0, width: w, height: h };
+      },
+      setAttribute(k, v) { const key = String(k), val = String(v); attrs.set(key, val); if (key === "id") byId.set(val, el); if (key === "type") el.type = val; },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { if (!el.inert) activeElement = el; },
+      blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
+      click() { el.dispatchEvent({ type: "click" }); },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) { if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); } el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c; },
+      insertBefore(c, r) { if (!r) return el.appendChild(c); if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); } const ri = el.children.indexOf(r); if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c); el.childNodes = el.children; c.parentNode = el; return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; } return c; },
+      addEventListener(t, fn, c = false) { addL(listeners, t, fn, c); },
+      removeEventListener(t, fn, c = false) { remL(listeners, t, fn, c); },
+      querySelector(sel) {
+        if (sel === "[data-canvas-a11y-layer=\"true\"]") {
+          return el.children.find((ch) => ch.getAttribute && ch.getAttribute("data-canvas-a11y-layer") === "true") || null;
+        }
+        return null;
+      },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, defaultPrevented: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() { this.defaultPrevented = true; }, ...ev };
+        const path = [];
+        let node = el;
+        while (node) { path.push(node); node = node.parentNode; }
+        for (const fn of (docListeners.get(`${event.type}:c`) || []).slice()) fn(event);
+        if (event.propagationStopped) return true;
+        for (let i = path.length - 1; i >= 0; i--) { event.currentTarget = path[i]; for (const fn of (path[i]._listeners?.get(`${event.type}:c`) || []).slice()) fn(event); if (event.propagationStopped) return true; }
+        for (let i = 0; i < path.length; i++) { event.currentTarget = path[i]; for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event); if (event.propagationStopped) return true; }
+        for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+        return true;
+      },
+    };
+    if (String(tag).toLowerCase() === "img") {
+      Object.defineProperty(el, "src", {
+        get() { return _src; },
+        set(val) {
+          _src = String(val ?? "");
+          attrs.set("src", _src);
+          const url = _src.startsWith("/") ? `${baseUrl}${_src}` : _src;
+          const p = httpGetBuffer(url).then((res) => {
+            const dims = res.status === 200 ? parsePngDims(res.body) : null;
+            if (dims) { el.naturalWidth = dims.width; el.naturalHeight = dims.height; if (typeof el.onload === "function") el.onload(); }
+            else if (typeof el.onerror === "function") el.onerror();
+          }).catch(() => { if (typeof el.onerror === "function") el.onerror(); });
+          pendingLoads.push(p);
+        },
+      });
+    }
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) { el._textContent = String(v ?? ""); if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; } },
+    });
+    return el;
+  };
+  const body = makeEl("body");
+  const viewport = makeEl("div");
+  viewport.setAttribute("id", "basis-viewport");
+  body.appendChild(viewport);
+  const preserveCb = makeEl("input");
+  preserveCb.setAttribute("id", "basis-hmr-preserve");
+  preserveCb.checked = true;
+  body.appendChild(preserveCb);
+  const doc = {
+    body,
+    viewport,
+    createElement: makeEl,
+    getElementById: (id) => byId.get(id) || null,
+    get activeElement() { return activeElement; },
+    set activeElement(v) { activeElement = v; },
+    addEventListener: (t, fn, c = false) => addL(docListeners, t, fn, c),
+    removeEventListener: (t, fn, c = false) => remL(docListeners, t, fn, c),
+    dispatchEvent(ev) {
+      const event = { target: doc, currentTarget: doc, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() {}, ...ev };
+      for (const fn of (docListeners.get(`${event.type}:c`) || []).slice()) fn(event);
+      if (event.propagationStopped) return true;
+      for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+      return true;
+    },
+    async waitLoads() {
+      while (pendingLoads.length > 0) {
+        const batch = pendingLoads.splice(0, pendingLoads.length);
+        await Promise.all(batch);
+      }
+    },
+  };
+  return doc;
+}
+
+// Open SSE stream for live --watch reload events.
+function openSse(baseUrl) {
+  const events = [];
+  const waiters = [];
+  let req = null;
+  let closed = false;
+  const push = (ev) => {
+    for (let i = 0; i < waiters.length; i++) {
+      if (waiters[i].pred(ev)) { const w = waiters.splice(i, 1)[0]; clearTimeout(w.t); w.res(ev); return; }
+    }
+    events.push(ev);
+  };
+  const connect = () => {
+    req = http.get(`${baseUrl}/__events`, (res) => {
+      let buf = "";
+      let curEv = "message";
+      let curData = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => {
+        buf += chunk;
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith("event:")) curEv = line.slice(6).trim();
+          else if (line.startsWith("data:")) curData += line.slice(5).trim();
+          else if (line === "") {
+            if (curData) {
+              let parsed = curData;
+              try { parsed = JSON.parse(curData); } catch {}
+              push({ event: curEv, data: parsed });
+            }
+            curEv = "message"; curData = "";
+          }
+        }
+      });
+    });
+    req.on("error", () => { if (!closed) {} });
+  };
+  connect();
+  return {
+    next(pred, label, timeoutMs = 45000) {
+      const idx = events.findIndex(pred);
+      if (idx >= 0) return Promise.resolve(events.splice(idx, 1)[0]);
+      return new Promise((res, rej) => {
+        const t = setTimeout(() => rej(new Error(`SSE timeout waiting for ${label}`)), timeoutMs);
+        waiters.push({ pred, res, t });
+      });
+    },
+    close() { closed = true; if (req) req.destroy(); },
+  };
+}
+
+// ---------- Phase A: Read-only full-feature E2E (Bold, secure+submit, asset:// PNG, CanvasView pixels + sync drag + a11y + BackingLost, NavStack + multi-level BottomSheet + ModalDialog, wake, dispose=1) ----------
+{
+  const doc = makeStudioDom(roUrl);
+  const rafQ = new Map();
+  let nextRaf = 1;
+  const win = {
+    requestAnimationFrame(cb) { const id = nextRaf++; rafQ.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQ.delete(id); },
+    setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {},
+  };
+  const drainRaf = () => {
+    for (let i = 0; i < 6 && rafQ.size > 0; i++) {
+      const b = Array.from(rafQ.values()); rafQ.clear();
+      for (const cb of b) cb();
+    }
+  };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeM02Canvas() });
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: host.adapter,
+    requestAnimationFrame: win.requestAnimationFrame, cancelAnimationFrame: win.cancelAnimationFrame,
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(roBundlePath, "utf8"), sandbox, { filename: roBundlePath });
+  const bridge = sandbox.__BASIS_UI_BRIDGE__;
+
+  assert(host.mount(bridge, { hostGen: 1, width: 390, height: 844, scale: 1, darkMode: false }) > 0);
+  await doc.waitLoads();
+  drainRaf();
+
+  const statusText = () => host.findByLabel("Studio Status").text;
+  assert(statusText().includes("W:24x24"), `expected real HTTP PNG W:24x24, got '${statusText()}'`);
+  assert(statusText().includes("TAG:V1"), `expected TAG:V1, got '${statusText()}'`);
+
+  // Bold title check
+  const titleV = host.findByLabel("Studio Title");
+  assert(titleV && Number(titleV.el.style.fontWeight) >= 700, `expected bold title, got fontWeight='${titleV?.el?.style?.fontWeight}'`);
+
+  // Secure password field + on_submit + async wake
+  const pwV = host.findByLabel("Studio Passcode");
+  assert(pwV && pwV.el.getAttribute("type") === "password", `expected secure password input, got type='${pwV?.el?.getAttribute("type")}'`);
+  pwV.el.focus();
+  pwV.el.value = "s3cr3t";
+  pwV.el.selectionStart = 6; pwV.el.selectionEnd = 6;
+  pwV.el.dispatchEvent({ type: "input" });
+  pwV.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  drainRaf();
+  assert(statusText().includes("SUB:1 WK:1"), `expected SUB:1 WK:1 after password submit, got '${statusText()}'`);
+
+  // Draggable @ui.canvas_view pixel readback + sync canvasPointer + parent ScrollView lock/unlock
+  const sv = host.findByLabel("Studio Scroll");
+  const cv = host.findByLabel("Studio Sketch Pad");
+  assert(cv && cv.canvasEl && cv.canvasBacking, "CanvasView must have persistent <canvas> backing");
+  assert.equal(cv.el.getAttribute("data-canvas-backing-error"), null);
+  assert.deepEqual(pxAt(cv.canvasEl, 36, 58), [37, 99, 235, 255], "initial marker blue pixel must be at x=36");
+  assert.notDeepEqual(pxAt(cv.canvasEl, 160, 58), [37, 99, 235, 255], "marker blue pixel must NOT yet be at x=160");
+
+  cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 36, clientY: 58 });
+  assert.equal(sv.el.style.touchAction, "none", "PREVENT_PARENT must lock ancestor ScrollView");
+  cv.el.dispatchEvent({ type: "pointermove", pointerId: 1, target: cv.canvasEl, clientX: 160, clientY: 58 });
+  drainRaf();
+  assert.deepEqual(pxAt(cv.canvasEl, 175, 58), [37, 99, 235, 255], "marker blue pixel must move to x=175 after drag");
+  assert.notDeepEqual(pxAt(cv.canvasEl, 30, 58), [37, 99, 235, 255], "marker blue pixel must clear from old x=30");
+  cv.el.dispatchEvent({ type: "pointerup", pointerId: 1, target: cv.canvasEl, clientX: 160, clientY: 58 });
+  drainRaf();
+  assert.equal(sv.el.style.touchAction, "", "pointerup must release ancestor ScrollView lock");
+  assert(statusText().includes("TAP:1 A11Y:0 MX:160"), `expected TAP:1 A11Y:0 MX:160 after drag, got '${statusText()}'`);
+
+  // Virtual a11y node + CanvasA11yAction Increment
+  const a11yLayer = cv.el.querySelector('[data-canvas-a11y-layer="true"]');
+  assert(a11yLayer && a11yLayer.children.length === 1, "expected 1 virtual canvas a11y proxy node");
+  assert.equal(a11yLayer.children[0].getAttribute("data-canvas-a11y-item-id"), "101");
+  assert.equal(host.triggerCanvasA11yAction(cv.viewId, 101, 2), true);
+  drainRaf();
+  assert(statusText().includes("A11Y:1 MX:200"), `expected A11Y:1 MX:200 after a11y Increment, got '${statusText()}'`);
+  assert.deepEqual(pxAt(cv.canvasEl, 215, 58), [37, 99, 235, 255], "a11y Increment must repaint marker at x=215");
+
+  // CanvasBackingLost recovery
+  const blRes = host.triggerCanvasBackingLost(cv.viewId);
+  assert.equal(blRes, 1);
+  drainRaf();
+  assert.deepEqual(pxAt(cv.canvasEl, 215, 58), [37, 99, 235, 255], "CanvasBackingLost recovery must restore marker pixels");
+
+  // NavStack push/pop
+  host.findByLabel("Studio Open Detail").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio NavStack").children.length, 2);
+  host.findByLabel("Studio Back").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio NavStack").children.length, 1);
+
+  // Multi-level BottomSheet (L1 -> L2) + ModalDialog + Escape + dismiss
+  host.findByLabel("Studio Open Sheet").el.click();
+  drainRaf();
+  assert(host.findByLabel("Studio Sheet L1"), "BottomSheet L1 must mount");
+  host.findByLabel("Studio Push Sheet L2").el.click();
+  drainRaf();
+  assert(host.findByLabel("Studio Sheet L2"), "BottomSheet L2 must mount");
+  host.findByLabel("Studio Open Modal").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio ModalDialog").el.getAttribute("data-modal-open"), "true");
+  doc.dispatchEvent({ type: "keydown", key: "Escape" });
+  drainRaf();
+  host.flush();
+  assert.equal(host.findByLabel("Studio ModalDialog").el.getAttribute("data-modal-open"), "false");
+  host.findByLabel("Studio BottomSheet").el.click();
+  drainRaf();
+  host.flush();
+
+  // Explicit Wake Async button
+  host.findByLabel("Studio Wake").el.click();
+  drainRaf();
+  assert(statusText().includes("WK:2") && statusText().includes("SD:1 MD:1"), `expected WK:2 and SD:1 MD:1, got '${statusText()}'`);
+
+  const disp = host.dispose();
+  assert.equal(disp.ok, true, `m02 read-only dispose must succeed: ${JSON.stringify(disp)}`);
+  assert.equal(disp.clean, 1);
+  assert.equal(disp.liveTexts, 0);
+  assert.equal(disp.liveViews, 0);
+  assert.equal(disp.liveImages, 0);
+  assert.equal(disp.activeObjectUrls, 0);
+  assert.equal(disp.pendingTimers, 0);
+  assert.equal(disp.globalListeners, 0);
+  assert.equal(disp.retireViolations, 0);
+}
+
+// ---------- Phase B: Writable copy --watch live HMR state replay ----------
+{
+  const sse = openSse(rwUrl);
+  const doc = makeStudioDom(rwUrl);
+  const rafQ = new Map();
+  let nextRaf = 1;
+  const win = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    document: doc,
+    devicePixelRatio: 1,
+    location: { reload() { throw new Error("unexpected full page reload during HMR"); } },
+    addEventListener() {}, removeEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    requestAnimationFrame(cb) { const id = nextRaf++; rafQ.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQ.delete(id); },
+  };
+  win.globalThis = win;
+  const vmCtx = vm.createContext(win);
+  const loadFromRw = async (url) => {
+    const fullUrl = url.startsWith("/") ? `${rwUrl}${url}` : url;
+    const buf = (await httpGetBuffer(fullUrl)).body;
+    delete win.__BASIS_UI_BRIDGE__;
+    vm.runInContext(buf.toString("utf8"), vmCtx, { filename: fullUrl });
+    assert(win.__BASIS_UI_BRIDGE__, `bridge missing from ${fullUrl}`);
+    return win.__BASIS_UI_BRIDGE__;
+  };
+  try {
+    await sse.next((e) => e.event === "connected", "m02 hmr connected");
+    const state = await mainMod.bootWebPreview(win, { loadBundle: loadFromRw });
+    await doc.waitLoads();
+    for (let i = 0; i < 4 && rafQ.size > 0; i++) { const b = Array.from(rafQ.values()); rafQ.clear(); b.forEach((f) => f()); }
+
+    // Interact with V1: passcode submit + canvas virtual a11y Increment + open BottomSheet L1
+    const pw = state.host.findByLabel("Studio Passcode");
+    pw.el.focus();
+    pw.el.value = "hmr-pw";
+    pw.el.selectionStart = 6; pw.el.selectionEnd = 6;
+    pw.el.dispatchEvent({ type: "input" });
+    pw.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+    state.host.flush();
+
+    const cv1 = state.host.findByLabel("Studio Sketch Pad");
+    assert.equal(state.host.triggerCanvasA11yAction(cv1.viewId, 101, 2), true);
+    state.host.flush();
+
+    state.host.findByLabel("Studio Open Sheet").el.click();
+    state.host.flush();
+    assert(state.host.findByLabel("Studio Sheet L1"), "Sheet L1 open before HMR");
+    const s1 = state.host.findByLabel("Studio Status").text;
+    assert(s1.includes("SUB:1 WK:1"), `expected SUB:1 WK:1, got '${s1}'`);
+    assert(s1.includes("A11Y:1 MX:64") && s1.includes("TAG:V1"), `expected A11Y:1 MX:64 and TAG:V1, got '${s1}'`);
+
+    // Modify source TAG:V1 -> TAG:V2 -> wait for live --watch SSE reload -> hotReload with replay
+    const orig = fs.readFileSync(rwAppMbtPath, "utf8");
+    const updated = orig.replace("TAG:V1", "TAG:V2");
+    assert.notEqual(updated, orig);
+    fs.writeFileSync(rwAppMbtPath, updated);
+
+    const reloadEv = await sse.next((e) => e.event === "reload", "m02 hmr reload v2");
+    assert.equal(reloadEv.data.kind, "bundle");
+    const hmrRes = await state.hotReload(reloadEv.data);
+    await doc.waitLoads();
+    for (let i = 0; i < 4 && rafQ.size > 0; i++) { const b = Array.from(rafQ.values()); rafQ.clear(); b.forEach((f) => f()); }
+
+    assert.equal(hmrRes.disposeResult.ok, true);
+    assert.equal(hmrRes.disposeResult.clean, 1);
+    assert.equal(hmrRes.replayResult.ok, true);
+
+    const s2 = state.host.findByLabel("Studio Status").text;
+    assert(s2.includes("TAG:V2"), `HMR V2 tag must appear, got '${s2}'`);
+    assert(s2.includes("SUB:1"), `HMR must preserve submit count, got '${s2}'`);
+    assert(s2.includes("A11Y:1 MX:64"), `HMR must preserve CanvasA11yAction, got '${s2}'`);
+    assert.equal(state.host.findByLabel("Studio Passcode").el.value, "hmr-pw");
+    assert(state.host.findByLabel("Studio Sheet L1"), "HMR must preserve open BottomSheet L1");
+    const cv2 = state.host.findByLabel("Studio Sketch Pad");
+    assert.deepEqual(pxAt(cv2.canvasEl, 76, 58), [37, 99, 235, 255], "HMR replayed a11y Increment must repaint marker pixels at x=76");
+
+    const finalDisp = state.host.dispose();
+    assert.equal(finalDisp.ok, true);
+    assert.equal(finalDisp.clean, 1);
+    assert.equal(finalDisp.liveTexts, 0);
+    assert.equal(finalDisp.liveViews, 0);
+    assert.equal(finalDisp.retireViolations, 0);
+  } finally {
+    sse.close();
+  }
+}
+console.log("    [PASS] M-02 1/3: Read-only chmod a-w external multi-pkg full-feature app (pixels, sync drag, a11y, BackingLost, NavStack+L2 Sheet+Modal, wake, dispose=1) & --watch HMR replay verified.");
+MJS
+
+# Verify ZERO writes to the read-only external workspace.
+node - "$m02_ro_root" "$ext_root/m02_ro_before.json" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const after = [];
+walk(process.argv[2], process.argv[2], after);
+const before = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+assert.deepEqual(after, before, "chmod -R a-w m02 studio workspace must receive ZERO writes");
+JS
+
+kill -TERM "$m02_ro_srv_pid" "$m02_rw_srv_pid" 2>/dev/null || true
+wait "$m02_ro_srv_pid" "$m02_rw_srv_pid" 2>/dev/null || true
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
+echo "==> [web_ui Q-03 M-02 2/3] Verifying scripts/test-ui-native.sh wiring & locked test-host-failures.sh compatibility..."
+bash -n scripts/test-ui-native.sh
+bash -n scripts/test-host-failures.sh
+bash -n scripts/preview-web-ui.sh
+node - "$BASIS_ROOT" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = process.argv[2];
+const uiNative = fs.readFileSync(path.join(root, "scripts/test-ui-native.sh"), "utf8");
+const c11ExitIdx = uiNative.indexOf('if [[ $c11_only -eq 1 ]]; then');
+const extAppIdx = uiNative.indexOf("bash scripts/test-external-app.sh");
+const webUiIdx = uiNative.indexOf("bash scripts/test-web-ui.sh");
+assert(c11ExitIdx >= 0, "missing --c11-only early exit in test-ui-native.sh");
+assert(extAppIdx > c11ExitIdx, "test-external-app.sh must run after --c11-only exit");
+assert(webUiIdx > extAppIdx, "test-web-ui.sh must run after --c11-only exit and test-external-app.sh");
+assert(uiNative.slice(webUiIdx).includes('tee "$out/web_ui.txt"'), "test-web-ui.sh output must be tee'd to $out/web_ui.txt");
+const previewShCode = fs.readFileSync(path.join(root, "scripts/preview-web-ui.sh"), "utf8")
+  .split(/\r?\n/)
+  .filter((l) => !l.trim().startsWith("#"))
+  .join("\n");
+assert(!/\bpython3?\b/.test(previewShCode), "preview-web-ui.sh must not invoke python");
+assert(!/\bnpm\b/.test(previewShCode), "preview-web-ui.sh must not invoke npm");
+console.log("    [PASS] M-02 2/3: test-ui-native.sh wiring strictly after --c11-only & zero python/npm in preview-web-ui.sh.");
+JS
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
+echo "==> [web_ui Q-03 M-02 3/3] Verifying README symlink, 4 synchronized docs & zero private absolute paths..."
+[[ src/README.mbt.md -ef README.mbt.md ]] || { echo "error: src/README.mbt.md does not link to README.mbt.md" >&2; exit 1; }
+[[ "$(readlink src/README.mbt.md)" == "../README.mbt.md" ]] || { echo "error: src/README.mbt.md symlink must be relative ../README.mbt.md" >&2; exit 1; }
+node - "$BASIS_ROOT" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = process.argv[2];
+
+const docSpecs = [
+  {
+    file: "README.mbt.md",
+    required: ["preview-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "replay.js", "Backing Lost", "iOS Simulator", "Android Emulator"],
+  },
+  {
+    file: "docs/ui-v2/run.md",
+    required: ["preview-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "replay.js", "toolbar.js", "inspector.js", "SetCanvasA11yNodes", "CanvasA11yAction", "CanvasBackingLost", "CoreText", "StaticLayout", "test-web-ui.sh"],
+  },
+  {
+    file: "docs/mobile-architecture-overview.md",
+    required: ["platforms/web_ui/", "preview-web-ui.sh", "locus_canvas.js", "canvasPointer", "SetCanvasA11yNodes", "CanvasBackingLost", "replay.js", "inspector.js", "test-web-ui.sh", "CoreText", "StaticLayout"],
+  },
+  {
+    file: "docs/agent-project-profile.md",
+    required: ["platforms/web_ui/", "preview-web-ui.sh", "test-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "CanvasBackingLost", "iOS", "Android"],
+  },
+];
+
+for (const spec of docSpecs) {
+  const full = path.join(root, spec.file);
+  assert(fs.existsSync(full), `missing required doc: ${spec.file}`);
+  const txt = fs.readFileSync(full, "utf8");
+  for (const kw of spec.required) {
+    assert(txt.includes(kw), `doc ${spec.file} missing required keyword/command: ${kw}`);
+  }
+}
+
+// Private absolute path scan across docs, preview/test scripts, and web_ui modules.
+const privRe = new RegExp("(?:/" + "(?:Users|home)/[A-Za-z0-9._-]+|C:\\\\" + "Users\\\\[A-Za-z0-9._-]+)");
+const scanTargets = [
+  "README.mbt.md",
+  "docs/ui-v2/run.md",
+  "docs/mobile-architecture-overview.md",
+  "docs/agent-project-profile.md",
+  "scripts/preview-web-ui.sh",
+  "scripts/test-web-ui.sh",
+  "scripts/test-ui-native.sh",
+];
+for (const f of fs.readdirSync(path.join(root, "platforms/web_ui"))) {
+  scanTargets.push(path.join("platforms/web_ui", f));
+}
+for (const rel of scanTargets) {
+  const txt = fs.readFileSync(path.join(root, rel), "utf8");
+  const m = txt.match(privRe);
+  assert(!m, `private absolute path leak found in ${rel}: ${m ? m[0] : ""}`);
+}
+console.log("    [PASS] M-02 3/3: README symlink, 4 docs complete, zero private absolute paths.");
+JS
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
 m01_replay_remaining=$((5 - m01_replay_passed))
 m02_env_remaining=$((4 - m02_env_passed))
 m03_inspector_remaining=$((3 - m03_inspector_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 ]]; then
+m01_canvas_remaining=$((5 - m01_canvas_passed))
+m02_ci_docs_remaining=$((3 - m02_ci_docs_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed + m01_canvas_passed + m02_ci_docs_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed + m01_canvas_failed + m02_ci_docs_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown + m01_canvas_unknown + m02_ci_docs_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining} m01_canvas_checks_passed=${m01_canvas_passed}/5 m01_canvas_checks_remaining=${m01_canvas_remaining} m02_ci_docs_checks_passed=${m02_ci_docs_passed}/3 m02_ci_docs_checks_remaining=${m02_ci_docs_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 || "$m01_canvas_failed" -ne 0 || "$m01_canvas_unknown" -ne 0 || "$m02_ci_docs_failed" -ne 0 || "$m02_ci_docs_unknown" -ne 0 ]]; then
   exit 1
 fi
