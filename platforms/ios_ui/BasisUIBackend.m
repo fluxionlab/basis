@@ -208,11 +208,21 @@ static BOOL resolveIsolatedSymbol(
     return YES;
 }
 
+static BOOL basisUIStringHasEmbeddedNUL(NSString *str) {
+    NSUInteger len = str.length;
+    for (NSUInteger i = 0U; i < len; i++) {
+        if ([str characterAtIndex:i] == 0) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 + (nullable instancetype)loadDylibAtPath:(NSString *)path
                                    error:(NSError * _Nullable * _Nullable)outError {
-    if (path == nil || path.length == 0U || [path containsString:@"\0"]) {
+    if (path == nil || path.length == 0U || basisUIStringHasEmbeddedNUL(path)) {
         if (outError != NULL) {
-            *outError = makeBackendError(BasisUIBackendErrorInvalidPath, @"Invalid empty dylib path");
+            *outError = makeBackendError(BasisUIBackendErrorInvalidPath, @"Invalid empty or NUL dylib path");
         }
         return nil;
     }

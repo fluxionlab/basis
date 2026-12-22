@@ -720,6 +720,73 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         relPath, self.devAssetsDir, self.assetBundle ?: [NSBundle mainBundle]);
 }
 
+#if TARGET_OS_SIMULATOR
+static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
+    switch (kind) {
+        case BASIS_UI_VIEW_COLUMN: return "column";
+        case BASIS_UI_VIEW_ROW: return "row";
+        case BASIS_UI_VIEW_STACK: return "stack";
+        case BASIS_UI_VIEW_BOX: return "box";
+        case BASIS_UI_VIEW_TEXT: return "text";
+        case BASIS_UI_VIEW_BUTTON: return "button";
+        case BASIS_UI_VIEW_IMAGE: return "image";
+        case BASIS_UI_VIEW_SCROLL_VIEW: return "scroll";
+        case BASIS_UI_VIEW_TEXT_FIELD: return "text_field";
+        case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD: return "multiline_text_field";
+        case BASIS_UI_VIEW_NAVIGATION_STACK: return "nav_stack";
+        case BASIS_UI_VIEW_BOTTOM_SHEET: return "bottom_sheet";
+        case BASIS_UI_VIEW_CANVAS_VIEW: return "canvas";
+        case BASIS_UI_VIEW_MODAL_DIALOG: return "modal_dialog";
+    }
+    return "unknown";
+}
+
+- (void)appendDevViewSummaryJSON:(NSMutableString *)out maxNodes:(NSUInteger)maxNodes {
+    NSArray<NSNumber *> *sortedIds =
+        [[_viewsById allKeys] sortedArrayUsingSelector:@selector(compare:)];
+    [out appendString:@"["];
+    NSUInteger emitted = 0U;
+    for (NSNumber *key in sortedIds) {
+        if (emitted >= maxNodes) {
+            break;
+        }
+        BasisUINodeView *node = _viewsById[key];
+        if (node == nil) {
+            continue;
+        }
+        if (emitted > 0U) {
+            [out appendString:@","];
+        }
+        uint32_t bgRGBA = BasisUIRGBAFromUIColor(node.backgroundColor);
+        [out appendFormat:@"{\"id\":%" PRId32 ",\"kind\":\"%s\",\"label\":",
+                          node.viewId,
+                          basisUIViewKindShortName(node.viewKind)];
+        appendJSONString(out, node.accessibilityLabel ?: @"");
+        [out appendString:@",\"bg\":"];
+        appendRGBAHex(out, bgRGBA);
+        if ([node isKindOfClass:[BasisUITextView class]]) {
+            BasisUITextView *tv = (BasisUITextView *)node;
+            [out appendString:@",\"text\":"];
+            appendJSONString(out, tv.renderedText ?: @"");
+        } else if ([node isKindOfClass:[BasisUIImageView class]]) {
+            BasisUIImageView *iv = (BasisUIImageView *)node;
+            int w = 0;
+            int h = 0;
+            if (iv.loadedImage != nil && iv.loadedImage.CGImage != NULL) {
+                w = (int)CGImageGetWidth(iv.loadedImage.CGImage);
+                h = (int)CGImageGetHeight(iv.loadedImage.CGImage);
+            }
+            [out appendString:@",\"src\":"];
+            appendJSONString(out, iv.imageSource ?: @"");
+            [out appendFormat:@",\"w\":%d,\"h\":%d", w, h];
+        }
+        [out appendString:@"}"];
+        emitted += 1U;
+    }
+    [out appendString:@"]"];
+}
+#endif
+
 - (NSUInteger)reloadActiveAssets {
     _assetReloadGeneration += 1U;
     NSMutableArray<BasisUIImageView *> *assetViews = [NSMutableArray array];
@@ -3485,6 +3552,12 @@ static double basisUIDynamicTypeFontScale(void) {
                        (unsigned long)reloadedAssets,
                        self.reloadRounds];
     appendJSONString(json, errorMessage ?: @"");
+    [json appendString:@",\"ui_nodes\":"];
+    if (self.uiHost != nil) {
+        [self.uiHost appendDevViewSummaryJSON:json maxNodes:64U];
+    } else {
+        [json appendString:@"[]"];
+    }
     [json appendString:@"}\n"];
 
     NSString *ackPath = [self.devPreviewDir stringByAppendingPathComponent:@"ack.json"];
@@ -3605,6 +3678,9 @@ static double basisUIDynamicTypeFontScale(void) {
     BasisUIBackend *newBackend = [BasisUIBackend loadDylibAtPath:dylibPath error:&loadErr];
     if (newBackend == nil) {
         NSString *msg = loadErr.localizedDescription ?: @"Failed to load dynamic library";
+        if (seq > self.lastAppliedSeq) {
+            self.lastAppliedSeq = seq;
+        }
         if (outError != NULL) {
             *outError = loadErr;
         }
@@ -3711,6 +3787,9 @@ static double basisUIDynamicTypeFontScale(void) {
         [newHost deinitPool];
         (void)[newBackend closeDynamicLibrary];
         NSString *msg = @"New dylib basis_ui_mount returned <= 0";
+        if (seq > self.lastAppliedSeq) {
+            self.lastAppliedSeq = seq;
+        }
         if (outError != NULL) {
             *outError = [NSError errorWithDomain:BasisUIBackendErrorDomain
                                             code:BasisUIBackendErrorOpenFailed

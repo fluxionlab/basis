@@ -7021,9 +7021,14 @@ static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void))
     XCTAssertTrue([staticBackend closeDynamicLibrary]);
     XCTAssertTrue(staticBackend.isOpen);
 
-    // Reject empty, missing, directory, and corrupt non-Mach-O paths cleanly.
+    // Reject empty, embedded-NUL, missing, directory, and corrupt non-Mach-O paths cleanly.
     NSError *err = nil;
     XCTAssertNil([BasisUIBackend loadDylibAtPath:@"" error:&err]);
+    XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
+
+    err = nil;
+    NSString *nulPath = [NSString stringWithFormat:@"/tmp/bad%cpath.dylib", '\0'];
+    XCTAssertNil([BasisUIBackend loadDylibAtPath:nulPath error:&err]);
     XCTAssertEqual(err.code, BasisUIBackendErrorInvalidPath);
 
     err = nil;
@@ -7251,13 +7256,37 @@ static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void))
     XCTAssertEqualObjects(ackAssets[@"ok"], @YES);
     XCTAssertEqual([ackAssets[@"assets_seq"] longLongValue], 1LL);
 
-    // Missing dylib leaves old app intact and shows error banner.
+    // Missing dylib leaves old app intact, shows error banner, and advances lastAppliedSeq so
+    // a subsequent assets_seq-only manifest triggers reloadActiveAssets instead of retrying dylib.
+    NSString *assetsV2 = [previewDir stringByAppendingPathComponent:@"assets_v2"];
+    XCTAssertTrue([fm createDirectoryAtPath:assetsV2
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
     NSString *m3 = @"seq=3\ndylib=missing_v3.dylib\nbuild_error=\n";
     XCTAssertTrue([m3 writeToFile:manifestPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
     XCTAssertFalse([vc processDevManifestAtPath:manifestPath]);
     XCTAssertTrue(vc.mounted);
     XCTAssertEqual(vc.uiHost, initialHost);
+    XCTAssertEqual(vc.lastAppliedSeq, 3LL);
     XCTAssertTrue(vc.isErrorBannerVisible);
+
+    NSString *mAssetsAfterErr = @"seq=3\nassets_seq=2\nassets_dir=assets_v2\ndylib=missing_v3.dylib\nbuild_error=\n";
+    XCTAssertTrue([mAssetsAfterErr writeToFile:manifestPath
+                                    atomically:YES
+                                      encoding:NSUTF8StringEncoding
+                                         error:nil]);
+    XCTAssertTrue([vc processDevManifestAtPath:manifestPath]);
+    XCTAssertEqual(vc.lastAppliedAssetsSeq, 2LL);
+    XCTAssertEqualObjects(vc.uiHost.devAssetsDir, [assetsV2 stringByResolvingSymlinksInPath]);
+    NSDictionary *ackAssets2 =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:ackPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(ackAssets2[@"ok"], @YES);
+    XCTAssertEqual([ackAssets2[@"seq"] longLongValue], 3LL);
+    XCTAssertEqual([ackAssets2[@"assets_seq"] longLongValue], 2LL);
+    XCTAssertTrue([ackAssets2[@"ui_nodes"] isKindOfClass:[NSArray class]]);
 
     [vc hideBuildErrorBanner];
     XCTAssertFalse(vc.isErrorBannerVisible);

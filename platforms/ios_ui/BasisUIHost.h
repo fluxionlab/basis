@@ -88,6 +88,9 @@ void BasisUIEnsureMoonBitInit(void);
 - (void)prepareWakeDrainForInstance:(int32_t)instance;
 - (NSUInteger)reloadActiveAssets;
 - (nullable NSString *)resolvedAssetPathForURI:(NSString *)uri;
+#if TARGET_OS_SIMULATOR
+- (void)appendDevViewSummaryJSON:(NSMutableString *)out maxNodes:(NSUInteger)maxNodes;
+#endif
 
 - (void)destroyAllViews;
 - (size_t)deinitPool;
