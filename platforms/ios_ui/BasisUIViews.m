@@ -203,33 +203,47 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
                       a11yLabel:(NSString *)a11yLabel
                   boxStyleFlags:(int32_t)boxStyleFlags {
+    double safeCornerRadius = sanitizeNonNegDouble(cornerRadius);
     self.backgroundColor = BasisUIColorFromRGBA(bgRGBA);
     self.layer.borderColor = BasisUIColorFromRGBA(borderRGBA).CGColor;
     self.layer.borderWidth = (CGFloat)borderWidth;
-    self.layer.cornerRadius = (CGFloat)cornerRadius;
+    self.layer.cornerRadius = (CGFloat)safeCornerRadius;
     self.alpha = (CGFloat)opacity;
     self.a11yRole = a11yRole;
     self.accessibilityLabel = a11yLabel ?: @"";
     self.pointerEventsEnabled = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
     BOOL wantClipsToBounds = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0;
+    BOOL hasCornerRadius = safeCornerRadius > 0.0;
     switch (self.viewKind) {
         case BASIS_UI_VIEW_COLUMN:
         case BASIS_UI_VIEW_ROW:
         case BASIS_UI_VIEW_STACK:
         case BASIS_UI_VIEW_BOX:
+            // Containers rely on CALayer background/border rounding without masksToBounds
+            // unless explicit child clipping is requested via boxStyleFlags.
             self.clipsToBounds = wantClipsToBounds;
             self.layer.masksToBounds = wantClipsToBounds;
             break;
         case BASIS_UI_VIEW_TEXT:
         case BASIS_UI_VIEW_BUTTON:
         case BASIS_UI_VIEW_IMAGE:
-        case BASIS_UI_VIEW_SCROLL_VIEW:
         case BASIS_UI_VIEW_TEXT_FIELD:
-        case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
+        case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD: {
+            // drawRect: views (Text, Button, Image) paint background and content into the
+            // rectangular layer backing store, and text input wrappers host inner controls
+            // filling bounds; mask to bounds whenever cornerRadius > 0 (or clip flag is set).
+            BOOL shouldClip = wantClipsToBounds || hasCornerRadius;
+            self.clipsToBounds = shouldClip;
+            self.layer.masksToBounds = shouldClip;
+            break;
+        }
+        case BASIS_UI_VIEW_SCROLL_VIEW:
         case BASIS_UI_VIEW_NAVIGATION_STACK:
         case BASIS_UI_VIEW_BOTTOM_SHEET:
         case BASIS_UI_VIEW_MODAL_DIALOG:
         case BASIS_UI_VIEW_CANVAS_VIEW:
+            // Always initialized with clipsToBounds = YES so viewport, overlay, and canvas
+            // backing contents remain clipped at both cornerRadius == 0 and cornerRadius > 0.
             break;
     }
 
