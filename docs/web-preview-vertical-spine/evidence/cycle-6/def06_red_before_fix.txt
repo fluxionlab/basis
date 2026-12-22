@@ -1,9 +1,0 @@
-PROBE1_DIRECT_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false}
-PROBE2_TAP_BG_THEN_FOCUS_AUTOSCROLL: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-PROBE2B_CANCEL_BG_THEN_FOCUS_AUTOSCROLL: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-PROBE3_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-PROBE3B_SYNTHETIC_WHEEL_NO_DELTA_THEN_FOCUS: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-PROBE4_OVERSCROLL_TOUCHMOVE_THEN_FOCUS_AUTOSCROLL: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-PROBE4B_TOUCHMOVE_TOUCHEND_THEN_FOCUS: FAIL {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":318,"blurOnScroll":1,"userScrollDraggingAfter":false}
-NODE_SUMMARY: failures=6
-RED_CHECK_DONE (expected failures > 0 on ead819d): failures=6

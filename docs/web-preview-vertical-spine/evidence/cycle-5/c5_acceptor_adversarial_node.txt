@@ -1,4 +1,0 @@
-PROBE1_DIRECT_FOCUS_AUTOSCROLL: {"activeIsPwd":true,"scrollTop":300,"blurOnScroll":0,"blurOnTap":0,"userScrollDragging":false}
-PROBE2_TAP_BG_THEN_FOCUS_AUTOSCROLL: {"activeIsPwd":false,"scrollTop":300,"blurOnScroll":1,"blurOnTap":0,"userScrollDragging":false}
-PROBE3_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: {"activeIsPwd":false,"scrollTop":300,"blurOnScroll":1,"blurOnTap":0,"userScrollDragging":false}
-PROBE4_OVERSCROLL_TOUCHMOVE_THEN_FOCUS_AUTOSCROLL: {"activeIsPwd":false,"scrollTop":300,"blurOnScroll":1,"blurOnTap":0,"userScrollDragging":false}

@@ -1,9 +1,0 @@
-PROBE1_DIRECT_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE2_TAP_BG_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE2B_CANCEL_BG_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE3_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE3B_SYNTHETIC_WHEEL_NO_DELTA_THEN_FOCUS: PASS {"dragBeforeFocus":true,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE4_OVERSCROLL_TOUCHMOVE_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":true,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE4B_TOUCHMOVE_TOUCHEND_THEN_FOCUS: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"userScrollDraggingAfter":false,"pendingTimersAfter":2}
-PROBE5_GESTURE_TTL_EXPIRY: PASS
-NODE_SUMMARY: failures=0

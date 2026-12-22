@@ -1,5 +1,0 @@
-DEF-01 [2,3,5]->[3,2,5]: blurred=1 activePreserved=false order=[3,2,5]
-DEF-01 [2,3,5]->[5,3,2]: blurred=1 activePreserved=false order=[5,3,2]
-DEF-01_STALE_CHILD: domChildren=[2,3]
-DEF-02_AFTER_RECONNECT_RESIZE: hostGen=2 subtitle="Theme: Light | Avatar: pending" expectedDark=true actualDark=false
-DEF-02_SEND_EVENT_SPOOF: hostGen=1 eventSeq=999 viewId=99 kind=6

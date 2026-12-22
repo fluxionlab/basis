@@ -1,4 +1,0 @@
-[EXP-1] raw 2nd same-realm eval failed as expected: SyntaxError: Identifier '$PanicError' has already been declared
-[EXP-2] 5x IIFE same-realm hot-swap + replay (modal_sheet_interactive_root): PASS
-        openBtnId=4 sheetViewId=8 liveTextsAfterDispose=0 retireViolations=0
-        durations_ms=[27.12,27.23,27.57,27.59,29.2] median_ms=27.57

@@ -1,9 +1,0 @@
-=== R8 REDLINE CHECKS ON MERGED origin/main (e0a7660..7356343) ===
-changed_files_count=14
-locked_or_mbti_hits=0
-web_ui_c_h_files=0
-private_path_hits=0
-deps_delta_dirty=0
-deps_layout_dirty=0
-deps_locus_dirty=0
-deps_headless_dirty=0

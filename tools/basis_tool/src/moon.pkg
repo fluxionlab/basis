@@ -12,5 +12,5 @@ supported_targets = "native"
 pkgtype(kind: "executable")
 
 options(
-  "native-stub": [ "fs_stub.c", "web_server_stub.c" ],
+  "native-stub": [ "fs_stub.c" ],
 )

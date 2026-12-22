@@ -1,1 +1,0 @@
-CHROME_TEST5_6_DEF03_DEF05: {"ok1":1,"ok2":1,"ok3":1,"ok4":1,"def05":{"domScrollTopFrac":124,"scrollAfterFrac":0,"domScrollTopClamp":600,"scrollAfterClamp":0},"def03":{"activeIsInp":false,"isComposing":false,"markedStart":-1,"value":"cleared_by_app","ignored":0,"submitsDelta":1},"dispOk":true}

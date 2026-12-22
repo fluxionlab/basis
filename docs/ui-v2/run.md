@@ -223,58 +223,6 @@ done
 
    产物 APK 位于 `_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk`（含 `arm64-v8a` 与 `x86_64` 两份 `libbasis_ui.so`，均核验恰好 1 个 `moonbit_init`）。在主仓未替换默认根时，接入 API 35 设备或模拟器并执行 `BASIS_ANDROID=required bash scripts/test-ui-native.sh` 可运行全部单元、仪器测试（含 API 33 `OnBackInvokedCallback` 兼容、静态 `requestFrameForInstance`、黄金对账及 200 轮真实 View/StaticLayout/JNI 长稳测试）以及仓外多包 APK 烟测。
 
-## 免模拟器 Web 实时预览与调样式（`scripts/preview-web-ui.sh`）
-
-无需启动 iOS Simulator 或 Android Emulator，即可在浏览器中实时预览与调试布局、排版、主题、安全区、键盘避让、`@locus` `CanvasView` 及无障碍交互。Web 预览宿主（`platforms/web_ui/`）与本地 HTTP+SSE 热重载服务（`tools/basis_tool` POSIX C11 server）运行期**零 `python3` / 零 `npm` 依赖**，且对外部业务仓库严格只读。
-
-### 一键启动命令
-
-```bash
-# 1. 预览内置演示根（支持 --watch 增量热重编与 --open 自动打开浏览器）
-bash scripts/preview-web-ui.sh --watch --open
-
-# 2. 预览单文件自定义 ViewCtx 业务根
-bash scripts/preview-web-ui.sh \
-  --custom docs/ui-v2/custom_root_template.mbt custom_orders_root \
-  --watch --open
-
-# 3. 预览仓外只读独立多包工程及外部静态资源（推荐）
-bash scripts/preview-web-ui.sh \
-  --external-mod /path/to/external-app \
-  --entry-pkg acme/field_notes/pages \
-  --entry-fn field_notes_root \
-  --assets-dir /path/to/external-assets \
-  --watch --open
-
-# 4. 仅编译 --target js bundle 而不启动 HTTP 服务
-bash scripts/preview-web-ui.sh \
-  --external-mod /path/to/external-app \
-  --entry-pkg acme/field_notes/pages \
-  --entry-fn field_notes_root \
-  --build-only --out _build/hosts/web_preview
-```
-
-默认监听 `127.0.0.1:8080`（可通过 `--port <port>` 指定，`--port 0` 自动分配空闲端口），静态资产挂载在 `/__assets/<rel_path>` 并拦截越界与隐藏元数据文件。
-
-### 开发者调试工具栏与 `@locus` 画布调试
-
-- **HMR 状态保持重放（`replay.js`）**：按 14 类 `UplinkKind` 显式分类策略自动录制交互轨迹（含 `Press`、`PointerDown/Up/Cancel`、`EnvironmentChanged`、`ScrollChanged`、`TextInputSnapshot`/`TextInputFocus`/`TextInputSubmit`、`NavTransaction` 及 `CanvasA11yAction`；排除 `ImageLoaded`/`ImageFailed`/`CanvasBackingLost` 瞬态事件），在 `--watch` 热重编后默认勾选 Preserve State 自动重放以恢复当前输入、抽屉/弹窗与画布无障碍状态，并支持 `Step` / `Reset` / `Export` / `Import` JSON 轨迹文件。
-- **环境模拟控制栏（`toolbar.js`）**：内置 5 个设备预设（`iPhone SE`、`iPhone 14`、`iPhone 16 Pro`、`iPhone 16 Pro Max`、`Android`）、横竖屏旋转、Fit-to-Window 等比缩放（正确消除指针坐标与 Inspector 拾取缩放偏差）、Light/Dark 主题切换（快捷键 `Alt+D`）、安全区叠加层与 `T/L/B/R` 数值编辑、键盘高度滑块（`0–360pt`）与 `300pt` 一键开关、动态字号缩放（`0.85x–2.0x` 及 `1.0x`/`1.35x` 快捷按钮）。
-- **可视化检查器与 UX 审计（`inspector.js`）**：
-  - `Inspect` 模式提供盒模型、父/兄弟间距标尺、可搜索视图树、双色值格式展示，并阻断点击穿透；
-  - `Audit` 模式在当前活跃无障碍层执行热区尺寸（`< 44pt`）与 WCAG 对比度（正文 `4.5:1` / 大字 `3.0:1`）检查（隔离层 `BottomSheet`/`ModalDialog` 背景不产生误报）；
-  - 选中 `CanvasView` 时可查看其 `SetCanvasA11yNodes` 虚拟无障碍代理节点，点击高亮焦点框并展示 `itemId`/`role`/`label`/`value`/`actionsMask`，点击 `Activate` / `Increment` / `Decrement` / `Delete` 按钮直接派发 `CanvasA11yAction`（自动纳入 `replay.js` 录制与 HMR 重放）。
-- **一键 `CanvasBackingLost` 恢复**：顶部工具栏 `Backing Lost` 按钮（对应宿主 API `triggerCanvasBackingLost()`）立即清空并丢弃活跃画布的持久 `<canvas>` 背板像素、上行发送 `UplinkKind::CanvasBackingLost` 并触发全量重绘恢复。
-- **全量自动化验证**：`bash scripts/test-web-ui.sh`（纯 Node 22+ 确定性通过，不强依赖浏览器，已接入 `scripts/test-ui-native.sh` 与 `scripts/ci.sh` `[7/7]`）覆盖 14 类 `ViewKind`、17 条 `DownlinkOp`、`"LCDS"` v1 全 17 条指令与像素回读、损伤并集增量契约、同步 `canvasPointer` 仲裁、虚拟无障碍与 `Backing Lost` 恢复、内置双画布根以及仓外只读多包全特性工程端到端像素与 `--watch` HMR 验证。
-
-### 与真机 / 模拟器的平台差异边界（封版前必须回归）
-
-Web 实时预览用于日常快速迭代与协议验证，**不能替代**封版前在真实宿主上的验收：
-- **字体排版与测量**：浏览器使用 Canvas 2D 字体测量器与 CSS 排版；iOS 使用 CoreText、Android 使用 StaticLayout，字体回退、基线、硬换行及动态字号精确像素存在平台差异。
-- **输入法与凭据**：浏览器 `<input>`/`<textarea>` 无法完整等价替代 UIKit/Android 的原生 IME 组合态候选词、选区手柄、验证码自动填充与 Passkey 认证。
-- **滚动惯性、手势与返回键**：浏览器滚轮/指针事件不完全等价原生 `UIScrollView`/RecyclerView 弹性阻尼、iOS 侧滑返回及 Android Predictive Back（API 33+ `OnBackInvokedCallback`）。
-- **内存、线程与渲染管线**：JS 运行时无 Perceus RC 物理释放/RSS/ASan 内存错误检测及 Android ART GC / JNI 引用计数压力；封版前必须执行 `scripts/test-ui-native.sh`（含 C11 Release RSS + ASan/UBSan）、iOS Simulator（`scripts/test-ios-ui.sh` / `scripts/build-ios-ui.sh --smoke-test`）与 Android API 35 模拟器（`BASIS_ANDROID=required bash scripts/build-android-ui.sh test` / `smoke`），真机帧率与功耗需单独实测。
-
 ## 完整 Phase 2 与全仓统一门禁
 
 在主仓（保持默认 `src/ui_native/entry.mbt` 未被临时替换）运行：
@@ -284,16 +232,13 @@ Web 实时预览用于日常快速迭代与协议验证，**不能替代**封版
 python3 scripts/check-ui-facade.py
 python3 scripts/check-ui-facade.py --self-test-mutations
 
-# 2. Web 实时预览宿主自动化套件（纯 Node 22+，含 LCDS 17/17 像素、仓外全特性工程与 --watch HMR）
-bash scripts/test-web-ui.sh
-
-# 3. 仓外独立多包综合业务端到端验证（C11 + macOS iOS .app --smoke-test + Android API 35 smoke）
+# 2. 仓外独立多包综合业务端到端验证（C11 + macOS iOS .app --smoke-test + Android API 35 smoke）
 bash scripts/test-external-app.sh
 
-# 4. Phase 2 完整原生套件（C11 Release 200 轮 RSS + ASan/UBSan + Q-01/Q-02/Q-03 黄金 + Android JNI Clang 42 方法 + 本机 iOS Simulator 全量用例 + test-external-app.sh + test-web-ui.sh）
+# 3. Phase 2 完整原生套件（C11 Release 200 轮 RSS + ASan/UBSan + Q-01/Q-02/Q-03 黄金 + Android JNI Clang 42 方法 + 本机 iOS Simulator 全量用例 + test-external-app.sh）
 bash scripts/test-ui-native.sh
 
-# 5. 全仓 7/7 阶段统一门禁（覆盖 Phase 1 + Phase 2 全部回归）
+# 4. 全仓 7/7 阶段统一门禁（覆盖 Phase 1 + Phase 2 全部回归）
 bash scripts/ci.sh
 ```
 

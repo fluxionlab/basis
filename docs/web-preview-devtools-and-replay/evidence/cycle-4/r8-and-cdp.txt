@@ -1,9 +1,0 @@
-=== R8 summary ===
-web_ui .c/.h count: 0
-locked/mbti diff count: 0
-tracked /Users/ hits: 0
-upstream delta dirty: 0
-upstream layout dirty: 0
-upstream locus dirty: 0
-upstream headless dirty: 0
-CHROME_CDP_M03_PASS scale=0.5711 guidesCount=6 auditBase=2(contrast:Low Contrast,touch_target:Tiny Btn) auditSheet=0(isolated=6)

@@ -231,15 +231,7 @@ Phase 2 在 100% 保留 Phase 1 既有包与门禁的基础上，提供面向业
   - **双端宿主确定性与兼容性加固**：Xcode 工程配置 `-fwrapv -fno-strict-aliasing -ffp-contract=off`；C11 / iOS / Android C 桥接的事件序列号统一在 `INT32_MAX` 饱和递增防溢出；Android `StaticLayout` 普通文本与 Canvas 文本均按 `alignW = max(widthPx, maxLineWidthPx)` 执行水平对齐，iOS CoreText 硬换行统一覆盖独立 `\r`；双端图片解码均前置尺寸与 `64 MiB` 预算预检，Android 具备 OOM 降级、私有/注册表位图所有权分离与 `OP_UNREGISTER_IMAGE` / 同 ID 覆盖解绑回收防护；iOS 与 Android 统一 `alpha == 0` `tint` 语义，C11 宿主支持 UTF-16 代理对转 4 字节 UTF-8、孤立代理项 `IMAGE_FAILED` 上行及 `file:///` `%XX` 解码（拒绝 `%00` 与非法 `%`）；Android `BasisUIActivity` 覆盖 API 30–35 全版本返回键（含 Android 13 `SDK_INT == 33` 的 `OnBackInvokedCallback` 注册与反注册）；`BasisUIHost.requestFrameForInstance(int)` / `UiNative.requestFrameForInstance(int)` 提供按实例 ID 的静态异步唤醒入口。
 - **既有单文件快捷模式与 CI 仓外端到端门禁**：`scripts/build-ui-root.sh --custom <mbt-file> <fn-name>` 与 `scripts/test-ios-ui.sh --custom-root` 100% 向后兼容；[scripts/test-external-app.sh](../scripts/test-external-app.sh) 已接入 `scripts/test-ui-native.sh` 与三平台 CI，每次运行都在 `$BASIS_ROOT` 之外的真实临时目录动态生成含 2 个子包与外部 PNG 资产的只读多包业务工程并贯通 C11、iOS Simulator 与 Android API 35 端到端验证。完整操作步骤见 [docs/ui-v2/run.md](ui-v2/run.md)。
 
-### 8.5 免模拟器 Web 实时预览宿主（`platforms/web_ui/`）
-
-- 为缩短日常 UI 与样式迭代反馈环，`platforms/web_ui/` 提供同构 `--target js` 预览宿主与调试工具，由 `scripts/preview-web-ui.sh`（底层为 `tools/basis_tool` POSIX C11 HTTP/SSE 热重载服务，运行期**零 `python3` / 零 `npm` / 零 `.c/.h` 于 `platforms/web_ui/`**）启动：
-  1. **完整协议与 14 类 `ViewKind` / 17 条 `DownlinkOp`**：`wire.js` 与 `host.js` 实现与原生宿主一致的二进制下行解码与上行编码；`text_measurer.js` 以浏览器 Canvas 2D 测量并维护四方在途票据保护（含 `draw_in_flight`）；
-  2. **`@locus` `CanvasView` 持久背板与 `"LCDS"` v1 全 17 条指令（`locus_canvas.js`）**：严格履行第 4.1 节物理损伤并集增量契约（空指令脏区清零、空物理损伤跳过、重叠脏区无半透明重复混合、畸形帧零副作用拒绝），支持同步 `canvasPointer` 3 位掩码仲裁（`CONSUMED`/`CAPTURED`/`PREVENT_PARENT`）锁定/释放祖先 `ScrollView`、`SetCanvasA11yNodes` 非侵入虚拟无障碍代理节点、`CanvasA11yAction` 及 `CanvasBackingLost` 全量重绘恢复；
-  3. **HMR 重放、环境模拟与 UX 检查器**：`replay.js` 显式分类全部 14 类 `UplinkKind`（含 `CanvasA11yAction` 录制与 `CanvasBackingLost` 排除）支持 `--watch` 热重编后状态自动重放；`toolbar.js` 提供 5 种设备预设、旋转、Fit-to-Window 缩放、Light/Dark（`Alt+D`）、安全区、键盘高度与动态字号模拟；`inspector.js` 提供盒模型/间距标尺、视图树搜索、`< 44pt` 热区与 WCAG 对比度审计（感知 `BottomSheet`/`ModalDialog` 隔离），以及画布虚拟无障碍焦点框与动作派发；
-  4. **统一 CI 门禁与平台差异边界**：`scripts/test-web-ui.sh`（纯 Node 22+ 确定性软件 Canvas 2D 像素对账，不强依赖浏览器）已接入 `scripts/test-ui-native.sh`（位于 `--c11-only` 提前退出之后，纳入 `scripts/ci.sh` `[7/7]` 与三平台 CI），覆盖内置画布根与仓外只读多包全特性工程（含 `--watch` HMR 重放）。Web 预览仅用于快速开发迭代与协议验证，封版前必须回归 iOS Simulator（CoreText/UIKit）与 Android API 35 模拟器（StaticLayout/Views/JNI）及真机以覆盖字体度量、原生 IME、手势阻尼、返回键与原生内存/GC 行为。使用命令见 [docs/ui-v2/run.md](ui-v2/run.md)。
-
-### 8.6 200 轮跨页面高压长稳验收口径
+### 8.5 200 轮跨页面高压长稳验收口径
 
 - 压测根 `endurance_composite_root`（`src/ui_demos/endurance_demo.mbt`，`select_root(4)`）每轮同时挂载并交互：嵌套圆角卡片、`50,000` 行可变高 `virtual_list`（每轮创建全新 `RxList` 与 Fenwick 树）、`navigation_stack` 详情页推入弹出、`bottom_sheet` 开关、`@locus` `canvas_view` 同步指针拖拽与脏区重绘、宿主拒帧与重同步恢复，并在用户回调中故意构造捕获 `Ref[ViewHandle]`、控制器与 50,000 行 `RxList` 的 Perceus RC 环诱饵；偶数轮走完整正常销毁，奇数轮在活动抽屉与画布指针捕获状态下无下一帧直接退出。
 - 四端自动化验收标准：

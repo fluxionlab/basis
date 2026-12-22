@@ -1,4 +1,0 @@
-CDP_PASS TEST0_IDLE: {"before":0,"after":0}
-CDP_PASS TEST4D_BIDIRECTIONAL_NOOP_FLUSH: {"initVp":4177198335,"initCount":0,"framesBeforeL2D":1,"framesAfterL2D":1,"refDeltaL2D":1,"darkVp":253176575,"darkLabels":["Static Viewport Text:contrast"],"darkBadge":"1","framesBeforeInp":1,"framesAfterInp":1,"refDeltaInp":1,"darkAfterInpLabels":["Static Viewport Text:contrast","Static Uncontrolled Input:contrast"],"darkAfterInpBadge":"2","framesBeforeD2L":1,"framesAfterD2L":1,"refDeltaD2L":1,"lightVp":4177198335,"lightLabels":[],"lightBadge":"0"}
-CDP_PASS TEST_OP_EMITTING_SINGLE_REFRESH: {"framesDelta":1,"refDelta":1,"labels":["Sheet Tiny Btn:touch_target"]}
-CDP_PASS TEST5_DISPOSE: {"inspListeners":0,"hostOk":true,"clean":1,"liveTexts":0} exceptions=0

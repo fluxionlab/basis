@@ -3,7 +3,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     die(
-      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|gen-web-wrapper|serve-web|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens> ...",
+      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens> ...",
       code=2,
     )
   }
@@ -44,8 +44,6 @@ fn main {
       }
       cmd_gen_external_wrapper(args[2], args[3], args[4], args[5], args[6])
     }
-    "gen-web-wrapper" => cmd_gen_web_wrapper_cli(args)
-    "serve-web" => cmd_serve_web_cli(args)
     "check-ui-abi" => {
       if args.length() != 8 {
         die(

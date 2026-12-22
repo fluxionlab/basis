@@ -1,7 +1,0 @@
-Finished. moon: ran 34 tasks, now up to date
-Artifacts:
-  fluxionlab/basis_tool  native  /Users/draco/Work/fluxionlab/basis/web-preview-devtools-and-replay/_build/basis_tool/native/release/build/basis_tool.exe
-Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-m01-restricted.69g5CJ/out bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-m01-restricted.69g5CJ/out/bundle.js bytes=2917489
-HEAD_LINE=(() => {
-TAIL_LINE=})();
-=== RESTRICTED PATH CHECK PASSED ===
