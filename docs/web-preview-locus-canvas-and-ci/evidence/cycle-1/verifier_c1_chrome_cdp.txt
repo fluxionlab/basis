@@ -1,0 +1,37 @@
+=== c=1 Independent Verifier Clean-Clone Evidence (commit 8a2d8efc1991936b33a309ad072ce6b6666203b2) ===
+
+1. Clean Clone & Static / R8 Redline Gates:
+   - node --check platforms/web_ui/*.js: PASS
+   - (cd tools/basis_tool && moon check --deny-warn --target native): PASS (3 tasks)
+   - python3 scripts/check-ui-facade.py: PASS (ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0)
+   - python3 scripts/check-ui-facade.py --self-test-mutations: PASS (mutations_rejected=17)
+   - Restricted PATH (no python3, no npm) bash scripts/preview-web-ui.sh --build-only: PASS (bundle.js 2917489 bytes)
+   - C/H files in platforms/web_ui/: 0
+   - Changed files vs origin/main: platforms/web_ui/{host.js,index.html,inspector.js,locus_canvas.js,main.js,styles.css,text_measurer.js,wire.js}, scripts/test-web-ui.sh (0 Phase 1 locked files, 0 .mbti changes)
+   - .deps/{delta,layout,locus,headless} dirty lines: 0/0/0/0
+   - Private absolute path hits in 8a2d8ef: 0
+
+2. Clean Clone Node Suite (bash scripts/test-web-ui.sh):
+   - Duration: 30s, Exit: 0
+   - Summary: passed=30 failed=0 unknown=0 m01_canvas_checks_passed=5/5 m01_canvas_checks_remaining=0
+
+3. Real macOS Headless Chrome CDP Adversarial Probes (clean clone 8a2d8ef):
+   - CONSOLE_ERRORS: []
+   - PAGE_ERRORS: []
+   - probe1_emptyPhysDamage (DEF-02a):
+     before=[255,0,0,128], afterOffCanvasDmg=[255,0,0,192] (FAIL: double-blended), afterZeroDmg=[255,0,0,224] (FAIL: triple-blended)
+   - probe2_malformedPreservesBacking (DEF-02b):
+     ok=false, physW=80, physH=80, canvasW=80, before=[0,255,0,255], after=[0,0,0,0] (FAIL: backing resized & wiped before validation)
+   - probe3_opacityDstIn (DEF-04):
+     outsideBounds_5_5=[0,0,0,0] (FAIL: expected opaque blue [0,0,255,255]), insideBounds_30_30=[0,0,255,255]
+   - probe4_shadowBlurScale & shadowBlurSemiTrans (DEF-05):
+     scale1_at_dx4=[0,0,0,37] vs scale2_at_dx4=[0,0,0,4] (FAIL: shadowBlur not scaled with CTM/DPR)
+     blur=4 rgba(0,0,0,0.4): outer_58_30=[0,0,0,126], inset_14_85=[0,0,0,126] (FAIL: double-blended over theoretical alpha ~102)
+   - probe5_pointerDeadlock & realNavCanvasDeadlock (DEF-01):
+     synthetic: totalCalls=1, activePointersLeft=1 (FAIL: second pointerdown dropped)
+     real nav_canvas_golden_root Chart Canvas: callsAfterMiss=1, callsAfterSecondClick=1, deadlocked=true (FAIL: permanent mouse deadlock after outside release)
+   - probe6_asyncPngIncremental (DEF-03):
+     r1=1, r2=1, blueBeforePng=[0,0,255,255], blueAfterPng=[0,0,0,0] (FAIL: non-damaged region wiped by forceFull=true), pngPixelAfterLoad=[0,255,0,255]
+   - probe7_builtinRealChrome (PASS baseline):
+     mediaFormsDrawImgNz=19030, mediaFormsRenderCount=2, mediaFormsDisposeOk=true
+     navCanvasNzBefore=31209, host3Scaled={rectW:160,logicalW:320}, navCanvasDisposeOk=true

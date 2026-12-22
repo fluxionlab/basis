@@ -1,0 +1,5 @@
+pre_merge_sha=13551035f9415b16e133f2a87126a5d74472dfb4
+origin_main_sha=73563437b7272158080bad2a2efe76e458c5f2b7
+is_ancestor=0
+remote_branch=13551035f9415b16e133f2a87126a5d74472dfb4	refs/heads/web-preview-locus-canvas-and-ci
+remote_branch_preserved=YES

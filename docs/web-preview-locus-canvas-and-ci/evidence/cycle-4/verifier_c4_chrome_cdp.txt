@@ -1,0 +1,96 @@
+=== Verifier c=4 Real Headless Chrome CDP Spot-Check on origin/main ===
+Preview server listening: http://127.0.0.1:54560/
+Boot info: {"title":"Basis Web UI Preview","hasBackingLostBtn":true}
+Chrome CDP spot-check: {
+  "sel3": 1,
+  "clickedRoute": "Open",
+  "navBefore": [
+    {
+      "idx": 0,
+      "w": 960,
+      "h": 420,
+      "nonZero": 69961,
+      "hash": 2402917
+    },
+    {
+      "idx": 1,
+      "w": 960,
+      "h": 168,
+      "nonZero": 18280,
+      "hash": 2681920709
+    }
+  ],
+  "a11yCountBefore": 3,
+  "canvas0ItemCount": 2,
+  "navAfterDrag": [
+    {
+      "idx": 0,
+      "w": 960,
+      "h": 420,
+      "nonZero": 69961,
+      "hash": 1625813093
+    },
+    {
+      "idx": 1,
+      "w": 960,
+      "h": 168,
+      "nonZero": 18280,
+      "hash": 2681920709
+    }
+  ],
+  "dragChangedPixels": true,
+  "lockedScrollsDuringDrag": 1,
+  "lockedScrollsAfterDrag": 0,
+  "navAfterBackingLost": [
+    {
+      "idx": 0,
+      "w": 960,
+      "h": 420,
+      "nonZero": 69961,
+      "hash": 1625813093
+    },
+    {
+      "idx": 1,
+      "w": 960,
+      "h": 168,
+      "nonZero": 18280,
+      "hash": 2681920709
+    }
+  ],
+  "recoveredIdentical": true,
+  "a11yAfterDelete": 0,
+  "navAfterDelete0NonZero": 0,
+  "clickedEndDetail": "Open Detail",
+  "enduranceStats": [
+    {
+      "idx": 0,
+      "w": 960,
+      "h": 360,
+      "nonZero": 70079,
+      "hash": 1348011205
+    }
+  ],
+  "mediaStats": [
+    {
+      "idx": 0,
+      "w": 360,
+      "h": 120,
+      "nonZero": 42778,
+      "hash": 2545159232
+    }
+  ],
+  "disposeClean": {
+    "ok": true,
+    "clean": 1,
+    "instanceId": 4,
+    "liveTexts": 0,
+    "liveViews": 0,
+    "liveImages": 0,
+    "activeObjectUrls": 0,
+    "pendingTimers": 0,
+    "globalListeners": 0,
+    "retireViolations": 0
+  }
+}
+consoleErrors: 0 pageErrors: 0
+VERIFIER_C4_CHROME_CDP=PASS

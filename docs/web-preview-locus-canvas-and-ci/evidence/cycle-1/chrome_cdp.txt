@@ -1,0 +1,3 @@
+PIXEL_REPORT {"rAllOk":true,"opCountsNonZero":true,"rectRed":[255,0,0,255],"strokeGreen":[0,255,0,255],"imgTopLeft":[255,0,0,255],"imgBottomRight":[255,255,0,255],"insetShadowCorner":[0,0,0,235],"outerShadowOutside":[0,0,0,102],"overlapDiff":0,"overlapAlpha":128,"clearedPx":[0,0,0,0],"preservedAlpha":128,"drawInFlightRemaining":0}
+LIVE_REPORT {"ok":true,"chartNzBefore":69961,"sparkNzBefore":18280,"dragCalls":3,"chartNzAfter":69961,"chartNzAfterDelete":0,"lastCmdCount":0,"lastDmgCount":3,"hasFocusBox":true,"delCode":"4","backingLostCount":2,"a11yActionsSent":1,"a11yLayerPointerEvents":"none"}
+CHROME_CDP_PASS

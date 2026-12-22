@@ -1,0 +1,59 @@
+=== c=2 Independent Verifier Clean-Clone Evidence (commit 47ae483536bdbd145097cbc1128445f24e390b09) ===
+
+1. Clean Clone & Static / R8 Redline Gates:
+   - Clone HEAD: 47ae483536bdbd145097cbc1128445f24e390b09
+   - Changed files vs origin/main: platforms/web_ui/{host.js,index.html,inspector.js,locus_canvas.js,main.js,styles.css,text_measurer.js,wire.js}, scripts/test-web-ui.sh (0 Phase 1 locked files, 0 .mbti changes)
+   - C/H files in platforms/web_ui/: 0
+   - .deps/{delta,layout,locus,headless} dirty lines: 0/0/0/0
+   - Private absolute path hits in origin/main...47ae483: 0
+   - node --check platforms/web_ui/*.js: PASS
+   - (cd tools/basis_tool && moon check --deny-warn --target native): PASS (3 tasks)
+   - python3 scripts/check-ui-facade.py: PASS (ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0)
+   - python3 scripts/check-ui-facade.py --self-test-mutations: PASS (mutations_rejected=17)
+   - Restricted PATH (no python3, no npm) bash scripts/preview-web-ui.sh --build-only: PASS (bundle.js 2917489 bytes)
+
+2. Clean Clone Node Suite (bash scripts/test-web-ui.sh):
+   - Duration: 35s (including clone setup + static gates), Exit: 0
+   - M-01 checks: 5/5 PASS
+   - DEF-01..DEF-05 regressions:
+     [PASS] DEF-01 pointer lifecycle no deadlock (outside release & mask<0)
+     [PASS] DEF-02 empty physDamage skip & malformed frame zero side-effects
+     [PASS] DEF-03 async PNG incremental redraw preserves undamaged region & source_rect clamp
+     [PASS] DEF-04 PushOpacityLayer bounds isolation across 10 BlendModes & empty bounds
+     [PASS] DEF-05 DrawBoxShadow HiDPI scale consistency & single-pass alpha
+   - Summary: passed=30 failed=0 unknown=0 m01_canvas_checks_passed=5/5 m01_canvas_checks_remaining=0
+
+3. Independent Real macOS Headless Chrome CDP Adversarial Verification (clean clone 47ae483):
+   - Verdict: VERIFIER_C2_CHROME_CDP=PASS
+   - CONSOLE_ERRORS: []
+   - PAGE_ERRORS: []
+   - FAILURES: []
+   - probe1 (DEF-02a & R1 §4.1):
+     pBefore=[255,0,0,128], pOff=[255,0,0,128] (rOffSkipped=true), pZero=[255,0,0,128] (rZeroSkipped=true),
+     pOvl=[255,0,0,128] (zero double-blend), pCleared=[0,0,0,0], pUntouched=[255,0,0,128]
+   - probe2 (DEF-02b & R1):
+     rBad1Ok=false (bad magic + size 40->80), rBad2Ok=false (unbalanced stack + size 40->80),
+     physW=40, canvasW=40, pBefore=pAfter1=pAfter2=[0,255,0,255]
+   - probe3 (DEF-04 & R2):
+     all 10/10 BlendModes (0..9) preserved outside [0,0,255,255] & matched inside DstIn/SrcIn/Clear/Multiply;
+     group opacity 0.5 overlapping shapes: grpOvl=[255,0,0,128];
+     nested PushTransform + outer PushClipRect + PushOpacityLayer(DstIn):
+       nestOutClip=[0,0,255,255], nestInMiss=[0,0,0,0], nestInHit=[0,0,255,255];
+     empty bounds with nested Clear: empPx=[0,0,255,255]
+   - probe4 (DEF-05 & R2):
+     HiDPI blur=8 rgba(0,0,0,0.5) at dx=4pt: a1=18, a2=20, a3=20 (consistent across 1x/2x/3x);
+     single-pass rgba(0,0,0,0.4): outerA=102, insetA=102, blur0Outer=102, blur0OuterInsideBox=0, blur0Inset=102, trOuterA=102
+   - probe5 (DEF-03 + DEF-01 synthetic & R1/R2/R3):
+     synthetic mask<0 + buttons=0 move cancel + same pointerId re-entry: 5 exact calls (DOWN, DOWN, CANCEL, DOWN, UP), zero deadlock;
+     dual async PNGs in one incremental frame + partial/disjoint OOB source_rect:
+       r1=1, r2=1, blueBefore=blueAfter=[0,0,255,255], greenAfter=[0,255,0,255], yellowAfter=[255,255,0,255],
+       disjointAfter=[0,0,0,0], dispose={ok:true, clean:1, liveTexts:0, liveViews:0, liveImages:0, activeObjectUrls:0, pendingTimers:0, globalListeners:0, retireViolations:0}
+   - probe6 (DEF-01 real roots + BackingLost + Virtual A11y Delete empty-cmd clear + dispose=1):
+     nav_canvas_golden_root (3): canvasCount=2, chartNzBefore=31209, sparkNzBefore=8208,
+       outside release closed (afterMissLen=1, afterOutsideUpLen=2), no deadlock on re-click/drag,
+       BackingLost mid-drag cancelled pointer & recovered (chartNzAfterBackingLost=31209),
+       post-BackingLost pointer worked (beforePostBlLen=5, afterPostBlLen=7),
+       Delete action code=4 cleared virtual a11y (2->0) & cleared Chart Canvas pixels (31209->0),
+       dispNav={ok:true, clean:1, liveTexts:0, liveViews:0, retireViolations:0};
+     endurance_composite_root (4): Endurance Canvas rendered (endNz=[31396]), dispEnd={ok:true, clean:1, liveTexts:0, liveViews:0, retireViolations:0};
+     media_forms_root (5): DrawImageCanvas rendered (mediaNz=[6400]), dispMedia={ok:true, clean:1, liveTexts:0, liveViews:0, retireViolations:0}.

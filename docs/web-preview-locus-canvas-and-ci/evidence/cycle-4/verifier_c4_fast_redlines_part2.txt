@@ -1,0 +1,15 @@
+--- 8. Private absolute path scan across product source/scripts/tools/platforms/product-docs ---
+SCANNED_PRODUCT_FILES=292
+PRIVATE_PATH_HITS=0
+--- 9. 4 Docs coverage check ---
+>>> checking README.mbt.md
+>>> checking docs/ui-v2/run.md
+>>> checking docs/mobile-architecture-overview.md
+>>> checking docs/agent-project-profile.md
+DOCS_4_COVERAGE_OK=1
+--- 10. Four read-only upstream .deps/* clean ---
+DEP_delta_DIRTY=0
+DEP_layout_DIRTY=0
+DEP_locus_DIRTY=0
+DEP_headless_DIRTY=0
+=== ALL FAST & REDLINE CHECKS PASSED ===

@@ -1,0 +1,13 @@
+=== R-01 Minimal Validation Experiment: real --target js nav_canvas_golden_root & endurance_composite_root ===
+Built Web UI preview bundle: out=/private/tmp/basis-q03-d0-r01.N5nia6/out_builtin bundle=/private/tmp/basis-q03-d0-r01.N5nia6/out_builtin/bundle.js bytes=2917489
+LCDS v1 authoritative opcode count=17 (1..17)
+Chart initial: fullRedraw=true size=320x140@2x dmg=1 cmds=12 ops=[1,9,2,1,9,2,1,9,2,1,16,2] a11y=2
+Spark initial: fullRedraw=true size=320x56@2x dmg=1 cmds=9 ops=[1,9,2,1,9,2,1,16,2] a11y=1
+Sync pointer arbitration: down=7 move=7 up=1 dragFrame(fullRedraw=false, dmg=1, cmds=3)
+A11y Increment: dmg=2 cmds=6 a11yValue=value=70
+BackingLost recovery: fullRedraw=true dmg=1 cmds=12
+A11y Delete (last primitive cleared): fullRedraw=false dmg=3 cmds=0 a11yCount=0
+Endurance Canvas initial: label=Endurance Canvas size=320x120@2x dmg=1 cmds=12 a11y=1
+Endurance Canvas drag (active capture on dispose): down=7 move=7 dmg=2 cmds=6
+Real canvas frames parsed=8, median_parse_ms=0.0022ms
+R-01 EXPERIMENT PASSED

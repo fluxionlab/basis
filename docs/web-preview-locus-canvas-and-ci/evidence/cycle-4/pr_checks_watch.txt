@@ -1,0 +1,449 @@
+=== PR #16 check watch started at 2026-12-21T23:10:10Z ===
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Refreshing checks status every 30 seconds. Press Ctrl+C to quit.
+
+check (ubuntu-latest)	pass	19m24s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123	
+check (ubuntu-24.04, true)	pass	29m22s	https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435	
+Post "https://api.github.com/graphql": read tcp 172.19.0.1:61206->198.18.0.177:443: read: connection reset by peer
+=== PR #16 check watch finished at 2026-12-21T23:52:29Z rc= ===
+=== PR #16 watch resumed at 2026-12-21T23:52:34Z ===
+[23:52:37Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:53:39Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:54:42Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:55:44Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:56:47Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:57:50Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:58:52Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[23:59:54Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:00:56Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:01:59Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:03:01Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:04:04Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:05:06Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:06:09Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:07:11Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:08:14Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:09:16Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:10:19Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:11:21Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:12:24Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:13:26Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:14:28Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:15:31Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:16:34Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:17:36Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:18:38Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:19:41Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:20:41Z] gh transient error: Post "https://api.github.com/graphql": read tcp 172.19.0.1:49613->198.18.0.177:443: read: connection reset by peer
+[00:21:14Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:22:16Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:23:19Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:24:21Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:25:25Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:26:27Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:27:30Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:28:32Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:29:35Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:30:38Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:31:40Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:32:43Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:33:45Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:34:47Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:35:50Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"IN_PROGRESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+[00:36:53Z] [{"bucket":"pass","completedAt":"2026-12-21T23:29:32Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026026","name":"check (ubuntu-latest)","startedAt":"2026-12-21T23:10:08Z","state":"SUCCESS"},{"bucket":"pass","completedAt":"2026-12-22T00:36:29Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193026123","name":"check (macos-latest)","startedAt":"2026-12-21T23:10:04Z","state":"SUCCESS"},{"bucket":"pass","completedAt":"2026-12-21T23:39:25Z","link":"https://github.com/fluxionlab/basis/actions/runs/50922068899/job/157193025435","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T23:10:03Z","state":"SUCCESS"}]
+=== PR #16 watch done at 2026-12-22T00:36:55Z rc=0 ===
