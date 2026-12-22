@@ -3,7 +3,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     die(
-      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens|now-ms|b64-encode|ack-get|ack-node-has|validate-asset-uri|watch-snapshot|stage-assets> ...",
+      "Usage: basis_tool <validate-custom-root|gen-custom-root-pkg|patch-custom-root-host|gen-external-wrapper|check-ui-abi|select-sim|check-xcresult-summary|check-xcresult-tests|extract-xcresult-custom-root|extract-xcresult-goldens|now-ms|b64-encode|ack-get|ack-node-has|ack-node-get|ack-node-missing|validate-asset-uri|watch-snapshot|stage-assets> ...",
       code=2,
     )
   }
@@ -130,6 +130,24 @@ fn main {
         )
       }
       cmd_ack_node_has(args[2], args[3], args[4], args[5])
+    }
+    "ack-node-get" => {
+      if args.length() != 5 {
+        die(
+          "Usage: basis_tool ack-node-get <json-file|-> <label> <field>",
+          code=2,
+        )
+      }
+      cmd_ack_node_get(args[2], args[3], args[4])
+    }
+    "ack-node-missing" => {
+      if args.length() != 4 {
+        die(
+          "Usage: basis_tool ack-node-missing <json-file|-> <label>",
+          code=2,
+        )
+      }
+      cmd_ack_node_missing(args[2], args[3])
     }
     "validate-asset-uri" => {
       if args.length() != 3 {

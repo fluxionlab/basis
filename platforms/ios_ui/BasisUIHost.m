@@ -764,10 +764,60 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
         appendJSONString(out, node.accessibilityLabel ?: @"");
         [out appendString:@",\"bg\":"];
         appendRGBAHex(out, bgRGBA);
+        [out appendFormat:@",\"isolated\":%s,\"hidden\":%s,\"frame_x\":",
+                          node.a11yIsolated ? "true" : "false",
+                          node.hidden ? "true" : "false"];
+        appendFixed2(out, (double)node.frame.origin.x);
+        [out appendString:@",\"frame_y\":"];
+        appendFixed2(out, (double)node.frame.origin.y);
+        [out appendString:@",\"frame_w\":"];
+        appendFixed2(out, (double)node.frame.size.width);
+        [out appendString:@",\"frame_h\":"];
+        appendFixed2(out, (double)node.frame.size.height);
         if ([node isKindOfClass:[BasisUITextView class]]) {
             BasisUITextView *tv = (BasisUITextView *)node;
             [out appendString:@",\"text\":"];
             appendJSONString(out, tv.renderedText ?: @"");
+            [out appendString:@",\"text_color\":"];
+            appendRGBAHex(out, tv.textRGBA);
+            [out appendString:@",\"font_size\":"];
+            appendFixed2(out, tv.fontSize);
+        } else if ([node isKindOfClass:[BasisUITextInputNodeView class]]) {
+            BasisUITextInputNodeView *inp = (BasisUITextInputNodeView *)node;
+            BasisUITextInputSnapshot *snap = [inp captureLiveSnapshot];
+            [out appendString:@",\"text\":"];
+            appendJSONString(out, snap.text ?: @"");
+            [out appendFormat:@",\"focused\":%s,\"sel_start\":%" PRId32
+                              @",\"sel_end\":%" PRId32 ",\"version\":%" PRId32,
+                              snap.focused ? "true" : "false",
+                              snap.selStart,
+                              snap.selEnd,
+                              inp.localVersion];
+        } else if ([node isKindOfClass:[BasisUIScrollView class]]) {
+            BasisUIScrollView *sv = (BasisUIScrollView *)node;
+            CGPoint off = sv.scrollView.contentOffset;
+            CGSize csz = sv.scrollView.contentSize;
+            [out appendString:@",\"offset_x\":"];
+            appendFixed2(out, (double)off.x);
+            [out appendString:@",\"offset_y\":"];
+            appendFixed2(out, (double)off.y);
+            [out appendString:@",\"content_w\":"];
+            appendFixed2(out, (double)csz.width);
+            [out appendString:@",\"content_h\":"];
+            appendFixed2(out, (double)csz.height);
+        } else if ([node isKindOfClass:[BasisUINavOverlayNodeView class]]) {
+            BasisUINavOverlayNodeView *nav = (BasisUINavOverlayNodeView *)node;
+            BOOL sheetOpen = (nav.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
+            BOOL modalIso = (nav.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+            [out appendFormat:@",\"nav_active_page\":%" PRId32 ",\"nav_tx_id\":%" PRId32
+                              @",\"nav_flags\":%" PRId32 ",\"sheet_open\":%s,\"modal_isolate\":%s"
+                              @",\"nav_progress\":",
+                              nav.navActivePageViewId,
+                              nav.navTransactionId,
+                              nav.navFlags,
+                              sheetOpen ? "true" : "false",
+                              modalIso ? "true" : "false"];
+            appendFixed2(out, nav.navProgress);
         } else if ([node isKindOfClass:[BasisUIImageView class]]) {
             BasisUIImageView *iv = (BasisUIImageView *)node;
             int w = 0;
@@ -1952,6 +2002,14 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
     free(heapBuf);
     int32_t ok = _backend->fn_basis_ui_enqueue_event(instance, bytes, (int32_t)wireLen);
     _backend->fn_moonbit_decref(bytes);
+#if TARGET_OS_SIMULATOR
+    if (ok == 1 && !self.replaying && !_applyingDownlinkFrame && self.devReplayRecorder != nil) {
+        BasisUINodeView *node = _viewsById[@(event->view_id)];
+        basis_ui_view_kind_t vkind = (node != nil) ? node.viewKind : (basis_ui_view_kind_t)0;
+        NSString *vlabel = (node != nil) ? (node.accessibilityLabel ?: @"") : @"";
+        (void)[self.devReplayRecorder recordUplinkEvent:event viewKind:vkind a11yLabel:vlabel];
+    }
+#endif
     return ok;
 }
 
@@ -2106,8 +2164,23 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
     if (instance <= 0 || _backend->fn_basis_ui_canvas_pointer == NULL) {
         return -1;
     }
-    return _backend->fn_basis_ui_canvas_pointer(
+    int32_t flags = _backend->fn_basis_ui_canvas_pointer(
         instance, self.hostGen, viewId, pointerId, kind, (double)point.x, (double)point.y);
+#if TARGET_OS_SIMULATOR
+    if (flags >= 0 && !self.replaying && !_applyingDownlinkFrame && self.devReplayRecorder != nil) {
+        BasisUINodeView *node = _viewsById[@(viewId)];
+        basis_ui_view_kind_t vkind = (node != nil) ? node.viewKind : (basis_ui_view_kind_t)0;
+        NSString *vlabel = (node != nil) ? (node.accessibilityLabel ?: @"") : @"";
+        (void)[self.devReplayRecorder recordCanvasPointerForViewId:viewId
+                                                          viewKind:vkind
+                                                         a11yLabel:vlabel
+                                                         pointerId:pointerId
+                                                              kind:kind
+                                                                 x:(double)point.x
+                                                                 y:(double)point.y];
+    }
+#endif
+    return flags;
 }
 
 - (void)forceFullRedrawAllCanvasesForInstance:(int32_t)instance {
@@ -3098,6 +3171,8 @@ static const BasisUINavCanvasProbeSpec kBasisUISparklineCanvasProbes[] = {
 @property (nonatomic, assign, readwrite) int32_t reloadRounds;
 @property (nonatomic, assign, readwrite) int64_t lastAppliedSeq;
 @property (nonatomic, assign, readwrite) int64_t lastAppliedAssetsSeq;
+@property (nonatomic, assign, readwrite) int64_t lastAppliedCmdSeq;
+@property (nonatomic, strong, readwrite, nullable) BasisUIDevReplay *devReplayRecorder;
 @property (nonatomic, assign) int32_t lastHostGen;
 @property (nonatomic, strong, nullable) dispatch_source_t devMailboxTimer;
 @property (nonatomic, assign) BOOL lastManifestStatValid;
@@ -3105,6 +3180,11 @@ static const BasisUINavCanvasProbeSpec kBasisUISparklineCanvasProbes[] = {
 @property (nonatomic, assign) int64_t lastManifestMtimeNsec;
 @property (nonatomic, assign) int64_t lastManifestSize;
 @property (nonatomic, assign) uint64_t lastManifestIno;
+@property (nonatomic, assign) BOOL lastCmdStatValid;
+@property (nonatomic, assign) int64_t lastCmdMtimeSec;
+@property (nonatomic, assign) int64_t lastCmdMtimeNsec;
+@property (nonatomic, assign) int64_t lastCmdSize;
+@property (nonatomic, assign) uint64_t lastCmdIno;
 @property (nonatomic, strong, nullable) UIView *errorBannerView;
 @property (nonatomic, strong, nullable) UITextView *errorBannerTextView;
 @property (nonatomic, copy, readwrite, nullable) NSString *lastBuildErrorMessage;
@@ -3347,8 +3427,11 @@ static double basisUIDynamicTypeFontScale(void) {
                                                      backend:backend];
     host.autoFlushInteractiveEvents = YES;
 #if TARGET_OS_SIMULATOR
-    if (self.devModeEnabled && self.currentDevAssetsDir.length > 0U) {
-        host.devAssetsDir = self.currentDevAssetsDir;
+    if (self.devModeEnabled) {
+        if (self.currentDevAssetsDir.length > 0U) {
+            host.devAssetsDir = self.currentDevAssetsDir;
+        }
+        host.devReplayRecorder = [self ensureDevReplayRecorder];
     }
 #endif
     int32_t inst = (backend->fn_basis_ui_mount != NULL)
@@ -3440,13 +3523,24 @@ static double basisUIDynamicTypeFontScale(void) {
                                                     error:nil];
 }
 
+- (BasisUIDevReplay *)ensureDevReplayRecorder {
+    if (self.devReplayRecorder == nil) {
+        self.devReplayRecorder = [[BasisUIDevReplay alloc] init];
+    }
+    return self.devReplayRecorder;
+}
+
 - (void)enableDevModeWithPreviewDir:(NSString *)previewDir {
     self.devModeEnabled = YES;
     self.devPreviewDir =
         (previewDir.length > 0U) ? [previewDir copy] : basisUIDefaultDevPreviewDir();
     [self ensureDevPreviewDirExists];
+    BasisUIDevReplay *recorder = [self ensureDevReplayRecorder];
     if (self.isViewLoaded) {
         [self ensureBusinessContainerView];
+    }
+    if (self.uiHost != nil) {
+        self.uiHost.devReplayRecorder = recorder;
     }
     if (self.mounted) {
         [self startDevMailboxTimerIfNeeded];
@@ -3483,12 +3577,12 @@ static double basisUIDynamicTypeFontScale(void) {
     dispatch_resume(timer);
 }
 
-- (void)pollDevMailbox {
+- (void)pollDevCommandMailbox {
     if (!self.devModeEnabled || self.devPreviewDir.length == 0U) {
         return;
     }
-    NSString *manifestPath = [self.devPreviewDir stringByAppendingPathComponent:@"manifest.txt"];
-    const char *cPath = manifestPath.fileSystemRepresentation;
+    NSString *cmdPath = [self.devPreviewDir stringByAppendingPathComponent:@"cmd.txt"];
+    const char *cPath = cmdPath.fileSystemRepresentation;
     if (cPath == NULL) {
         return;
     }
@@ -3500,19 +3594,49 @@ static double basisUIDynamicTypeFontScale(void) {
     int64_t mtimeNsec = (int64_t)st.st_mtimespec.tv_nsec;
     int64_t fsize = (int64_t)st.st_size;
     uint64_t ino = (uint64_t)st.st_ino;
-    if (self.lastManifestStatValid &&
-        mtimeSec == self.lastManifestMtimeSec &&
-        mtimeNsec == self.lastManifestMtimeNsec &&
-        fsize == self.lastManifestSize &&
-        ino == self.lastManifestIno) {
+    if (self.lastCmdStatValid &&
+        mtimeSec == self.lastCmdMtimeSec &&
+        mtimeNsec == self.lastCmdMtimeNsec &&
+        fsize == self.lastCmdSize &&
+        ino == self.lastCmdIno) {
         return;
     }
-    self.lastManifestStatValid = YES;
-    self.lastManifestMtimeSec = mtimeSec;
-    self.lastManifestMtimeNsec = mtimeNsec;
-    self.lastManifestSize = fsize;
-    self.lastManifestIno = ino;
-    (void)[self processDevManifestAtPath:manifestPath];
+    self.lastCmdStatValid = YES;
+    self.lastCmdMtimeSec = mtimeSec;
+    self.lastCmdMtimeNsec = mtimeNsec;
+    self.lastCmdSize = fsize;
+    self.lastCmdIno = ino;
+    (void)[self processDevCommandAtPath:cmdPath];
+}
+
+- (void)pollDevMailbox {
+    if (!self.devModeEnabled || self.devPreviewDir.length == 0U) {
+        return;
+    }
+    NSString *manifestPath = [self.devPreviewDir stringByAppendingPathComponent:@"manifest.txt"];
+    const char *cPath = manifestPath.fileSystemRepresentation;
+    if (cPath != NULL) {
+        struct stat st;
+        if (stat(cPath, &st) == 0 && S_ISREG(st.st_mode)) {
+            int64_t mtimeSec = (int64_t)st.st_mtimespec.tv_sec;
+            int64_t mtimeNsec = (int64_t)st.st_mtimespec.tv_nsec;
+            int64_t fsize = (int64_t)st.st_size;
+            uint64_t ino = (uint64_t)st.st_ino;
+            if (!self.lastManifestStatValid ||
+                mtimeSec != self.lastManifestMtimeSec ||
+                mtimeNsec != self.lastManifestMtimeNsec ||
+                fsize != self.lastManifestSize ||
+                ino != self.lastManifestIno) {
+                self.lastManifestStatValid = YES;
+                self.lastManifestMtimeSec = mtimeSec;
+                self.lastManifestMtimeNsec = mtimeNsec;
+                self.lastManifestSize = fsize;
+                self.lastManifestIno = ino;
+                (void)[self processDevManifestAtPath:manifestPath];
+            }
+        }
+    }
+    [self pollDevCommandMailbox];
 }
 
 - (void)writeDevAckWithSeq:(int64_t)seq
@@ -3552,9 +3676,18 @@ static double basisUIDynamicTypeFontScale(void) {
                        (unsigned long)reloadedAssets,
                        self.reloadRounds];
     appendJSONString(json, errorMessage ?: @"");
+    BasisUIDevReplay *rec = self.devReplayRecorder;
+    [json appendFormat:@",\"recorded_events\":%lu,\"dropped_events\":%lu"
+                       @",\"replayed_events\":%lu,\"skipped_events\":%lu"
+                       @",\"fallback_matches\":%lu",
+                       (unsigned long)(rec != nil ? rec.recordedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.droppedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastReplayedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastSkippedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastFallbackMatchCount : 0U)];
     [json appendString:@",\"ui_nodes\":"];
     if (self.uiHost != nil) {
-        [self.uiHost appendDevViewSummaryJSON:json maxNodes:64U];
+        [self.uiHost appendDevViewSummaryJSON:json maxNodes:256U];
     } else {
         [json appendString:@"[]"];
     }
@@ -3829,6 +3962,13 @@ static double basisUIDynamicTypeFontScale(void) {
                                          instance:newInst];
     }
     int32_t tickOk = [newHost tickInstance:newInst];
+    BasisUIDevReplay *recorder = [self ensureDevReplayRecorder];
+    if (tickOk == 1 && recorder.recordedCount > 0U) {
+        (void)[recorder replayIntoHost:newHost instance:newInst];
+    } else {
+        [recorder resetLastReplayStats];
+    }
+    newHost.devReplayRecorder = recorder;
     BOOL overallOk = (tickOk == 1) && cleanDispose && poolClean && dlcloseOk;
     if (seq > self.lastAppliedSeq) {
         self.lastAppliedSeq = seq;
@@ -3858,7 +3998,7 @@ static double basisUIDynamicTypeFontScale(void) {
               reloadedAssets:0U
                        error:errMsg];
     printf("BASIS_UI_IOS_DEV_RELOAD seq=%" PRId64 " pid=%d ok=%d clean_dispose=%d "
-           "pool_clean=%d dlclose_ok=%d views=%lu dylib=%s\n",
+           "pool_clean=%d dlclose_ok=%d views=%lu replayed=%lu skipped=%lu fallback=%lu dylib=%s\n",
            seq,
            (int)getpid(),
            overallOk ? 1 : 0,
@@ -3866,9 +4006,411 @@ static double basisUIDynamicTypeFontScale(void) {
            poolClean ? 1 : 0,
            dlcloseOk ? 1 : 0,
            (unsigned long)[newHost activeViewCount],
+           (unsigned long)recorder.lastReplayedCount,
+           (unsigned long)recorder.lastSkippedCount,
+           (unsigned long)recorder.lastFallbackMatchCount,
            (dylibPath.lastPathComponent ?: @"").UTF8String ?: "");
     fflush(stdout);
     return overallOk;
+}
+
+- (void)writeDevCmdResponseWithSeq:(int64_t)cmdSeq
+                            action:(NSString *)action
+                                ok:(BOOL)ok
+                             error:(NSString *)errorMessage {
+    if (self.devPreviewDir.length == 0U) {
+        return;
+    }
+    [self ensureDevPreviewDirExists];
+    BasisUIDevReplay *rec = self.devReplayRecorder;
+    NSMutableString *json = [NSMutableString stringWithCapacity:512];
+    [json appendFormat:@"{\"pid\":%d,\"cmd_seq\":%" PRId64 ",\"action\":",
+                       (int)getpid(),
+                       cmdSeq];
+    appendJSONString(json, action ?: @"");
+    [json appendFormat:@",\"ok\":%s,\"views\":%lu,\"accepted_frames\":%" PRId32
+                       @",\"host_gen\":%" PRId32 ",\"instance\":%" PRId32
+                       @",\"reload_rounds\":%" PRId32
+                       @",\"recorded_events\":%lu,\"dropped_events\":%lu"
+                       @",\"replayed_events\":%lu,\"skipped_events\":%lu"
+                       @",\"fallback_matches\":%lu,\"error\":",
+                       ok ? "true" : "false",
+                       (unsigned long)(self.uiHost != nil ? [self.uiHost activeViewCount] : 0U),
+                       self.uiHost != nil ? self.uiHost.acceptedFrames : 0,
+                       self.uiHost != nil ? self.uiHost.hostGen : 0,
+                       self.instanceId,
+                       self.reloadRounds,
+                       (unsigned long)(rec != nil ? rec.recordedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.droppedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastReplayedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastSkippedCount : 0U),
+                       (unsigned long)(rec != nil ? rec.lastFallbackMatchCount : 0U)];
+    appendJSONString(json, errorMessage ?: @"");
+    [json appendString:@",\"ui_nodes\":"];
+    if (self.uiHost != nil) {
+        [self.uiHost appendDevViewSummaryJSON:json maxNodes:256U];
+    } else {
+        [json appendString:@"[]"];
+    }
+    [json appendString:@"}\n"];
+
+    NSString *respPath = [self.devPreviewDir stringByAppendingPathComponent:@"cmd_resp.json"];
+    NSString *tmpPath = [self.devPreviewDir
+        stringByAppendingPathComponent:[NSString stringWithFormat:@".cmd_resp.tmp.%d", (int)getpid()]];
+    NSError *writeErr = nil;
+    if ([json writeToFile:tmpPath atomically:NO encoding:NSUTF8StringEncoding error:&writeErr]) {
+        const char *src = tmpPath.fileSystemRepresentation;
+        const char *dst = respPath.fileSystemRepresentation;
+        if (src != NULL && dst != NULL) {
+            (void)rename(src, dst);
+        }
+    }
+}
+
+- (nullable BasisUINodeView *)resolveDevTargetViewFromKV:(NSDictionary<NSString *, NSString *> *)kv {
+    if (self.uiHost == nil) {
+        return nil;
+    }
+    NSString *label = kv[@"label"];
+    if (label.length > 0U) {
+        BasisUINodeView *found = [self.uiHost viewWithAccessibilityLabel:label];
+        if (found != nil) {
+            return found;
+        }
+    }
+    int64_t vid = 0;
+    if (basisUIParseStrictInt64(kv[@"view_id"], &vid) && vid > 0 && vid <= INT32_MAX) {
+        return [self.uiHost viewForId:(int32_t)vid];
+    }
+    return nil;
+}
+
+- (BOOL)resetDevStateAndRemount {
+    if (!self.devModeEnabled) {
+        return NO;
+    }
+    BasisUIDevReplay *recorder = [self ensureDevReplayRecorder];
+    [recorder clear];
+
+    BasisUIHost *oldHost = self.uiHost;
+    BasisUIBackend *sameBackend = oldHost.backend ?: [BasisUIBackend staticBackend];
+    int32_t oldInst = self.instanceId;
+    BOOL cleanDispose = YES;
+    BOOL poolClean = YES;
+
+    if (oldHost != nil) {
+        oldHost.devReplayRecorder = nil;
+        [oldHost prepareWakeDrainForInstance:oldInst];
+        [oldHost destroyAllViews];
+        if (oldInst > 0) {
+            int32_t disposeRc = [oldHost disposeInstance:oldInst];
+            cleanDispose = (disposeRc == 1);
+        }
+        BOOL isClean = [oldHost isPoolClean];
+        size_t leaked = [oldHost deinitPool];
+        poolClean = isClean && (leaked == 0U);
+    }
+    self.uiHost = nil;
+    self.instanceId = 0;
+    self.mounted = NO;
+    oldHost = nil;
+
+    int32_t nextHostGen = (self.lastHostGen >= 1 && self.lastHostGen < INT32_MAX)
+                              ? (self.lastHostGen + 1)
+                              : 1;
+    self.lastHostGen = nextHostGen;
+
+    CGSize size = self.view.bounds.size;
+    if (size.width <= 0.0 || size.height <= 0.0) {
+        size = (self.lastEnvSize.width > 0.0 && self.lastEnvSize.height > 0.0)
+                   ? self.lastEnvSize
+                   : CGSizeMake(390.0, 844.0);
+    }
+    double scale = (double)(self.view.window.screen.scale > 0.0 ? self.view.window.screen.scale : 2.0);
+    BOOL dark = (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
+    UIEdgeInsets sa = self.view.safeAreaInsets;
+    double kb = sanitizeNonNegDoubleHost(self.currentKeyboardInset);
+    double fs = basisUIDynamicTypeFontScale();
+
+    BasisUIHost *newHost = [[BasisUIHost alloc] initWithHostGen:nextHostGen
+                                                    poolStartId:1
+                                              rootContainerView:[self activeHostContainerView]
+                                                        backend:sameBackend];
+    newHost.autoFlushInteractiveEvents = YES;
+    if (self.currentDevAssetsDir.length > 0U) {
+        newHost.devAssetsDir = self.currentDevAssetsDir;
+    }
+    int32_t newInst = (sameBackend->fn_basis_ui_mount != NULL)
+                          ? sameBackend->fn_basis_ui_mount(
+                                nextHostGen,
+                                (double)size.width,
+                                (double)size.height,
+                                scale,
+                                dark ? 1 : 0,
+                                (double)sa.top,
+                                (double)sa.left,
+                                (double)sa.bottom,
+                                (double)sa.right)
+                          : 0;
+    if (newInst <= 0) {
+        [newHost deinitPool];
+        NSString *msg = @"Reset basis_ui_mount returned <= 0";
+        [self showBuildErrorBanner:msg];
+        [self writeDevAckWithSeq:self.lastAppliedSeq
+                           dylib:sameBackend.dylibPath.lastPathComponent ?: @""
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:NO
+                    cleanDispose:cleanDispose
+                       poolClean:poolClean
+                       dlcloseOk:YES
+                  reloadedAssets:0U
+                           error:msg];
+        return NO;
+    }
+    newHost.activeInstance = newInst;
+    newHost.devReplayRecorder = recorder;
+    self.uiHost = newHost;
+    self.instanceId = newInst;
+    self.mounted = YES;
+    self.lastEnvSize = size;
+    self.lastEnvSafeArea = sa;
+    self.lastEnvDarkMode = dark;
+    self.lastEnvKeyboardInset = kb;
+    self.lastEnvFontScale = fs;
+    if (kb > 0.0 || fabs(fs - 1.0) > 0.001) {
+        (void)[newHost enqueueEnvironmentDarkMode:dark
+                                             size:size
+                                            scale:scale
+                                         safeArea:sa
+                                    keyboardInset:kb
+                                        fontScale:fs
+                                         instance:newInst];
+    }
+    int32_t tickOk = [newHost tickInstance:newInst];
+    BOOL overallOk = (tickOk == 1) && cleanDispose && poolClean;
+    NSString *errMsg = overallOk ? @"" : @"Reset state degraded";
+    [self writeDevAckWithSeq:self.lastAppliedSeq
+                       dylib:sameBackend.dylibPath.lastPathComponent ?: @""
+                   assetsSeq:self.lastAppliedAssetsSeq
+                   assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                          ok:overallOk
+                cleanDispose:cleanDispose
+                   poolClean:poolClean
+                   dlcloseOk:YES
+              reloadedAssets:0U
+                       error:errMsg];
+    printf("BASIS_UI_IOS_DEV_RESET pid=%d ok=%d clean_dispose=%d pool_clean=%d views=%lu\n",
+           (int)getpid(),
+           overallOk ? 1 : 0,
+           cleanDispose ? 1 : 0,
+           poolClean ? 1 : 0,
+           (unsigned long)[newHost activeViewCount]);
+    fflush(stdout);
+    return overallOk;
+}
+
+- (BOOL)processDevCommandAtPath:(NSString *)cmdPath {
+    if (!self.devModeEnabled || cmdPath.length == 0U) {
+        return NO;
+    }
+    NSString *contents = [NSString stringWithContentsOfFile:cmdPath
+                                                   encoding:NSUTF8StringEncoding
+                                                      error:nil];
+    if (contents == nil) {
+        return NO;
+    }
+    NSDictionary<NSString *, NSString *> *kv = basisUIParseManifestString(contents);
+    int64_t cmdSeq = 0;
+    if (!basisUIParseStrictInt64(kv[@"cmd_seq"], &cmdSeq) || cmdSeq <= self.lastAppliedCmdSeq) {
+        return NO;
+    }
+    self.lastAppliedCmdSeq = cmdSeq;
+
+    NSString *action = [[kv[@"action"] ?: @""
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] lowercaseString];
+    BOOL ok = NO;
+    NSString *errMsg = @"";
+
+    if ([action isEqualToString:@"snapshot"]) {
+        ok = (self.uiHost != nil && self.mounted);
+        if (!ok) {
+            errMsg = @"Host not mounted";
+        }
+    } else if ([action isEqualToString:@"reset_state"]) {
+        ok = [self resetDevStateAndRemount];
+        if (!ok) {
+            errMsg = @"reset_state failed";
+        }
+    } else if (self.uiHost == nil || !self.mounted || self.instanceId <= 0) {
+        errMsg = @"Host not mounted";
+    } else if ([action isEqualToString:@"press"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (target == nil) {
+            errMsg = [NSString stringWithFormat:@"Target not found for press (label=%@ view_id=%@)",
+                                                kv[@"label"] ?: @"",
+                                                kv[@"view_id"] ?: @""];
+        } else if ([target isKindOfClass:[BasisUIButtonView class]]) {
+            ok = [(BasisUIButtonView *)target triggerPress];
+        } else {
+            ok = [self.uiHost dispatchPressForViewId:target.viewId];
+        }
+    } else if ([action isEqualToString:@"text_input"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (![target isKindOfClass:[BasisUITextInputNodeView class]]) {
+            errMsg = [NSString stringWithFormat:@"TextInput target not found (label=%@ view_id=%@)",
+                                                kv[@"label"] ?: @"",
+                                                kv[@"view_id"] ?: @""];
+        } else {
+            BasisUITextInputNodeView *inputNode = (BasisUITextInputNodeView *)target;
+            NSString *txt = @"";
+            NSString *txtB64 = [kv[@"text_b64"] ?: @""
+                stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+            if (txtB64.length > 0U) {
+                NSData *decoded =
+                    [[NSData alloc] initWithBase64EncodedString:txtB64
+                                                        options:NSDataBase64DecodingIgnoreUnknownCharacters];
+                if (decoded != nil) {
+                    txt = [[NSString alloc] initWithData:decoded encoding:NSUTF8StringEncoding] ?: @"";
+                }
+            } else if (kv[@"text"] != nil) {
+                txt = basisUIUnescapeManifestValue(kv[@"text"]);
+            }
+            int64_t selS = (int64_t)txt.length;
+            int64_t selE = selS;
+            (void)basisUIParseStrictInt64(kv[@"sel_start"], &selS);
+            (void)basisUIParseStrictInt64(kv[@"sel_end"], &selE);
+            if (selS < 0) {
+                selS = 0;
+            }
+            if (selS > (int64_t)txt.length) {
+                selS = (int64_t)txt.length;
+            }
+            if (selE < selS) {
+                selE = selS;
+            }
+            if (selE > (int64_t)txt.length) {
+                selE = (int64_t)txt.length;
+            }
+            int64_t focusedNum = 1;
+            (void)basisUIParseStrictInt64(kv[@"focused"], &focusedNum);
+            BOOL focused = (focusedNum != 0);
+            int32_t nextVersion = (inputNode.localVersion < INT32_MAX)
+                                      ? (inputNode.localVersion + 1)
+                                      : INT32_MAX;
+            int32_t enqOk = [self.uiHost enqueueTextInputSnapshotForViewId:inputNode.viewId
+                                                                   version:nextVersion
+                                                                      text:txt
+                                                                  selStart:(int32_t)selS
+                                                                    selEnd:(int32_t)selE
+                                                               markedStart:-1
+                                                                 markedEnd:-1
+                                                                   focused:focused
+                                                                  instance:self.instanceId];
+            if (enqOk == 1) {
+                [inputNode applyReplayTextSnapshotWithVersion:nextVersion
+                                                         text:txt
+                                                     selStart:(int32_t)selS
+                                                       selEnd:(int32_t)selE
+                                                  markedStart:-1
+                                                    markedEnd:-1
+                                                      focused:focused];
+                ok = ([self.uiHost tickInstance:self.instanceId] == 1);
+            } else {
+                errMsg = @"enqueueTextInputSnapshot failed";
+            }
+        }
+    } else if ([action isEqualToString:@"text_focus"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (![target isKindOfClass:[BasisUITextInputNodeView class]]) {
+            errMsg = @"TextInput target not found for text_focus";
+        } else {
+            int64_t focusedNum = 0;
+            (void)basisUIParseStrictInt64(kv[@"focused"], &focusedNum);
+            ok = [self.uiHost dispatchTextInputFocusForViewId:target.viewId
+                                                      focused:(focusedNum != 0)];
+            if (ok) {
+                (void)[self.uiHost tickInstance:self.instanceId];
+            }
+        }
+    } else if ([action isEqualToString:@"text_submit"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (![target isKindOfClass:[BasisUITextInputNodeView class]]) {
+            errMsg = @"TextInput target not found for text_submit";
+        } else {
+            ok = [self.uiHost dispatchTextInputSubmitForViewId:target.viewId];
+        }
+    } else if ([action isEqualToString:@"scroll"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (![target isKindOfClass:[BasisUIScrollView class]]) {
+            errMsg = [NSString stringWithFormat:@"ScrollView target not found (label=%@ view_id=%@)",
+                                                kv[@"label"] ?: @"",
+                                                kv[@"view_id"] ?: @""];
+        } else {
+            double ox = (kv[@"offset_x"] != nil) ? kv[@"offset_x"].doubleValue : 0.0;
+            double oy = (kv[@"offset_y"] != nil) ? kv[@"offset_y"].doubleValue : 0.0;
+            int64_t draggingNum = 0;
+            int64_t decelNum = 0;
+            (void)basisUIParseStrictInt64(kv[@"dragging"], &draggingNum);
+            (void)basisUIParseStrictInt64(kv[@"decelerating"], &decelNum);
+            [(BasisUIScrollView *)target setScrollOffset:CGPointMake((CGFloat)ox, (CGFloat)oy)
+                                                dragging:(draggingNum != 0)
+                                            decelerating:(decelNum != 0)];
+            ok = YES;
+        }
+    } else if ([action isEqualToString:@"nav_tx"]) {
+        BasisUINodeView *target = [self resolveDevTargetViewFromKV:kv];
+        if (target == nil) {
+            errMsg = @"NavOverlay target not found for nav_tx";
+        } else {
+            NSString *phaseStr = [[kv[@"phase"] ?: @""
+                stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] lowercaseString];
+            basis_ui_nav_tx_phase_t phase = BASIS_UI_NAV_TX_COMMIT;
+            BOOL validPhase = YES;
+            if ([phaseStr isEqualToString:@"start"]) {
+                phase = BASIS_UI_NAV_TX_START;
+            } else if ([phaseStr isEqualToString:@"progress"]) {
+                phase = BASIS_UI_NAV_TX_PROGRESS;
+            } else if ([phaseStr isEqualToString:@"cancel"]) {
+                phase = BASIS_UI_NAV_TX_CANCEL;
+            } else if ([phaseStr isEqualToString:@"commit"]) {
+                phase = BASIS_UI_NAV_TX_COMMIT;
+            } else {
+                validPhase = NO;
+            }
+            if (!validPhase) {
+                errMsg = [NSString stringWithFormat:@"Invalid nav_tx phase: %@", phaseStr];
+            } else {
+                int64_t txId64 = 0;
+                (void)basisUIParseStrictInt64(kv[@"tx_id"], &txId64);
+                int32_t txId = (txId64 > 0 && txId64 <= INT32_MAX)
+                                   ? (int32_t)txId64
+                                   : [self.uiHost nextNavTransactionIdForViewId:target.viewId];
+                double progress = (kv[@"progress"] != nil) ? kv[@"progress"].doubleValue : 0.0;
+                ok = [self.uiHost dispatchNavTransactionForViewId:target.viewId
+                                                            phase:phase
+                                                    transactionId:txId
+                                                         progress:progress];
+            }
+        }
+    } else {
+        errMsg = [NSString stringWithFormat:@"Unknown dev command action: %@", action];
+    }
+
+    if (self.devModeEnabled && ![action isEqualToString:@"reset_state"]) {
+        [self writeDevAckWithSeq:self.lastAppliedSeq
+                           dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
+                       assetsSeq:self.lastAppliedAssetsSeq
+                       assetsDir:self.currentDevAssetsDir.lastPathComponent ?: @""
+                              ok:ok
+                    cleanDispose:YES
+                       poolClean:YES
+                       dlcloseOk:YES
+                  reloadedAssets:0U
+                           error:errMsg];
+    }
+    [self writeDevCmdResponseWithSeq:cmdSeq action:action ok:ok error:errMsg];
+    return ok;
 }
 
 - (BOOL)processDevManifestAtPath:(NSString *)manifestPath {
@@ -4072,6 +4614,9 @@ static double basisUIDynamicTypeFontScale(void) {
         return YES;
     }
     BasisUIBackend *oldBackend = self.uiHost.backend;
+#if TARGET_OS_SIMULATOR
+    self.uiHost.devReplayRecorder = nil;
+#endif
     [self.uiHost prepareWakeDrainForInstance:self.instanceId];
     [self.uiHost destroyAllViews];
     int32_t ok = [self.uiHost disposeInstance:self.instanceId];

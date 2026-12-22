@@ -733,6 +733,18 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     _overrideScrollFlags = NO;
 }
 
+#if TARGET_OS_SIMULATOR
+- (void)applyReplayScrollOffset:(CGPoint)offset {
+    _installingGeometry = YES;
+    CGPoint target = [_innerScrollView sanitizeAndLockOffset:offset];
+    if (fabs((double)_innerScrollView.bounds.origin.x - (double)target.x) > 0.001 ||
+        fabs((double)_innerScrollView.bounds.origin.y - (double)target.y) > 0.001) {
+        [_innerScrollView setContentOffset:target animated:NO];
+    }
+    _installingGeometry = NO;
+}
+#endif
+
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
     if (_installingGeometry || scrollView != _innerScrollView) {
         return;
@@ -1308,6 +1320,53 @@ static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t k
         }
     }
 }
+
+#if TARGET_OS_SIMULATOR
+- (void)applyReplayTextSnapshotWithVersion:(int32_t)version
+                                      text:(NSString *)text
+                                  selStart:(int32_t)selStart
+                                    selEnd:(int32_t)selEnd
+                               markedStart:(int32_t)markedStart
+                                 markedEnd:(int32_t)markedEnd
+                                   focused:(BOOL)focused {
+    _installing = YES;
+    self.needsFocusCorrection = NO;
+    self.localVersion = version;
+    NSString *safeText = text ?: @"";
+    int32_t len = (int32_t)safeText.length;
+    int32_t cs = clampI32(selStart, 0, len);
+    int32_t ce = clampI32(selEnd, cs, len);
+    if (markedStart >= 0 && markedEnd >= markedStart && markedEnd <= len &&
+        [self isNativeFirstResponder]) {
+        [self installMarkedTextFromFullText:safeText
+                                markedStart:markedStart
+                                  markedEnd:markedEnd
+                                   selStart:cs
+                                     selEnd:ce];
+    } else {
+        if (![[self nativeText] isEqualToString:safeText]) {
+            [self setNativeText:safeText];
+        }
+        _cachedSelStart = cs;
+        _cachedSelEnd = ce;
+        if ([self isNativeFirstResponder] || self.isMultiline) {
+            [self applyNativeSelectionStart:cs end:ce];
+        }
+    }
+    if (![self isInIsolatedSubtree]) {
+        if (focused) {
+            if (![self isNativeFirstResponder]) {
+                (void)[self becomeNativeFirstResponder];
+            }
+        } else if ([self isNativeFirstResponder]) {
+            [self resignNativeFirstResponder];
+        }
+    }
+    [self recordLastSnapshotFromLive];
+    _lastFocused = [self isInIsolatedSubtree] ? focused : [self isNativeFirstResponder];
+    _installing = NO;
+}
+#endif
 
 @end
 

@@ -1,6 +1,9 @@
 #import <UIKit/UIKit.h>
 
 #import "BasisUIBackend.h"
+#if TARGET_OS_SIMULATOR
+#import "BasisUIDevReplay.h"
+#endif
 #import "BasisUITextParagraph.h"
 #import "BasisUIViews.h"
 
@@ -26,6 +29,10 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, strong, readonly) BasisUIBackend *backend;
 @property (nonatomic, strong, nullable) NSBundle *assetBundle;
 @property (atomic, copy, nullable) NSString *devAssetsDir;
+#if TARGET_OS_SIMULATOR
+@property (nonatomic, weak, nullable) BasisUIDevReplay *devReplayRecorder;
+@property (nonatomic, assign) BOOL replaying;
+#endif
 @property (nonatomic, readonly) NSUInteger activeRegisteredImageCount;
 
 @property (nonatomic, readonly) int32_t cfAllocCount;
@@ -199,9 +206,13 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, readonly) int32_t reloadRounds;
 @property (nonatomic, readonly) int64_t lastAppliedSeq;
 @property (nonatomic, readonly) int64_t lastAppliedAssetsSeq;
+@property (nonatomic, readonly) int64_t lastAppliedCmdSeq;
+@property (nonatomic, strong, readonly, nullable) BasisUIDevReplay *devReplayRecorder;
 
 - (void)enableDevModeWithPreviewDir:(NSString *)previewDir;
 - (BOOL)processDevManifestAtPath:(NSString *)manifestPath;
+- (BOOL)processDevCommandAtPath:(NSString *)cmdPath;
+- (BOOL)resetDevStateAndRemount;
 - (BOOL)hotSwapToDylibAtPath:(NSString *)dylibPath
                          seq:(int64_t)seq
                        error:(NSError * _Nullable * _Nullable)outError;

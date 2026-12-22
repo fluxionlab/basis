@@ -87,6 +87,88 @@ fn cmd_ack_node_has(
 }
 
 ///|
+fn cmd_ack_node_get(path : String, label : String, field : String) -> Unit {
+  let raw = read_text_arg_or_stdin(path)
+  let root = @json.parse(raw) catch {
+    err => die("Failed to parse JSON in '\{path}': \{err}")
+  }
+  let obj = match root {
+    Json::Object(m) => m
+    _ => die("Expected top-level JSON object in '\{path}'")
+  }
+  let nodes = match obj.get("ui_nodes") {
+    Some(Json::Array(xs)) => xs
+    _ => die("Missing 'ui_nodes' array in '\{path}'")
+  }
+  for item in nodes {
+    let n = match item {
+      Json::Object(m) => m
+      _ => continue
+    }
+    let node_label = match n.get("label") {
+      Some(Json::String(s)) => s
+      _ => ""
+    }
+    if node_label != label {
+      continue
+    }
+    match n.get(field) {
+      Some(Json::String(s)) => {
+        println(s)
+        return
+      }
+      Some(Json::True) => {
+        println("true")
+        return
+      }
+      Some(Json::False) => {
+        println("false")
+        return
+      }
+      Some(Json::Number(v, repr~)) => {
+        match repr {
+          Some(r) => println(r)
+          None => println(v.to_string())
+        }
+        return
+      }
+      _ => ()
+    }
+  }
+  die("ui_nodes missing field '\{field}' on label='\{label}'")
+}
+
+///|
+fn cmd_ack_node_missing(path : String, label : String) -> Unit {
+  let raw = read_text_arg_or_stdin(path)
+  let root = @json.parse(raw) catch {
+    err => die("Failed to parse JSON in '\{path}': \{err}")
+  }
+  let obj = match root {
+    Json::Object(m) => m
+    _ => die("Expected top-level JSON object in '\{path}'")
+  }
+  let nodes = match obj.get("ui_nodes") {
+    Some(Json::Array(xs)) => xs
+    _ => die("Missing 'ui_nodes' array in '\{path}'")
+  }
+  for item in nodes {
+    let n = match item {
+      Json::Object(m) => m
+      _ => continue
+    }
+    let node_label = match n.get("label") {
+      Some(Json::String(s)) => s
+      _ => ""
+    }
+    if node_label == label {
+      die("ui_nodes unexpectedly contains label='\{label}'")
+    }
+  }
+  println("MISSING_OK")
+}
+
+///|
 fn ascii_lower(s : String) -> String {
   let out = StringBuilder()
   for c in s.to_array() {

@@ -7293,6 +7293,254 @@ static BOOL waitForCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void))
     XCTAssertTrue([vc closeHost]);
     [fm removeItemAtPath:previewDir error:nil];
 }
+
+- (void)testDevReplayCoalescingCapCancellationAndNonDevZeroOverhead {
+    // Verify exhaustive classification of all 14 basis_ui_uplink_kind_t members.
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_PRESS]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_DOWN]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_UP]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_POINTER_CANCEL]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_SCROLL_CHANGED]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_FOCUS]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_NAV_TRANSACTION]);
+    XCTAssertTrue([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_CANVAS_A11Y_ACTION]);
+
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_IMAGE_LOADED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_IMAGE_FAILED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_ENVIRONMENT_CHANGED]);
+    XCTAssertFalse([BasisUIDevReplay isRecordableUplinkKind:BASIS_UI_UPLINK_CANVAS_BACKING_LOST]);
+
+    BasisUIDevReplay *replay = [[BasisUIDevReplay alloc] init];
+    XCTAssertEqual(replay.maxEvents, BasisUIDevReplayMaxEvents);
+    XCTAssertEqual(replay.maxEvents, 512U);
+
+    // Non-recordable events are ignored.
+    basis_ui_uplink_event_t imgEv;
+    memset(&imgEv, 0, sizeof(imgEv));
+    imgEv.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
+    imgEv.view_id = 5;
+    XCTAssertEqual([replay recordUplinkEvent:&imgEv viewKind:BASIS_UI_VIEW_IMAGE a11yLabel:@"img"],
+                   BasisUIDevReplayRecordIgnored);
+    XCTAssertEqual(replay.recordedCount, 0U);
+
+    // Consecutive TEXT_INPUT_SNAPSHOT coalesces in place & owns text copy (no dangling pointer).
+    uint16_t u1[] = {'a', 'b'};
+    uint16_t u2[] = {'a', 'b', 'c', 'd'};
+    basis_ui_uplink_event_t txtEv;
+    memset(&txtEv, 0, sizeof(txtEv));
+    txtEv.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+    txtEv.view_id = 10;
+    txtEv.text_utf16 = u1;
+    txtEv.text_utf16_units = 2;
+    txtEv.sel_start = 2;
+    txtEv.sel_end = 2;
+    XCTAssertEqual([replay recordUplinkEvent:&txtEv viewKind:BASIS_UI_VIEW_TEXT_FIELD a11yLabel:@"input"],
+                   BasisUIDevReplayRecordAppended);
+    txtEv.text_utf16 = u2;
+    txtEv.text_utf16_units = 4;
+    txtEv.sel_start = 4;
+    txtEv.sel_end = 4;
+    XCTAssertEqual([replay recordUplinkEvent:&txtEv viewKind:BASIS_UI_VIEW_TEXT_FIELD a11yLabel:@"input"],
+                   BasisUIDevReplayRecordCoalesced);
+    // Clobber stack buffer to verify owned NSString copy.
+    u2[0] = 'Z';
+    XCTAssertEqual(replay.recordedCount, 1U);
+    XCTAssertEqualObjects(replay.entries.firstObject.textValue, @"abcd");
+    XCTAssertTrue(replay.entries.firstObject.event.text_utf16 == NULL);
+
+    // Consecutive SCROLL_CHANGED coalesces in place.
+    basis_ui_uplink_event_t scEv;
+    memset(&scEv, 0, sizeof(scEv));
+    scEv.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+    scEv.view_id = 11;
+    scEv.offset_y = 40.0;
+    XCTAssertEqual([replay recordUplinkEvent:&scEv viewKind:BASIS_UI_VIEW_SCROLL_VIEW a11yLabel:@"sv"],
+                   BasisUIDevReplayRecordAppended);
+    scEv.offset_y = 220.0;
+    XCTAssertEqual([replay recordUplinkEvent:&scEv viewKind:BASIS_UI_VIEW_SCROLL_VIEW a11yLabel:@"sv"],
+                   BasisUIDevReplayRecordCoalesced);
+    XCTAssertEqual(replay.recordedCount, 2U);
+    XCTAssertEqualWithAccuracy(replay.entries.lastObject.event.offset_y, 220.0, 0.001);
+
+    // Consecutive canvas POINTER_MOVE coalesces in place.
+    XCTAssertEqual([replay recordCanvasPointerForViewId:20
+                                               viewKind:BASIS_UI_VIEW_CANVAS_VIEW
+                                              a11yLabel:@"cv"
+                                              pointerId:1
+                                                   kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                      x:10.0
+                                                      y:20.0],
+                   BasisUIDevReplayRecordAppended);
+    XCTAssertEqual([replay recordCanvasPointerForViewId:20
+                                               viewKind:BASIS_UI_VIEW_CANVAS_VIEW
+                                              a11yLabel:@"cv"
+                                              pointerId:1
+                                                   kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                      x:55.0
+                                                      y:66.0],
+                   BasisUIDevReplayRecordCoalesced);
+    XCTAssertEqual(replay.recordedCount, 3U);
+    XCTAssertEqualWithAccuracy(replay.entries.lastObject.canvasX, 55.0, 0.001);
+
+    // NAV_TRANSACTION START -> PROGRESS -> PROGRESS -> (interleaved PRESS) -> CANCEL removes tx cleanly.
+    basis_ui_uplink_event_t navEv;
+    memset(&navEv, 0, sizeof(navEv));
+    navEv.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
+    navEv.view_id = 30;
+    navEv.nav_tx_id = 7;
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_START;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_PROGRESS;
+    navEv.nav_tx_progress = 0.25;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_progress = 0.60;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCoalesced);
+    basis_ui_uplink_event_t pressEv;
+    memset(&pressEv, 0, sizeof(pressEv));
+    pressEv.kind = BASIS_UI_UPLINK_PRESS;
+    pressEv.view_id = 40;
+    XCTAssertEqual([replay recordUplinkEvent:&pressEv viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"btn"],
+                   BasisUIDevReplayRecordAppended);
+    navEv.nav_tx_phase = BASIS_UI_NAV_TX_CANCEL;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCancelled);
+    XCTAssertEqual(replay.recordedCount, 4U);
+    XCTAssertEqual(replay.entries.lastObject.eventKind, BASIS_UI_UPLINK_PRESS);
+    XCTAssertEqual(replay.entries.lastObject.viewId, 40);
+
+    // Orphan CANCEL is safely ignored.
+    navEv.nav_tx_id = 99;
+    XCTAssertEqual([replay recordUplinkEvent:&navEv viewKind:BASIS_UI_VIEW_NAVIGATION_STACK a11yLabel:@"nav"],
+                   BasisUIDevReplayRecordCancelled);
+    XCTAssertEqual(replay.recordedCount, 4U);
+
+    // Verify 512 bounded cap drops oldest entries.
+    [replay clear];
+    for (int32_t i = 0; i < 600; i++) {
+        basis_ui_uplink_event_t p;
+        memset(&p, 0, sizeof(p));
+        p.kind = BASIS_UI_UPLINK_PRESS;
+        p.view_id = 100 + i;
+        XCTAssertEqual([replay recordUplinkEvent:&p viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"b"],
+                       BasisUIDevReplayRecordAppended);
+    }
+    XCTAssertEqual(replay.recordedCount, 512U);
+    XCTAssertEqual(replay.droppedCount, 88U);
+    XCTAssertEqual(replay.entries.firstObject.viewId, 188);
+    XCTAssertEqual(replay.entries.lastObject.viewId, 699);
+
+    // Non-dev host has nil devReplayRecorder (zero recording overhead).
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    BasisUIHost *prodHost = [[BasisUIHost alloc] initWithHostGen:1
+                                                     poolStartId:1
+                                               rootContainerView:container];
+    XCTAssertNil(prodHost.devReplayRecorder);
+    XCTAssertFalse(prodHost.replaying);
+    XCTAssertEqual([prodHost deinitPool], 0U);
+}
+
+- (void)testDevReplayFallbackDeletedNodeToleranceAndCommandMailbox {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *previewDir =
+        [NSTemporaryDirectory() stringByAppendingPathComponent:
+                                    [NSString stringWithFormat:@"basis-replay-test-%@",
+                                                               [NSUUID UUID].UUIDString]];
+    XCTAssertTrue([fm createDirectoryAtPath:previewDir
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:nil]);
+
+    BasisUIHostViewController *vc = [[BasisUIHostViewController alloc] init];
+    [vc enableDevModeWithPreviewDir:previewDir];
+    vc.view.frame = CGRectMake(0.0, 0.0, 390.0, 844.0);
+    [vc viewDidLayoutSubviews];
+    XCTAssertTrue(vc.mounted);
+    XCTAssertNotNil(vc.devReplayRecorder);
+    XCTAssertEqual(vc.uiHost.devReplayRecorder, vc.devReplayRecorder);
+
+    // Find a real button in the default root so we can test fallback viewId drift + deleted node skip.
+    BasisUIButtonView *anyBtn = nil;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:vc.businessContainerView];
+    while (queue.count > 0U && anyBtn == nil) {
+        UIView *cur = queue.firstObject;
+        [queue removeObjectAtIndex:0U];
+        if ([cur isKindOfClass:[BasisUIButtonView class]] && cur.accessibilityLabel.length > 0U) {
+            anyBtn = (BasisUIButtonView *)cur;
+            break;
+        }
+        [queue addObjectsFromArray:cur.subviews];
+    }
+    XCTAssertNotNil(anyBtn);
+
+    BasisUIDevReplay *rec = vc.devReplayRecorder;
+    [rec clear];
+
+    // 1) Deleted node -> skipped cleanly without crash.
+    basis_ui_uplink_event_t goneEv;
+    memset(&goneEv, 0, sizeof(goneEv));
+    goneEv.kind = BASIS_UI_UPLINK_PRESS;
+    goneEv.view_id = 99999;
+    [rec recordUplinkEvent:&goneEv viewKind:BASIS_UI_VIEW_BUTTON a11yLabel:@"deleted_nonexistent_btn"];
+
+    // 2) Drifted viewId with matching (a11yLabel, viewKind) -> fallback match succeeds.
+    basis_ui_uplink_event_t driftEv;
+    memset(&driftEv, 0, sizeof(driftEv));
+    driftEv.kind = BASIS_UI_UPLINK_PRESS;
+    driftEv.view_id = anyBtn.viewId + 777;
+    [rec recordUplinkEvent:&driftEv
+                  viewKind:anyBtn.viewKind
+                 a11yLabel:anyBtn.accessibilityLabel];
+
+    NSUInteger replayed = [rec replayIntoHost:vc.uiHost instance:vc.instanceId];
+    XCTAssertEqual(replayed, 1U);
+    XCTAssertEqual(rec.lastFallbackMatchCount, 1U);
+    XCTAssertEqual(rec.lastSkippedCount, 1U);
+    XCTAssertFalse(vc.uiHost.replaying);
+
+    // Test command mailbox: snapshot, unknown action, and reset_state.
+    NSString *cmdPath = [previewDir stringByAppendingPathComponent:@"cmd.txt"];
+    NSString *respPath = [previewDir stringByAppendingPathComponent:@"cmd_resp.json"];
+    NSString *snapCmd = @"cmd_seq=1\naction=snapshot\n";
+    XCTAssertTrue([snapCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevCommandAtPath:cmdPath]);
+    NSDictionary *snapResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(snapResp[@"ok"], @YES);
+    XCTAssertEqual([snapResp[@"cmd_seq"] longLongValue], 1LL);
+    XCTAssertTrue([snapResp[@"ui_nodes"] isKindOfClass:[NSArray class]]);
+
+    NSString *badCmd = @"cmd_seq=2\naction=unknown_op\n";
+    XCTAssertTrue([badCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertFalse([vc processDevCommandAtPath:cmdPath]);
+    NSDictionary *badResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(badResp[@"ok"], @NO);
+
+    NSString *resetCmd = @"cmd_seq=3\naction=reset_state\n";
+    XCTAssertTrue([resetCmd writeToFile:cmdPath atomically:YES encoding:NSUTF8StringEncoding error:nil]);
+    XCTAssertTrue([vc processDevCommandAtPath:cmdPath]);
+    XCTAssertEqual(vc.devReplayRecorder.recordedCount, 0U);
+    XCTAssertEqual(vc.devReplayRecorder.lastReplayedCount, 0U);
+    XCTAssertEqual(vc.devReplayRecorder.lastSkippedCount, 0U);
+    NSDictionary *resetResp =
+        [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:respPath]
+                                        options:0
+                                          error:nil];
+    XCTAssertEqualObjects(resetResp[@"ok"], @YES);
+    XCTAssertEqual([resetResp[@"recorded_events"] unsignedIntegerValue], 0U);
+
+    XCTAssertTrue([vc closeHost]);
+    [fm removeItemAtPath:previewDir error:nil];
+}
 #endif
 
 @end
