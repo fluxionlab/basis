@@ -3638,6 +3638,8 @@ static double basisUIDynamicTypeFontScale(void) {
     if (!self.devModeEnabled) {
         return;
     }
+    int64_t seqBefore = self.lastAppliedSeq;
+    int64_t assetsBefore = self.lastAppliedAssetsSeq;
     NSString *manifestPath =
         [self.devPreviewDir stringByAppendingPathComponent:@"manifest.txt"];
     if (manifestPath.length > 0U &&
@@ -3645,14 +3647,10 @@ static double basisUIDynamicTypeFontScale(void) {
         self.lastManifestStatValid = NO;
         [self pollDevMailbox];
     }
-    if (self.uiHost != nil && self.uiHost.backend.isDynamic &&
-        self.uiHost.backend.dylibPath.length > 0U) {
-        (void)[self hotSwapToDylibAtPath:self.uiHost.backend.dylibPath
-                                     seq:self.lastAppliedSeq
-                                   error:nil];
-    } else if (self.uiHost != nil) {
-        (void)[self.uiHost reloadActiveAssets];
-        (void)[self.uiHost tickInstance:self.instanceId];
+    BOOL mailboxAdvanced =
+        (self.lastAppliedSeq != seqBefore) || (self.lastAppliedAssetsSeq != assetsBefore);
+    if (!mailboxAdvanced && self.uiHost != nil) {
+        (void)[self remountSameBackendKeepingReplay:YES];
     }
     [self.devHUDView refreshOverlaysAndReadout];
 }
@@ -4016,6 +4014,7 @@ static double basisUIDynamicTypeFontScale(void) {
     BOOL dlcloseOk = YES;
 
     if (oldHost != nil) {
+        oldHost.devReplayRecorder = nil;
         [oldHost prepareWakeDrainForInstance:oldInst];
         [oldHost destroyAllViews];
         if (oldInst > 0) {
@@ -4262,12 +4261,14 @@ static double basisUIDynamicTypeFontScale(void) {
     return nil;
 }
 
-- (BOOL)resetDevStateAndRemount {
+- (BOOL)remountSameBackendKeepingReplay:(BOOL)keepReplay {
     if (!self.devModeEnabled) {
         return NO;
     }
     BasisUIDevReplay *recorder = [self ensureDevReplayRecorder];
-    [recorder clear];
+    if (!keepReplay) {
+        [recorder clear];
+    }
 
     BasisUIHost *oldHost = self.uiHost;
     BasisUIBackend *sameBackend = oldHost.backend ?: [BasisUIBackend staticBackend];
@@ -4331,7 +4332,8 @@ static double basisUIDynamicTypeFontScale(void) {
                           : 0;
     if (newInst <= 0) {
         [newHost deinitPool];
-        NSString *msg = @"Reset basis_ui_mount returned <= 0";
+        NSString *msg = keepReplay ? @"Reload basis_ui_mount returned <= 0"
+                                   : @"Reset basis_ui_mount returned <= 0";
         [self showBuildErrorBanner:msg];
         [self writeDevAckWithSeq:self.lastAppliedSeq
                            dylib:sameBackend.dylibPath.lastPathComponent ?: @""
@@ -4346,7 +4348,6 @@ static double basisUIDynamicTypeFontScale(void) {
         return NO;
     }
     newHost.activeInstance = newInst;
-    newHost.devReplayRecorder = recorder;
     self.uiHost = newHost;
     self.instanceId = newInst;
     self.mounted = YES;
@@ -4365,9 +4366,17 @@ static double basisUIDynamicTypeFontScale(void) {
                                          instance:newInst];
     }
     int32_t tickOk = [newHost tickInstance:newInst];
+    if (keepReplay && tickOk == 1 && recorder.recordedCount > 0U) {
+        (void)[recorder replayIntoHost:newHost instance:newInst];
+    } else {
+        [recorder resetLastReplayStats];
+    }
+    newHost.devReplayRecorder = recorder;
     [self.devHUDView refreshOverlaysAndReadout];
     BOOL overallOk = (tickOk == 1) && cleanDispose && poolClean;
-    NSString *errMsg = overallOk ? @"" : @"Reset state degraded";
+    NSString *errMsg = overallOk ? @""
+                                 : (keepReplay ? @"Reload state degraded"
+                                               : @"Reset state degraded");
     [self writeDevAckWithSeq:self.lastAppliedSeq
                        dylib:sameBackend.dylibPath.lastPathComponent ?: @""
                    assetsSeq:self.lastAppliedAssetsSeq
@@ -4378,14 +4387,34 @@ static double basisUIDynamicTypeFontScale(void) {
                    dlcloseOk:YES
               reloadedAssets:0U
                        error:errMsg];
-    printf("BASIS_UI_IOS_DEV_RESET pid=%d ok=%d clean_dispose=%d pool_clean=%d views=%lu\n",
-           (int)getpid(),
-           overallOk ? 1 : 0,
-           cleanDispose ? 1 : 0,
-           poolClean ? 1 : 0,
-           (unsigned long)[newHost activeViewCount]);
+    if (keepReplay) {
+        printf("BASIS_UI_IOS_DEV_RELOAD seq=%" PRId64 " pid=%d ok=%d clean_dispose=%d "
+               "pool_clean=%d dlclose_ok=1 views=%lu replayed=%lu skipped=%lu fallback=%lu "
+               "same_backend=1 dylib=%s\n",
+               self.lastAppliedSeq,
+               (int)getpid(),
+               overallOk ? 1 : 0,
+               cleanDispose ? 1 : 0,
+               poolClean ? 1 : 0,
+               (unsigned long)[newHost activeViewCount],
+               (unsigned long)recorder.lastReplayedCount,
+               (unsigned long)recorder.lastSkippedCount,
+               (unsigned long)recorder.lastFallbackMatchCount,
+               (sameBackend.dylibPath.lastPathComponent ?: @"").UTF8String ?: "");
+    } else {
+        printf("BASIS_UI_IOS_DEV_RESET pid=%d ok=%d clean_dispose=%d pool_clean=%d views=%lu\n",
+               (int)getpid(),
+               overallOk ? 1 : 0,
+               cleanDispose ? 1 : 0,
+               poolClean ? 1 : 0,
+               (unsigned long)[newHost activeViewCount]);
+    }
     fflush(stdout);
     return overallOk;
+}
+
+- (BOOL)resetDevStateAndRemount {
+    return [self remountSameBackendKeepingReplay:NO];
 }
 
 - (BOOL)processDevCommandAtPath:(NSString *)cmdPath {
@@ -4660,7 +4689,8 @@ static double basisUIDynamicTypeFontScale(void) {
     }
 
     if (self.devModeEnabled && ![action isEqualToString:@"reset_state"] &&
-        ![action isEqualToString:@"hud_reset"]) {
+        ![action isEqualToString:@"hud_reset"] &&
+        !([action isEqualToString:@"hud_reload"] && self.uiHost != nil)) {
         [self writeDevAckWithSeq:self.lastAppliedSeq
                            dylib:self.uiHost.backend.dylibPath.lastPathComponent ?: @""
                        assetsSeq:self.lastAppliedAssetsSeq

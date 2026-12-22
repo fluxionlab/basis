@@ -233,6 +233,8 @@ cleanup() {
   fi
   "$REAL_XCRUN" simctl terminate "$device" "$test_bundle_id" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl uninstall "$device" "$test_bundle_id" >/dev/null 2>&1 || true
+  "$REAL_XCRUN" simctl terminate "$device" "lab.fluxion.basis.ui.previewdefault" >/dev/null 2>&1 || true
+  "$REAL_XCRUN" simctl uninstall "$device" "lab.fluxion.basis.ui.previewdefault" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl terminate "$device" "lab.fluxion.basis.ui.previewm02" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl uninstall "$device" "lab.fluxion.basis.ui.previewm02" >/dev/null 2>&1 || true
   "$REAL_XCRUN" simctl terminate "$device" "lab.fluxion.basis.ui.previewm03" >/dev/null 2>&1 || true
@@ -676,6 +678,47 @@ custom_after="$(cksum "$custom_mbt")"
 custom_ack="$(sed -n 's/.*ack=\([^ ]*\).*/\1/p' "$custom_log" | head -n 1)"
 basis_tool ack-node-has "$custom_ack" "custom_text" "text" "CustomSingleV1" >/dev/null
 echo "CUSTOM_MODE_OK caller_untouched=1"
+
+# 11b. Verify default built-in root mode (no --custom / --external-mod) under poisoned PATH.
+echo "==> [test-ios-preview] Verifying default built-in root mode..."
+default_bundle_id="lab.fluxion.basis.ui.previewdefault"
+default_out="$tmp_root/default_out"
+default_log="$tmp_root/default.log"
+bash "$BASIS_ROOT/scripts/preview-ios-ui.sh" \
+  --bundle-id "$default_bundle_id" \
+  --app-name "PreviewDefault" \
+  --device "$device" \
+  --out "$default_out" \
+  --no-open > "$default_log" 2>&1
+default_ready="$(grep -m1 "^PREVIEW_READY " "$default_log")"
+echo "$default_ready"
+default_pid="$(printf '%s\n' "$default_ready" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')"
+default_pdir="$(printf '%s\n' "$default_ready" | sed -n 's/.*preview_dir=\([^ ]*\).*/\1/p')"
+default_ack="$(printf '%s\n' "$default_ready" | sed -n 's/.*ack=\([^ ]*\).*/\1/p')"
+default_seq="$(printf '%s\n' "$default_ready" | sed -n 's/.*seq=\([0-9]*\).*/\1/p')"
+default_resp="$default_pdir/cmd_resp.json"
+[[ -n "$default_pid" && "$default_pid" -gt 0 ]] || { echo "FAIL: invalid default mode PID" >&2; exit 1; }
+[[ "$default_seq" == "0" ]] || { echo "FAIL: default mode codegen failed (seq=$default_seq)" >&2; cat "$default_log" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_ack" ok)" == "true" ]] || { echo "FAIL: default mode ack ok!=true" >&2; exit 1; }
+default_views="$(basis_tool ack-get "$default_ack" views)"
+[[ "$default_views" -gt 0 ]] || { echo "FAIL: default mode views <= 0 ($default_views)" >&2; exit 1; }
+basis_tool ack-node-has "$default_ack" "Counter Title" "text" "Count: 0" >/dev/null
+send_dev_cmd "$default_pdir" 1 "action=hud_state"
+[[ "$(basis_tool ack-hud-get "$default_resp" mounted)" == "true" ]] || { echo "FAIL: default mode HUD not mounted" >&2; exit 1; }
+[[ "$(basis_tool ack-hud-get "$default_resp" mode)" == "collapsed" ]] || { echo "FAIL: default mode HUD not collapsed" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_resp" views)" == "$default_views" ]] || { echo "FAIL: default mode HUD polluted views" >&2; exit 1; }
+send_dev_cmd "$default_pdir" 2 "action=press" "label=Increment"
+basis_tool ack-node-has "$default_resp" "Counter Title" "text" "Count: 1" >/dev/null
+send_dev_cmd "$default_pdir" 3 "action=hud_reload"
+[[ "$(basis_tool ack-get "$default_resp" ok)" == "true" ]] || { echo "FAIL: default mode hud_reload failed" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_ack" pid)" == "$default_pid" ]] || { echo "FAIL: default mode PID changed on hud_reload" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_ack" clean_dispose)" == "1" ]] || { echo "FAIL: default mode hud_reload clean_dispose!=1" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_ack" pool_clean)" == "1" ]] || { echo "FAIL: default mode hud_reload pool_clean!=1" >&2; exit 1; }
+[[ "$(basis_tool ack-get "$default_ack" dlclose_ok)" == "1" ]] || { echo "FAIL: default mode hud_reload dlclose_ok!=1" >&2; exit 1; }
+basis_tool ack-node-has "$default_ack" "Counter Title" "text" "Count: 1" >/dev/null
+"$REAL_XCRUN" simctl terminate "$device" "$default_bundle_id" >/dev/null 2>&1 || true
+"$REAL_XCRUN" simctl uninstall "$device" "$default_bundle_id" >/dev/null 2>&1 || true
+echo "DEFAULT_MODE_OK pid=$default_pid views=$default_views hud_reload_preserve=1"
 
 # Print M-01 reload timing summary (median and max).
 sorted_ms=($(printf '%s\n' "${timings_ms[@]}" | sort -n))

@@ -147,3 +147,6 @@ for name in editor article windowed counter pairs canvas; do
     fi
 done
 bash scripts/test-ui-native.sh
+if [[ $(uname -s) == Darwin ]]; then
+    bash scripts/test-ios-preview.sh
+fi
