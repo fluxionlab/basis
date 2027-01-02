@@ -105,6 +105,7 @@ void BasisUIEnsureMoonBitInit(void);
 
 - (nullable BasisUINodeView *)viewForId:(int32_t)viewId;
 - (nullable BasisUINodeView *)viewWithAccessibilityLabel:(NSString *)label;
+- (nullable BasisUINodeView *)viewWithTestId:(NSString *)testId;
 
 - (int32_t)enqueueEvent:(const basis_ui_uplink_event_t *)event forInstance:(int32_t)instance;
 - (int32_t)enqueuePressForViewId:(int32_t)viewId instance:(int32_t)instance;

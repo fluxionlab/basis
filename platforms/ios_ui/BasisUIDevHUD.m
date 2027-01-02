@@ -73,6 +73,7 @@ NSString *BasisUIDevViewKindName(basis_ui_view_kind_t kind) {
         case BASIS_UI_VIEW_BOTTOM_SHEET: return @"bottom_sheet";
         case BASIS_UI_VIEW_CANVAS_VIEW: return @"canvas";
         case BASIS_UI_VIEW_MODAL_DIALOG: return @"modal_dialog";
+        case BASIS_UI_VIEW_PRESSABLE: return @"pressable";
     }
     return @"unknown";
 }
@@ -144,11 +145,12 @@ BOOL BasisUIDevParseHUDMode(NSString * _Nullable text, BasisUIDevHUDMode *outMod
 }
 
 BOOL BasisUIDevIsAuditableInteractiveNode(BasisUINodeView *node) {
-    if (node == nil) {
+    if (node == nil || node.isDisabled) {
         return NO;
     }
     switch (node.viewKind) {
         case BASIS_UI_VIEW_BUTTON:
+        case BASIS_UI_VIEW_PRESSABLE:
         case BASIS_UI_VIEW_TEXT_FIELD:
         case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
         case BASIS_UI_VIEW_CANVAS_VIEW:
@@ -655,7 +657,7 @@ static const NSInteger kBasisUIDevFontScalePresetCount = 6;
         if (hudHasExcludedAncestor(node, container)) {
             return;
         }
-        CGSize sz = node.bounds.size;
+        CGSize sz = [node effectiveTouchTargetSize];
         if (sz.width < (BasisUIDevMinTouchTargetPoints - kBasisUIDevTouchTargetEpsilon) ||
             sz.height < (BasisUIDevMinTouchTargetPoints - kBasisUIDevTouchTargetEpsilon)) {
             BasisUIDevHUDAuditViolation *v = [[BasisUIDevHUDAuditViolation alloc] init];
