@@ -73,6 +73,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, assign) basis_ui_a11y_role_t a11yRole;
 @property (nonatomic, assign) BOOL a11yIsolated;
 @property (nonatomic, assign) BOOL pointerEventsEnabled;
+@property (nonatomic, assign) BOOL blocksPointerEvents;
+@property (nonatomic, assign, getter=isDisabled) BOOL disabled;
+@property (nonatomic, assign) BOOL styleHidden;
+@property (nonatomic, assign) BOOL overlayHidden;
+@property (nonatomic, assign) UIEdgeInsets hitSlop;
+@property (nonatomic, assign) CGFloat baseOpacity;
+@property (nonatomic, assign) double pressedOpacity;
+@property (nonatomic, copy) NSString *testId;
 @property (nonatomic, weak, nullable) id<BasisUIHostSink> hostSink;
 @property (nonatomic, readonly) UIView *contentContainerView;
 
@@ -86,6 +94,9 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 - (void)detachFromHost;
 - (BOOL)wantsDirectTouchHits;
 - (BOOL)defaultUserInteractionEnabledWhenUnisolated;
+- (CGRect)effectiveHitBounds;
+- (CGSize)effectiveTouchTargetSize;
+- (void)syncEffectiveOpacity;
 
 - (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
                      borderRGBA:(uint32_t)borderRGBA
@@ -95,6 +106,18 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
                       a11yLabel:(NSString *)a11yLabel
                   boxStyleFlags:(int32_t)boxStyleFlags;
+
+- (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
+                     borderRGBA:(uint32_t)borderRGBA
+                    borderWidth:(double)borderWidth
+                   cornerRadius:(double)cornerRadius
+                        opacity:(double)opacity
+                       a11yRole:(basis_ui_a11y_role_t)a11yRole
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags
+                        hitSlop:(UIEdgeInsets)hitSlop
+                 pressedOpacity:(double)pressedOpacity
+                         testId:(NSString *)testId;
 
 @end
 
@@ -108,6 +131,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @end
 
 @interface BasisUIBoxView : BasisUINodeView
+@end
+
+@interface BasisUIPressableView : BasisUINodeView
+
+@property (nonatomic, readonly, getter=isPressed) BOOL pressed;
+
+- (BOOL)triggerPress;
+
 @end
 
 @interface BasisUITextView : BasisUINodeView
@@ -127,6 +158,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @end
 
 @interface BasisUIButtonView : BasisUITextView
+
+@property (nonatomic, readonly, getter=isPressed) BOOL pressed;
 
 - (BOOL)triggerPress;
 

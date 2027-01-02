@@ -58,6 +58,8 @@ UI_ALLOWED_VALUES = {
     "modal_dialog",
     "multiline_text_field",
     "navigation_stack",
+    "offstage",
+    "pressable",
     "row",
     "scroll_view",
     "stack",
@@ -76,6 +78,7 @@ UI_BUILDER_TYPES = {
     "ImageBuilder",
     "ModalDialogBuilder",
     "NavStackBuilder",
+    "PressableBuilder",
     "ScrollViewBuilder",
     "TextBuilder",
     "TextFieldBuilder",
@@ -150,6 +153,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "on_transaction_commit",
         "position",
         "style",
+        "test_id",
     },
     "BottomSheetController": {
         "active_transaction_id",
@@ -174,19 +178,30 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_a11y_label",
         "bind_background",
         "bind_border",
+        "bind_disabled",
+        "bind_font_weight",
         "bind_opacity",
         "bind_style",
         "bind_text_color",
         "border",
         "corner_radius",
+        "disabled",
+        "ellipsis",
         "font_size",
+        "font_weight",
         "handle",
+        "hit_slop",
+        "hit_slop_edges",
+        "max_lines",
         "mount",
         "on_pointer",
         "on_press",
         "opacity",
         "position",
+        "pressed_opacity",
         "style",
+        "test_id",
+        "text_align",
         "text_color",
         "text_style",
     },
@@ -259,6 +274,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "position",
         "setup",
         "style",
+        "test_id",
     },
     "Color": {
         "black",
@@ -275,18 +291,22 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_a11y_label",
         "bind_background",
         "bind_border",
+        "bind_hidden",
         "bind_opacity",
         "bind_style",
+        "blocks_pointer_events",
         "border",
         "children",
         "clips_to_bounds",
         "corner_radius",
         "handle",
+        "hidden",
         "mount",
         "on_pointer",
         "opacity",
         "position",
         "style",
+        "test_id",
     },
     "FontWeight": {
         "from_code",
@@ -335,6 +355,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "opacity",
         "position",
         "style",
+        "test_id",
         "tint",
     },
     "ImageData": set(),
@@ -356,6 +377,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "on_transaction_cancel",
         "on_transaction_commit",
         "style",
+        "test_id",
     },
     "ModalDialogController": {
         "dismiss",
@@ -396,6 +418,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "on_transaction_commit",
         "position",
         "style",
+        "test_id",
     },
     "PointerEvent": {
         "kind",
@@ -404,6 +427,35 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "y",
     },
     "PointerKind": set(),
+    "PressableBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_border",
+        "bind_disabled",
+        "bind_hidden",
+        "bind_opacity",
+        "bind_style",
+        "border",
+        "children",
+        "clips_to_bounds",
+        "corner_radius",
+        "disabled",
+        "handle",
+        "hidden",
+        "hit_slop",
+        "hit_slop_edges",
+        "mount",
+        "on_pointer",
+        "on_press",
+        "on_press_state",
+        "opacity",
+        "position",
+        "pressed_opacity",
+        "style",
+        "test_id",
+    },
     "RowItemCtx": {
         "index",
         "item",
@@ -447,6 +499,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "opacity",
         "position",
         "style",
+        "test_id",
         "vertical",
     },
     "TextAlign": {
@@ -472,6 +525,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "opacity",
         "position",
         "style",
+        "test_id",
         "text_align",
         "text_style",
     },
@@ -507,6 +561,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "return_key_type",
         "secure",
         "style",
+        "test_id",
         "value",
     },
     "TextInputState": {
@@ -564,6 +619,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "dismiss_keyboard",
         "focus_text_input",
         "font_scale",
+        "for_each",
         "keyboard_inset",
         "mount_dynamic",
         "mount_keyed",
@@ -607,6 +663,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "opacity",
         "position",
         "style",
+        "test_id",
     },
     "VirtualListStats": set(),
     "VirtualMobileHost": {
@@ -628,6 +685,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "encode_text_input_snapshot",
         "encode_text_input_submit",
         "find_by_a11y_label",
+        "find_by_test_id",
         "haptic_log",
         "host_gen",
         "last_haptic_seq",
@@ -1030,10 +1088,12 @@ def validate_ui_mbti(text: str) -> ParsedMbti:
             f"(total_missing_methods={len(missing_methods)})"
         )
 
-    # Every Builder must provide both `.mount(Self...) -> Unit` and `.handle(Self...) -> ViewHandle`.
+    # Every Builder must provide `.mount(Self...) -> Unit`, `.handle(Self...) -> ViewHandle`,
+    # and `.test_id(Self..., String) -> Unit` (`D-06`, `D-07`).
     for builder in sorted(UI_BUILDER_TYPES):
         mount_sig = parsed.methods.get((builder, "mount"))
         handle_sig = parsed.methods.get((builder, "handle"))
+        test_id_sig = parsed.methods.get((builder, "test_id"))
         if not mount_sig or not re.search(r"->\s*Unit$", mount_sig):
             raise FacadeValidationError(
                 f"src/ui/pkg.generated.mbti builder {builder} missing `.mount(Self) -> Unit` (got {mount_sig!r})"
@@ -1041,6 +1101,12 @@ def validate_ui_mbti(text: str) -> ParsedMbti:
         if not handle_sig or not re.search(r"->\s*ViewHandle$", handle_sig):
             raise FacadeValidationError(
                 f"src/ui/pkg.generated.mbti builder {builder} missing `.handle(Self) -> ViewHandle` (got {handle_sig!r})"
+            )
+        if not test_id_sig or not re.search(
+            r"\(Self(?:\[[^\]]+\])?,\s*String\)\s*->\s*Unit$", test_id_sig
+        ):
+            raise FacadeValidationError(
+                f"src/ui/pkg.generated.mbti builder {builder} missing `.test_id(Self, String) -> Unit` (got {test_id_sig!r})"
             )
 
     return parsed
@@ -1173,11 +1239,61 @@ def run_negative_mutation_qualification(repo_root: Path) -> None:
         expect_leaked=True,
     )
 
-    # 4. Remove `.mount(Self) -> Unit` from ButtonBuilder
+    # 4. Remove `.mount(Self) -> Unit` from ButtonBuilder and PressableBuilder
     expect_reject(
         "ui_builder_missing_mount",
         lambda: validate_ui_mbti(
             ui_text.replace("pub fn ButtonBuilder::mount(Self) -> Unit\n", "", 1)
+        ),
+    )
+    expect_reject(
+        "ui_pressable_builder_missing_mount",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn PressableBuilder::mount(Self) -> Unit\n", "", 1)
+        ),
+    )
+    expect_reject(
+        "ui_builder_missing_test_id",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn ContainerBuilder::test_id(Self, String) -> Unit\n", "", 1)
+        ),
+    )
+    expect_reject(
+        "ui_builder_bad_test_id_signature",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub fn ContainerBuilder::test_id(Self, String) -> Unit\n",
+                "pub fn ContainerBuilder::test_id(Self, Int32) -> Unit\n",
+                1,
+            )
+        ),
+    )
+    expect_reject(
+        "ui_container_missing_hidden",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn ContainerBuilder::hidden(Self, Bool) -> Unit\n", "", 1)
+        ),
+    )
+    expect_reject(
+        "ui_pressable_missing_bind_hidden",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub fn PressableBuilder::bind_hidden(Self, () -> Bool) -> Unit\n",
+                "",
+                1,
+            )
+        ),
+    )
+    expect_reject(
+        "ui_view_ctx_missing_for_each",
+        lambda: validate_ui_mbti(
+            re.sub(r"^pub fn\[[^\]]+\] ViewCtx::for_each\b[^\n]*\n", "", ui_text, count=1, flags=re.M)
+        ),
+    )
+    expect_reject(
+        "ui_missing_offstage_value",
+        lambda: validate_ui_mbti(
+            re.sub(r"^pub fn offstage\b[^\n]*\n", "", ui_text, count=1, flags=re.M)
         ),
     )
 

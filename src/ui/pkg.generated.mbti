@@ -37,6 +37,10 @@ pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
 
 pub fn navigation_stack(ViewCtx, controller~ : NavController, root~ : (ViewCtx) -> Unit, root_key? : String) -> NavStackBuilder
 
+pub fn offstage(ViewCtx, () -> Bool) -> ContainerBuilder
+
+pub fn pressable(ViewCtx) -> PressableBuilder
+
 pub fn row(ViewCtx) -> ContainerBuilder
 
 pub fn scroll_view(ViewCtx) -> ScrollViewBuilder
@@ -70,6 +74,7 @@ pub fn BottomSheetBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
 pub fn BottomSheetBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
 pub fn BottomSheetBuilder::position(Self, @style.Position) -> Unit
 pub fn BottomSheetBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn BottomSheetBuilder::test_id(Self, String) -> Unit
 
 pub struct BottomSheetController {
   // private fields
@@ -98,19 +103,30 @@ pub fn ButtonBuilder::background(Self, Color) -> Unit
 pub fn ButtonBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn ButtonBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn ButtonBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ButtonBuilder::bind_disabled(Self, () -> Bool) -> Unit
+pub fn ButtonBuilder::bind_font_weight(Self, () -> FontWeight) -> Unit
 pub fn ButtonBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ButtonBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn ButtonBuilder::bind_text_color(Self, () -> Color) -> Unit
 pub fn ButtonBuilder::border(Self, Color, Double) -> Unit
 pub fn ButtonBuilder::corner_radius(Self, Double) -> Unit
+pub fn ButtonBuilder::disabled(Self, Bool) -> Unit
+pub fn ButtonBuilder::ellipsis(Self, Bool) -> Unit
 pub fn ButtonBuilder::font_size(Self, Double) -> Unit
+pub fn ButtonBuilder::font_weight(Self, FontWeight) -> Unit
 pub fn ButtonBuilder::handle(Self) -> ViewHandle
+pub fn ButtonBuilder::hit_slop(Self, Double) -> Unit
+pub fn ButtonBuilder::hit_slop_edges(Self, top? : Double, left? : Double, bottom? : Double, right? : Double) -> Unit
+pub fn ButtonBuilder::max_lines(Self, Int32) -> Unit
 pub fn ButtonBuilder::mount(Self) -> Unit
 pub fn ButtonBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
 pub fn ButtonBuilder::on_press(Self, () -> Unit) -> Unit
 pub fn ButtonBuilder::opacity(Self, Double) -> Unit
 pub fn ButtonBuilder::position(Self, @style.Position) -> Unit
+pub fn ButtonBuilder::pressed_opacity(Self, Double) -> Unit
 pub fn ButtonBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ButtonBuilder::test_id(Self, String) -> Unit
+pub fn ButtonBuilder::text_align(Self, TextAlign) -> Unit
 pub fn ButtonBuilder::text_color(Self, Color) -> Unit
 pub fn ButtonBuilder::text_style(Self, @text.TextStyle) -> Unit
 
@@ -214,6 +230,7 @@ pub fn CanvasViewBuilder::opacity(Self, Double) -> Unit
 pub fn CanvasViewBuilder::position(Self, @style.Position) -> Unit
 pub fn CanvasViewBuilder::setup(Self, (@scene.SceneGraph, @input.PointerRouter, @core.OwnerScope) -> Unit) -> Unit
 pub fn CanvasViewBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn CanvasViewBuilder::test_id(Self, String) -> Unit
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct Color {
@@ -235,18 +252,22 @@ pub fn ContainerBuilder::background(Self, Color) -> Unit
 pub fn ContainerBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn ContainerBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn ContainerBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ContainerBuilder::bind_hidden(Self, () -> Bool) -> Unit
 pub fn ContainerBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ContainerBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ContainerBuilder::blocks_pointer_events(Self, Bool) -> Unit
 pub fn ContainerBuilder::border(Self, Color, Double) -> Unit
 pub fn ContainerBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
 pub fn ContainerBuilder::clips_to_bounds(Self, Bool) -> Unit
 pub fn ContainerBuilder::corner_radius(Self, Double) -> Unit
 pub fn ContainerBuilder::handle(Self) -> ViewHandle
+pub fn ContainerBuilder::hidden(Self, Bool) -> Unit
 pub fn ContainerBuilder::mount(Self) -> Unit
 pub fn ContainerBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
 pub fn ContainerBuilder::opacity(Self, Double) -> Unit
 pub fn ContainerBuilder::position(Self, @style.Position) -> Unit
 pub fn ContainerBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ContainerBuilder::test_id(Self, String) -> Unit
 
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum FontWeight {
@@ -306,6 +327,7 @@ pub fn ImageBuilder::on_loaded(Self, (Double, Double) -> Unit) -> Unit
 pub fn ImageBuilder::opacity(Self, Double) -> Unit
 pub fn ImageBuilder::position(Self, @style.Position) -> Unit
 pub fn ImageBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ImageBuilder::test_id(Self, String) -> Unit
 pub fn ImageBuilder::tint(Self, Color) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -337,6 +359,7 @@ pub fn ModalDialogBuilder::on_dismiss(Self, () -> Unit) -> Unit
 pub fn ModalDialogBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
 pub fn ModalDialogBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
 pub fn ModalDialogBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ModalDialogBuilder::test_id(Self, String) -> Unit
 
 pub struct ModalDialogController {
   // private fields
@@ -396,6 +419,7 @@ pub fn NavStackBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
 pub fn NavStackBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
 pub fn NavStackBuilder::position(Self, @style.Position) -> Unit
 pub fn NavStackBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn NavStackBuilder::test_id(Self, String) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub struct PointerEvent {
@@ -412,6 +436,37 @@ pub(all) enum PointerKind {
   Up
   Cancel
 }
+
+pub struct PressableBuilder {
+  // private fields
+}
+pub fn PressableBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn PressableBuilder::background(Self, Color) -> Unit
+pub fn PressableBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn PressableBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn PressableBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn PressableBuilder::bind_disabled(Self, () -> Bool) -> Unit
+pub fn PressableBuilder::bind_hidden(Self, () -> Bool) -> Unit
+pub fn PressableBuilder::bind_opacity(Self, () -> Double) -> Unit
+pub fn PressableBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn PressableBuilder::border(Self, Color, Double) -> Unit
+pub fn PressableBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
+pub fn PressableBuilder::clips_to_bounds(Self, Bool) -> Unit
+pub fn PressableBuilder::corner_radius(Self, Double) -> Unit
+pub fn PressableBuilder::disabled(Self, Bool) -> Unit
+pub fn PressableBuilder::handle(Self) -> ViewHandle
+pub fn PressableBuilder::hidden(Self, Bool) -> Unit
+pub fn PressableBuilder::hit_slop(Self, Double) -> Unit
+pub fn PressableBuilder::hit_slop_edges(Self, top? : Double, left? : Double, bottom? : Double, right? : Double) -> Unit
+pub fn PressableBuilder::mount(Self) -> Unit
+pub fn PressableBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
+pub fn PressableBuilder::on_press(Self, () -> Unit) -> Unit
+pub fn PressableBuilder::on_press_state(Self, (Bool) -> Unit) -> Unit
+pub fn PressableBuilder::opacity(Self, Double) -> Unit
+pub fn PressableBuilder::position(Self, @style.Position) -> Unit
+pub fn PressableBuilder::pressed_opacity(Self, Double) -> Unit
+pub fn PressableBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn PressableBuilder::test_id(Self, String) -> Unit
 
 pub struct RowItemCtx[T, K] {
   // private fields
@@ -466,6 +521,7 @@ pub fn ScrollViewBuilder::on_scroll(Self, (ScrollEvent) -> Unit) -> Unit
 pub fn ScrollViewBuilder::opacity(Self, Double) -> Unit
 pub fn ScrollViewBuilder::position(Self, @style.Position) -> Unit
 pub fn ScrollViewBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ScrollViewBuilder::test_id(Self, String) -> Unit
 pub fn ScrollViewBuilder::vertical(Self, Bool) -> Unit
 
 #derive(Eq, Hash, @debug.Debug)
@@ -498,6 +554,7 @@ pub fn TextBuilder::mount(Self) -> Unit
 pub fn TextBuilder::opacity(Self, Double) -> Unit
 pub fn TextBuilder::position(Self, @style.Position) -> Unit
 pub fn TextBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn TextBuilder::test_id(Self, String) -> Unit
 pub fn TextBuilder::text_align(Self, TextAlign) -> Unit
 pub fn TextBuilder::text_style(Self, @text.TextStyle) -> Unit
 
@@ -535,6 +592,7 @@ pub fn TextFieldBuilder::position(Self, @style.Position) -> Unit
 pub fn TextFieldBuilder::return_key_type(Self, @ui_wire.ReturnKeyType) -> Unit
 pub fn TextFieldBuilder::secure(Self, Bool) -> Unit
 pub fn TextFieldBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn TextFieldBuilder::test_id(Self, String) -> Unit
 pub fn TextFieldBuilder::value(Self, String) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -620,6 +678,7 @@ pub fn ViewCtx::dark_mode(Self) -> Bool
 pub fn ViewCtx::dismiss_keyboard(Self) -> Bool
 pub fn ViewCtx::focus_text_input(Self, ViewHandle, Bool) -> Bool
 pub fn ViewCtx::font_scale(Self) -> Double
+pub fn[T, K : Hash + Eq] ViewCtx::for_each(Self, () -> Array[T], key_of~ : (T) -> K, render~ : (Self, K, () -> T) -> Unit) -> Unit
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
 pub fn[K : Eq] ViewCtx::mount_keyed(Self, () -> K?, (K, Self) -> Unit) -> Unit
@@ -668,6 +727,7 @@ pub fn[T, K] VirtualListBuilder::on_scroll(Self[T, K], (ScrollEvent) -> Unit) ->
 pub fn[T, K] VirtualListBuilder::opacity(Self[T, K], Double) -> Unit
 pub fn[T, K] VirtualListBuilder::position(Self[T, K], @style.Position) -> Unit
 pub fn[T, K] VirtualListBuilder::style(Self[T, K], @style.BoxStyle) -> Unit
+pub fn[T, K] VirtualListBuilder::test_id(Self[T, K], String) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub struct VirtualListStats {
@@ -710,6 +770,7 @@ pub fn VirtualMobileHost::encode_text_input_focus(Self, Int32, focused~ : Bool) 
 pub fn VirtualMobileHost::encode_text_input_snapshot(Self, Int32, text~ : String, sel_start~ : Int32, sel_end~ : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_text_input_submit(Self, Int32) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::find_by_a11y_label(Self, String) -> VirtualView?
+pub fn VirtualMobileHost::find_by_test_id(Self, String) -> VirtualView?
 pub fn VirtualMobileHost::haptic_log(Self) -> Array[(Int32, @ui_wire.HapticKind, Int32)]
 pub fn VirtualMobileHost::host_gen(Self) -> Int32
 pub fn VirtualMobileHost::last_haptic_seq(Self) -> Int32

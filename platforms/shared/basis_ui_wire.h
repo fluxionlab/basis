@@ -19,7 +19,11 @@ extern "C" {
 
 #define BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS 1
 #define BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS 2
-#define BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK 3
+#define BASIS_UI_BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS 4
+#define BASIS_UI_BOX_STYLE_FLAG_DISABLED 8
+#define BASIS_UI_BOX_STYLE_FLAG_HIDDEN 16
+#define BASIS_UI_BOX_STYLE_FLAG_HAS_EXT 32
+#define BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK 63
 
 #define BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION 1
 #define BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED 2
@@ -104,7 +108,8 @@ typedef enum basis_ui_view_kind {
   BASIS_UI_VIEW_NAVIGATION_STACK = 11,
   BASIS_UI_VIEW_BOTTOM_SHEET = 12,
   BASIS_UI_VIEW_CANVAS_VIEW = 13,
-  BASIS_UI_VIEW_MODAL_DIALOG = 14
+  BASIS_UI_VIEW_MODAL_DIALOG = 14,
+  BASIS_UI_VIEW_PRESSABLE = 15
 } basis_ui_view_kind_t;
 
 typedef enum basis_ui_a11y_role {
@@ -248,6 +253,13 @@ typedef struct basis_ui_downlink_op {
   double border_width;
   double corner_radius;
   double opacity;
+  double hit_slop_top;
+  double hit_slop_left;
+  double hit_slop_bottom;
+  double hit_slop_right;
+  double pressed_opacity;
+  const uint8_t *test_id_utf16le_bytes;
+  int32_t test_id_utf16_units;
   /* SetShapedText */
   int32_t shaped_text_id;
   uint32_t text_rgba;

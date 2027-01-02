@@ -66,8 +66,18 @@ typedef struct basis_ui_view {
   basis_ui_a11y_role_t a11y_role;
   int32_t pointer_events;
   int32_t clips_to_bounds;
+  int32_t blocks_pointer_events;
+  int32_t disabled;
+  int32_t hidden;
+  double hit_slop_top;
+  double hit_slop_left;
+  double hit_slop_bottom;
+  double hit_slop_right;
+  double pressed_opacity;
   uint16_t *a11y_label;
   int32_t a11y_label_len;
+  uint16_t *test_id;
+  int32_t test_id_len;
   int has_shaped_text;
   int32_t shaped_text_id;
   uint32_t text_rgba;
@@ -189,6 +199,9 @@ const basis_ui_view_t *basis_ui_host_find_view(const basis_ui_host_t *host, int3
 const basis_ui_view_t *basis_ui_host_find_by_a11y_label(
     const basis_ui_host_t *host,
     const char *ascii_or_utf8_label);
+const basis_ui_view_t *basis_ui_host_find_by_test_id(
+    const basis_ui_host_t *host,
+    const char *ascii_or_utf8_test_id);
 
 int32_t basis_ui_host_enqueue_event(
     basis_ui_host_t *host,

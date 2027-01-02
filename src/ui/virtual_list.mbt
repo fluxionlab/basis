@@ -1528,6 +1528,17 @@ pub fn[T, K] VirtualListBuilder::on_pointer(
 }
 
 ///|
+pub fn[T, K] VirtualListBuilder::test_id(
+  self : VirtualListBuilder[T, K],
+  id : String,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `virtual_list` cascade with `Unit` (zero `ignore(...)` warnings).
 pub fn[T, K] VirtualListBuilder::mount(self : VirtualListBuilder[T, K]) -> Unit {
   ignore(self)

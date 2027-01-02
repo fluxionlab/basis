@@ -1251,6 +1251,17 @@ pub fn CanvasViewBuilder::controller(
 }
 
 ///|
+pub fn CanvasViewBuilder::test_id(
+  self : CanvasViewBuilder,
+  id : String,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `canvas_view` cascade with `Unit` (zero `ignore(...)` warnings).
 pub fn CanvasViewBuilder::mount(self : CanvasViewBuilder) -> Unit {
   ignore(self)

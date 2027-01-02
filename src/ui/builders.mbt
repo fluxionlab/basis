@@ -351,6 +351,190 @@ pub fn[K : Eq] ViewCtx::mount_keyed(
 }
 
 ///|
+priv struct ForEachEntry[T] {
+  scope : @delta.OwnerScope
+  slot : DynamicSlot
+  val_ref : Ref[T]
+  ver : @delta.Atom[Int32]
+}
+
+///|
+/// Non-virtualized keyed child list reconciler (`REQ-03`, `D-04`).
+/// Maintains an independent child `@delta.OwnerScope` and `DynamicSlot` per live key,
+/// deduplicates duplicate keys (keeping the first occurrence), updates surviving items
+/// in place through `getter()` without requiring `T : Eq`, and synchronizes the parent's
+/// complete flattened layout children so static siblings stay in exact order.
+pub fn[T, K : Hash + Eq] ViewCtx::for_each(
+  self : ViewCtx,
+  items : () -> Array[T],
+  key_of~ : (T) -> K,
+  render~ : (ViewCtx, K, () -> T) -> Unit,
+) -> Unit {
+  guard self.core.rt.try_create_child_scope(owner=self.owner)
+    is Some(slot_scope) else {
+    return
+  }
+  let core = self.core
+  let parent_view_id = self.parent_view_id
+  let parent_layout = self.parent_layout
+  let owner_slot_list = self.slot_list
+  let in_stack = self.in_stack
+  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [], }
+  owner_slot_list.push(ChildSlot::Dynamic(dyn_slot))
+  let entries : Map[K, ForEachEntry[T]] = Map([])
+  let active_keys : Array[K] = []
+  let items_fn : Ref[(() -> Array[T])?] = Ref(Some(items))
+  let key_of_fn : Ref[((T) -> K)?] = Ref(Some(key_of))
+  let render_fn : Ref[((ViewCtx, K, () -> T) -> Unit)?] = Ref(Some(render))
+  slot_scope.on_cleanup(() => {
+    items_fn.val = None
+    key_of_fn.val = None
+    render_fn.val = None
+    let scopes : Array[@delta.OwnerScope] = []
+    for _, entry in entries {
+      scopes.push(entry.scope)
+    }
+    entries.clear()
+    active_keys.clear()
+    for s in scopes {
+      s.dispose()
+    }
+    dyn_slot.slots.clear()
+    ignore(remove_dynamic_from_slots(owner_slot_list, dyn_slot.id))
+  })
+  ignore(
+    slot_scope.with_scope(() => {
+      @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+        let raw_items = match items_fn.val {
+          Some(f) => f()
+          None => return
+        }
+        core.rt.untrack(() => {
+          guard key_of_fn.val is Some(kf) else { return }
+          guard render_fn.val is Some(rf) else { return }
+          let next_keys : Array[K] = []
+          let next_vals : Map[K, T] = Map([])
+          for item in raw_items {
+            let k = kf(item)
+            if !next_vals.contains(k) {
+              next_keys.push(k)
+              next_vals[k] = item
+            }
+          }
+          let removed_keys : Array[K] = []
+          for k, _ in entries {
+            if !next_vals.contains(k) {
+              removed_keys.push(k)
+            }
+          }
+          let mut topology_changed = false
+          for k in removed_keys {
+            match entries.get(k) {
+              Some(entry) => {
+                entries.remove(k)
+                entry.scope.dispose()
+                entry.slot.slots.clear()
+                topology_changed = true
+              }
+              None => ()
+            }
+          }
+          core.rt.batch(() => {
+            for k in next_keys {
+              match (entries.get(k), next_vals.get(k)) {
+                (Some(entry), Some(v)) => {
+                  entry.val_ref.val = v
+                  entry.ver.set(entry.ver.peek() + 1)
+                }
+                _ => ()
+              }
+            }
+          })
+          let new_dyn_slots : Array[ChildSlot] = []
+          for k in next_keys {
+            match entries.get(k) {
+              Some(entry) => new_dyn_slots.push(ChildSlot::Dynamic(entry.slot))
+              None =>
+                match
+                  (
+                    next_vals.get(k),
+                    core.rt.try_create_child_scope(owner=slot_scope),
+                  ) {
+                  (Some(init_val), Some(child_scope)) => {
+                    let item_slot : DynamicSlot = {
+                      id: core.allocate_slot_id(),
+                      slots: [],
+                    }
+                    let val_ref : Ref[T] = Ref(init_val)
+                    let ver = child_scope.with_scope(() => {
+                      @delta.atom(core.rt, 0)
+                    })
+                    let getter : () -> T = () => {
+                      ignore(ver.get())
+                      val_ref.val
+                    }
+                    entries[k] = {
+                      scope: child_scope,
+                      slot: item_slot,
+                      val_ref,
+                      ver,
+                    }
+                    new_dyn_slots.push(ChildSlot::Dynamic(item_slot))
+                    let child_ctx : ViewCtx = {
+                      core,
+                      owner: child_scope,
+                      parent_view_id,
+                      parent_layout,
+                      slot_list: item_slot.slots,
+                      in_stack,
+                    }
+                    child_scope.with_scope(() => rf(child_ctx, k, getter))
+                    topology_changed = true
+                  }
+                  _ => ()
+                }
+            }
+          }
+          if !topology_changed {
+            if active_keys.length() != next_keys.length() {
+              topology_changed = true
+            } else {
+              for i = 0; i < next_keys.length(); i = i + 1 {
+                if active_keys[i] != next_keys[i] {
+                  topology_changed = true
+                  break
+                }
+              }
+            }
+          }
+          if topology_changed {
+            active_keys.clear()
+            dyn_slot.slots.clear()
+            for k in next_keys {
+              active_keys.push(k)
+            }
+            for s in new_dyn_slots {
+              dyn_slot.slots.push(s)
+            }
+            let flat_ids = core.flattened_children(parent_view_id)
+            let flat_layout_kids : Array[@layout.LayoutNodeId] = []
+            for vid in flat_ids {
+              match core.views.get(vid) {
+                Some(v) if v.layout_node.is_valid() =>
+                  flat_layout_kids.push(v.layout_node)
+                _ => ()
+              }
+            }
+            ignore(core.engine.set_children(parent_layout, flat_layout_kids))
+            core.topology_dirty = true
+          }
+        })
+      })
+    }),
+  )
+}
+
+///|
 fn make_base_record(
   id : Int32,
   kind : @ui_wire.ViewKind,
@@ -388,10 +572,14 @@ fn make_base_record(
     border_effect: None,
     opacity_effect: None,
     a11y_effect: None,
+    disabled_effect: None,
+    hidden_effect: None,
     text_color_effect: None,
     font_weight_effect: None,
     image_tint_effect: None,
     press_slot: None,
+    press_state_slot: None,
+    is_pressed: false,
     pointer_slot: None,
     image_loaded_slot: None,
     image_failed_slot: None,
@@ -551,6 +739,156 @@ fn bind_box_a11y_label(
     })
   })
   rec.a11y_effect = Some(eff)
+}
+
+///|
+fn set_box_test_id(core : UiCore, rec : ViewRecord, id : String) -> Unit {
+  if rec.visual.test_id != id {
+    rec.visual.test_id = id
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn set_box_disabled(core : UiCore, rec : ViewRecord, disabled : Bool) -> Unit {
+  if rec.visual.disabled != disabled {
+    rec.visual.disabled = disabled
+    core.dirty_box_styles[rec.id] = ()
+    if disabled && rec.is_pressed {
+      rec.is_pressed = false
+      match core.press_state_handlers.get(rec.id) {
+        Some(slot) => core.rt.untrack(() => ignore(slot.call(false)))
+        None => ()
+      }
+    }
+  }
+}
+
+///|
+fn bind_box_disabled(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> Bool,
+) -> Unit {
+  match rec.disabled_effect {
+    Some(h) => {
+      h.dispose()
+      rec.disabled_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_box_disabled(core, rec, getter())
+    })
+  })
+  rec.disabled_effect = Some(eff)
+}
+
+///|
+fn set_box_hidden(core : UiCore, rec : ViewRecord, hidden : Bool) -> Unit {
+  if rec.visual.hidden != hidden {
+    rec.visual.hidden = hidden
+    core.dirty_box_styles[rec.id] = ()
+    core.apply_view_layout_style(rec)
+    core.topology_dirty = true
+  }
+}
+
+///|
+fn bind_box_hidden(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> Bool,
+) -> Unit {
+  match rec.hidden_effect {
+    Some(h) => {
+      h.dispose()
+      rec.hidden_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_box_hidden(core, rec, getter())
+    })
+  })
+  rec.hidden_effect = Some(eff)
+}
+
+///|
+fn set_box_pressed_opacity(
+  core : UiCore,
+  rec : ViewRecord,
+  opacity : Double,
+) -> Unit {
+  let o = sanitize_opacity(opacity)
+  if rec.visual.pressed_opacity != o {
+    rec.visual.pressed_opacity = o
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn set_box_hit_slop_edges(
+  core : UiCore,
+  rec : ViewRecord,
+  top : Double,
+  left : Double,
+  bottom : Double,
+  right : Double,
+) -> Unit {
+  let t = sanitize_non_neg(top)
+  let l = sanitize_non_neg(left)
+  let b = sanitize_non_neg(bottom)
+  let r = sanitize_non_neg(right)
+  if rec.visual.hit_slop_top != t ||
+    rec.visual.hit_slop_left != l ||
+    rec.visual.hit_slop_bottom != b ||
+    rec.visual.hit_slop_right != r {
+    rec.visual.hit_slop_top = t
+    rec.visual.hit_slop_left = l
+    rec.visual.hit_slop_bottom = b
+    rec.visual.hit_slop_right = r
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn attach_press_handler(
+  core : UiCore,
+  rec : ViewRecord,
+  handler : () -> Unit,
+) -> Unit {
+  let slot_opt = bind_scoped_action(core.rt, rec.owner, rec.press_slot, handler)
+  rec.press_slot = slot_opt
+  match slot_opt {
+    Some(slot) => core.press_handlers[rec.id] = slot
+    None => ()
+  }
+}
+
+///|
+fn attach_press_state_handler(
+  core : UiCore,
+  rec : ViewRecord,
+  handler : (Bool) -> Unit,
+) -> Unit {
+  let slot_opt = bind_scoped_callback(
+    core.rt,
+    rec.owner,
+    rec.press_state_slot,
+    handler,
+  )
+  rec.press_state_slot = slot_opt
+  match slot_opt {
+    Some(slot) => core.press_state_handlers[rec.id] = slot
+    None => ()
+  }
+  if !rec.visual.pointer_events {
+    rec.visual.pointer_events = true
+    core.dirty_box_styles[rec.id] = ()
+  }
 }
 
 ///|
@@ -731,6 +1069,15 @@ pub fn box(ctx : ViewCtx) -> ContainerBuilder {
 }
 
 ///|
+/// Creates a keep-alive offstage container (`column(ctx)..bind_hidden(hidden)`).
+/// While `hidden()` is `true`, it occupies `0x0` layout space, sets
+/// `BOX_STYLE_FLAG_HIDDEN`, and freezes descendant `ScrollView`/`VirtualList`
+/// and text input state so restoring visibility preserves them (`REQ-04`, `D-05`).
+pub fn offstage(ctx : ViewCtx, hidden : () -> Bool) -> ContainerBuilder {
+  column(ctx)..bind_hidden(hidden)
+}
+
+///|
 pub fn ContainerBuilder::style(
   self : ContainerBuilder,
   s : @layout.BoxStyle,
@@ -852,6 +1199,59 @@ pub fn ContainerBuilder::clips_to_bounds(
 }
 
 ///|
+pub fn ContainerBuilder::blocks_pointer_events(
+  self : ContainerBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.visual.blocks_pointer_events != enabled => {
+      rec.visual.blocks_pointer_events = enabled
+      self.core.dirty_box_styles[rec.id] = ()
+    }
+    _ => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::hidden(
+  self : ContainerBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.hidden_effect {
+        Some(h) => {
+          h.dispose()
+          rec.hidden_effect = None
+        }
+        None => ()
+      }
+      set_box_hidden(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_hidden(
+  self : ContainerBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_hidden(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::test_id(self : ContainerBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 pub fn ContainerBuilder::opacity(
   self : ContainerBuilder,
   value : Double,
@@ -946,6 +1346,413 @@ pub fn ContainerBuilder::mount(self : ContainerBuilder) -> Unit {
 ///|
 /// Terminates a container cascade and returns its lightweight `ViewHandle`.
 pub fn ContainerBuilder::handle(self : ContainerBuilder) -> ViewHandle {
+  match self.record {
+    Some(rec) => { id: rec.id, }
+    None => ViewHandle::invalid()
+  }
+}
+
+///|
+/// Cascade (`..`) builder for nestable native pressable containers (`REQ-01`, `D-02`).
+pub struct PressableBuilder {
+  priv core : UiCore
+  priv record : ViewRecord?
+}
+
+///|
+/// Creates a Run-Once nestable interactive pressable container (`ViewKind::Pressable`,
+/// default `flex_column()`, `A11yRole::Button`, `pressed_opacity = 1.0`).
+pub fn pressable(ctx : ViewCtx) -> PressableBuilder {
+  match ctx.core.rt.try_create_child_scope(owner=ctx.owner) {
+    Some(scope) => {
+      let vid = ctx.core.allocate_view_id()
+      let default_style = @layout.flex_column()
+      let initial_style = if ctx.in_stack {
+        default_style.with_position(@layout.Position::Absolute)
+      } else {
+        default_style
+      }
+      let layout_node = ctx.core.engine.create_node(
+        style=initial_style,
+        user_tag=vid.to_uint64(),
+        owner=scope,
+      )
+      ctx.slot_list.push(ChildSlot::Direct(vid))
+      let sibling_idx = index_of_direct_in_slots(
+        ctx.core.parent_slots(ctx.parent_view_id),
+        vid,
+      )
+      ignore(
+        ctx.core.engine.insert_child_at(
+          ctx.parent_layout,
+          sibling_idx,
+          layout_node,
+        ),
+      )
+      let record = make_base_record(
+        vid,
+        @ui_wire.ViewKind::Pressable,
+        ctx.in_stack,
+        scope,
+        layout_node,
+        default_style,
+        @ui_wire.A11yRole::Button,
+      )
+      ctx.core.views[vid] = record
+      ctx.core.register_view_cleanup(record, ctx.slot_list)
+      ctx.core.topology_dirty = true
+      { core: ctx.core, record: Some(record), }
+    }
+    None => { core: ctx.core, record: None, }
+  }
+}
+
+///|
+pub fn PressableBuilder::style(
+  self : PressableBuilder,
+  s : @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => apply_container_or_button_style(self.core, rec, s)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_style(
+  self : PressableBuilder,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_container_or_button_style(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::position(
+  self : PressableBuilder,
+  pos : @layout.Position,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_explicit_position(self.core, rec, pos)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::background(
+  self : PressableBuilder,
+  color : Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.bg_effect {
+        Some(h) => {
+          h.dispose()
+          rec.bg_effect = None
+        }
+        None => ()
+      }
+      set_box_bg(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_background(
+  self : PressableBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_bg(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::border(
+  self : PressableBuilder,
+  color : Color,
+  width : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.border_effect {
+        Some(h) => {
+          h.dispose()
+          rec.border_effect = None
+        }
+        None => ()
+      }
+      set_box_border(self.core, rec, color, width)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_border(
+  self : PressableBuilder,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_border(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::corner_radius(
+  self : PressableBuilder,
+  radius : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_corner_radius(self.core, rec, radius)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::clips_to_bounds(
+  self : PressableBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.visual.clips_to_bounds != enabled => {
+      rec.visual.clips_to_bounds = enabled
+      self.core.dirty_box_styles[rec.id] = ()
+    }
+    _ => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::opacity(
+  self : PressableBuilder,
+  value : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_opacity(
+  self : PressableBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::a11y(
+  self : PressableBuilder,
+  role~ : @ui_wire.A11yRole = @ui_wire.A11yRole::Button,
+  label~ : String = "",
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_a11y(self.core, rec, role, label)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_a11y_label(
+  self : PressableBuilder,
+  getter : () -> String,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_a11y_label(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::test_id(self : PressableBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::disabled(
+  self : PressableBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.disabled_effect {
+        Some(h) => {
+          h.dispose()
+          rec.disabled_effect = None
+        }
+        None => ()
+      }
+      set_box_disabled(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_disabled(
+  self : PressableBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_disabled(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::hidden(
+  self : PressableBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.hidden_effect {
+        Some(h) => {
+          h.dispose()
+          rec.hidden_effect = None
+        }
+        None => ()
+      }
+      set_box_hidden(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_hidden(
+  self : PressableBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_hidden(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::pressed_opacity(
+  self : PressableBuilder,
+  value : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_pressed_opacity(self.core, rec, value)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::hit_slop(
+  self : PressableBuilder,
+  inset : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, inset, inset, inset, inset)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::hit_slop_edges(
+  self : PressableBuilder,
+  top~ : Double = 0.0,
+  left~ : Double = 0.0,
+  bottom~ : Double = 0.0,
+  right~ : Double = 0.0,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::on_press(
+  self : PressableBuilder,
+  handler : () -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => attach_press_handler(self.core, rec, handler)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::on_press_state(
+  self : PressableBuilder,
+  handler : (Bool) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => attach_press_state_handler(self.core, rec, handler)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::on_pointer(
+  self : PressableBuilder,
+  handler : (PointerEvent) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => attach_pointer_handler(self.core, rec, handler)
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::children(
+  self : PressableBuilder,
+  build : (ViewCtx) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.layout_node.is_valid() => {
+      let child_ctx : ViewCtx = {
+        core: self.core,
+        owner: rec.owner,
+        parent_view_id: rec.id,
+        parent_layout: rec.layout_node,
+        slot_list: rec.slots,
+        in_stack: false,
+      }
+      self.core.rt.untrack(() => rec.owner.with_scope(() => build(child_ctx)))
+    }
+    _ => ()
+  }
+}
+
+///|
+/// Terminates a pressable cascade with `Unit` (zero `ignore(...)` warnings).
+pub fn PressableBuilder::mount(self : PressableBuilder) -> Unit {
+  ignore(self)
+}
+
+///|
+/// Terminates a pressable cascade and returns its lightweight `ViewHandle`.
+pub fn PressableBuilder::handle(self : PressableBuilder) -> ViewHandle {
   match self.record {
     Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
@@ -1337,6 +2144,14 @@ pub fn TextBuilder::bind_a11y_label(
 }
 
 ///|
+pub fn TextBuilder::test_id(self : TextBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 pub fn TextBuilder::mount(self : TextBuilder) -> Unit {
   ignore(self)
 }
@@ -1401,6 +2216,15 @@ pub fn button(ctx : ViewCtx, label : () -> String) -> ButtonBuilder {
       record.visual.bg_rgba = Color::rgb(37, 99, 235).to_rgba_u32()
       record.visual.corner_radius = 8.0
       record.text_rgba = Color::white().to_rgba_u32()
+      record.text_align = TextAlign::Center
+      let init_family = @ui_wire.encode_text_layout_meta(
+        record.base_font_family,
+        record.text_align.to_code(),
+        record.text_ellipsis,
+      )
+      record.text_style.val = record.text_style.val.with_font_family(
+        init_family,
+      )
       record.text_fn = bind_scoped_cell(
         ctx.core.rt,
         scope,
@@ -1460,7 +2284,16 @@ pub fn ButtonBuilder::text_style(
 ) -> Unit {
   match self.record {
     Some(rec) => {
-      rec.text_style.val = ts
+      let (clean_family, _, _) = @ui_wire.decode_text_layout_meta(
+        ts.font_family(),
+      )
+      rec.base_font_family = clean_family
+      let encoded_family = @ui_wire.encode_text_layout_meta(
+        rec.base_font_family,
+        rec.text_align.to_code(),
+        rec.text_ellipsis,
+      )
+      rec.text_style.val = ts.with_font_family(encoded_family)
       refresh_text_binding(self.core, rec)
     }
     None => ()
@@ -1475,6 +2308,99 @@ pub fn ButtonBuilder::font_size(self : ButtonBuilder, size : Double) -> Unit {
       refresh_text_binding(self.core, rec)
     }
     None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::font_weight(
+  self : ButtonBuilder,
+  weight : FontWeight,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.font_weight_effect {
+        Some(h) => {
+          h.dispose()
+          rec.font_weight_effect = None
+        }
+        None => ()
+      }
+      let next_w = @layout.FontWeight::new(weight.to_code())
+      if rec.text_style.val.font_weight() != next_w {
+        rec.text_style.val = rec.text_style.val.with_font_weight(next_w)
+        refresh_text_binding(self.core, rec)
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_font_weight(
+  self : ButtonBuilder,
+  getter : () -> FontWeight,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.font_weight_effect {
+        Some(h) => {
+          h.dispose()
+          rec.font_weight_effect = None
+        }
+        None => ()
+      }
+      let core = self.core
+      let eff = rec.owner.with_scope(() => {
+        @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+          let next_w = @layout.FontWeight::new(getter().to_code())
+          if rec.text_style.val.font_weight() != next_w {
+            rec.text_style.val = rec.text_style.val.with_font_weight(next_w)
+            core.rt.untrack(() => refresh_text_binding(core, rec))
+          }
+        })
+      })
+      rec.font_weight_effect = Some(eff)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::text_align(
+  self : ButtonBuilder,
+  align : TextAlign,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.text_align != align => {
+      rec.text_align = align
+      apply_text_style_meta(self.core, rec)
+    }
+    _ => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::max_lines(self : ButtonBuilder, lines : Int32) -> Unit {
+  match self.record {
+    Some(rec) => {
+      let next_ml : Int32? = if lines > 0 { Some(lines) } else { None }
+      if rec.text_style.val.max_lines() != next_ml {
+        rec.text_style.val = rec.text_style.val.with_max_lines(next_ml)
+        refresh_text_binding(self.core, rec)
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::ellipsis(self : ButtonBuilder, enabled : Bool) -> Unit {
+  match self.record {
+    Some(rec) if rec.text_ellipsis != enabled => {
+      rec.text_ellipsis = enabled
+      apply_text_style_meta(self.core, rec)
+    }
+    _ => ()
   }
 }
 
@@ -1629,24 +2555,83 @@ pub fn ButtonBuilder::bind_a11y_label(
 }
 
 ///|
+pub fn ButtonBuilder::test_id(self : ButtonBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::disabled(self : ButtonBuilder, enabled : Bool) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.disabled_effect {
+        Some(h) => {
+          h.dispose()
+          rec.disabled_effect = None
+        }
+        None => ()
+      }
+      set_box_disabled(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_disabled(
+  self : ButtonBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_disabled(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::pressed_opacity(
+  self : ButtonBuilder,
+  value : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_pressed_opacity(self.core, rec, value)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::hit_slop(self : ButtonBuilder, inset : Double) -> Unit {
+  match self.record {
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, inset, inset, inset, inset)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::hit_slop_edges(
+  self : ButtonBuilder,
+  top~ : Double = 0.0,
+  left~ : Double = 0.0,
+  bottom~ : Double = 0.0,
+  right~ : Double = 0.0,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
+    None => ()
+  }
+}
+
+///|
 pub fn ButtonBuilder::on_press(
   self : ButtonBuilder,
   handler : () -> Unit,
 ) -> Unit {
   match self.record {
-    Some(rec) => {
-      let slot_opt = bind_scoped_action(
-        self.core.rt,
-        rec.owner,
-        rec.press_slot,
-        handler,
-      )
-      rec.press_slot = slot_opt
-      match slot_opt {
-        Some(slot) => self.core.press_handlers[rec.id] = slot
-        None => ()
-      }
-    }
+    Some(rec) => attach_press_handler(self.core, rec, handler)
     None => ()
   }
 }
@@ -2017,6 +3002,14 @@ pub fn ImageBuilder::on_failed(
         None => ()
       }
     }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::test_id(self : ImageBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
     None => ()
   }
 }

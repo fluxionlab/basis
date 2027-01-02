@@ -307,7 +307,18 @@ fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
       if units < 0 || units > (MAX_ALIGNED_LEN - 56) / 2 {
         raise WireError::InvalidPayload("SetBoxStyle label length overflow")
       }
-      checked_align8(56 + units * 2)
+      let base_len = checked_align8(56 + units * 2)
+      if !style.has_ext() {
+        base_len
+      } else {
+        let tid_units = style.test_id().length()
+        if tid_units < 0 ||
+          base_len > MAX_ALIGNED_LEN - 48 ||
+          tid_units > (MAX_ALIGNED_LEN - base_len - 48) / 2 {
+          raise WireError::InvalidPayload("SetBoxStyle ext length overflow")
+        }
+        checked_align8(base_len + 48 + tid_units * 2)
+      }
     }
     SetShapedText(text~, ..) => {
       let units = text.text().length()
@@ -422,6 +433,7 @@ fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
         raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")
       }
       validate_utf16_string(style.a11y_label())
+      validate_utf16_string(style.test_id())
     }
     SetShapedText(view_id~, text~) => {
       if view_id <= 0 {
@@ -621,6 +633,7 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
       SetBoxStyle(view_id~, style~) => {
         let label = style.a11y_label()
         let units = label.length()
+        let has_ext = style.has_ext()
         buf.write_int_le(view_id)
         write_u32_le(buf, style.bg_rgba())
         write_u32_le(buf, style.border_rgba())
@@ -636,10 +649,37 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         if style.clips_to_bounds() {
           box_flags = box_flags | BOX_STYLE_FLAG_CLIPS_TO_BOUNDS
         }
+        if style.blocks_pointer_events() {
+          box_flags = box_flags | BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS
+        }
+        if style.disabled() {
+          box_flags = box_flags | BOX_STYLE_FLAG_DISABLED
+        }
+        if style.hidden() {
+          box_flags = box_flags | BOX_STYLE_FLAG_HIDDEN
+        }
+        if has_ext {
+          box_flags = box_flags | BOX_STYLE_FLAG_HAS_EXT
+        }
         buf.write_int_le(box_flags)
         buf.write_string_utf16le(label)
-        let raw_len = 56 + units * 2
-        write_zero_pad(buf, rec_len - raw_len)
+        let raw_base = 56 + units * 2
+        let base_len = checked_align8(raw_base)
+        write_zero_pad(buf, base_len - raw_base)
+        if has_ext {
+          let tid = style.test_id()
+          let tid_units = tid.length()
+          buf.write_double_le(style.hit_slop_top())
+          buf.write_double_le(style.hit_slop_left())
+          buf.write_double_le(style.hit_slop_bottom())
+          buf.write_double_le(style.hit_slop_right())
+          buf.write_double_le(style.pressed_opacity())
+          buf.write_int_le(tid_units)
+          buf.write_int_le(0)
+          buf.write_string_utf16le(tid)
+          let raw_total = base_len + 48 + tid_units * 2
+          write_zero_pad(buf, rec_len - raw_total)
+        }
       }
       SetShapedText(view_id~, text~) => {
         let str = text.text()
@@ -958,12 +998,53 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         if (box_flags & BOX_STYLE_FLAGS_VALID_MASK.lnot()) != 0 {
           raise WireError::NonZeroReserved(offset + 52)
         }
-        let a11y_label = decode_utf16le_slice(
-          bytes,
-          offset + 56,
-          units,
-          rec_end,
-        )
+        let has_ext = (box_flags & BOX_STYLE_FLAG_HAS_EXT) != 0
+        let (
+          a11y_label,
+          hit_slop_top,
+          hit_slop_left,
+          hit_slop_bottom,
+          hit_slop_right,
+          pressed_opacity,
+          test_id,
+        ) = if !has_ext {
+          let lbl = decode_utf16le_slice(bytes, offset + 56, units, rec_end)
+          (lbl, 0.0, 0.0, 0.0, 0.0, 1.0, "")
+        } else {
+          if units < 0 {
+            raise WireError::InvalidPayload("negative utf16 unit count")
+          }
+          let avail = rec_end - (offset + 56)
+          if avail < 0 || units > avail / 2 {
+            raise WireError::RecordTruncated(offset + 56)
+          }
+          let label_aligned = checked_align8(units * 2)
+          if label_aligned > avail {
+            raise WireError::RecordTruncated(offset + 56)
+          }
+          let ext_start = offset + 56 + label_aligned
+          let lbl = decode_utf16le_slice(bytes, offset + 56, units, ext_start)
+          if rec_end - ext_start < 48 {
+            raise WireError::RecordTruncated(ext_start)
+          }
+          let hs_top = read_f64_le(bytes, ext_start)
+          let hs_left = read_f64_le(bytes, ext_start + 8)
+          let hs_bottom = read_f64_le(bytes, ext_start + 16)
+          let hs_right = read_f64_le(bytes, ext_start + 24)
+          let p_opacity = read_f64_le(bytes, ext_start + 32)
+          let tid_units = read_i32_le(bytes, ext_start + 40)
+          let ext_reserved = read_i32_le(bytes, ext_start + 44)
+          if ext_reserved != 0 {
+            raise WireError::NonZeroReserved(ext_start + 44)
+          }
+          let tid = decode_utf16le_slice(
+            bytes,
+            ext_start + 48,
+            tid_units,
+            rec_end,
+          )
+          (lbl, hs_top, hs_left, hs_bottom, hs_right, p_opacity, tid)
+        }
         match
           WireBoxStyle::try_new(
             bg_rgba~,
@@ -975,6 +1056,18 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
             a11y_label~,
             pointer_events=(box_flags & BOX_STYLE_FLAG_POINTER_EVENTS) != 0,
             clips_to_bounds=(box_flags & BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0,
+            blocks_pointer_events=(
+                box_flags & BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS
+              ) !=
+              0,
+            disabled=(box_flags & BOX_STYLE_FLAG_DISABLED) != 0,
+            hidden=(box_flags & BOX_STYLE_FLAG_HIDDEN) != 0,
+            hit_slop_top~,
+            hit_slop_left~,
+            hit_slop_bottom~,
+            hit_slop_right~,
+            pressed_opacity~,
+            test_id~,
           ) {
           Some(style) => DownlinkOp::SetBoxStyle(view_id~, style~)
           None => raise WireError::InvalidPayload("invalid SetBoxStyle values")

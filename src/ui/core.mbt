@@ -27,6 +27,15 @@ priv struct BoxVisualState {
   mut a11y_label : String
   mut pointer_events : Bool
   mut clips_to_bounds : Bool
+  mut blocks_pointer_events : Bool
+  mut disabled : Bool
+  mut hidden : Bool
+  mut hit_slop_top : Double
+  mut hit_slop_left : Double
+  mut hit_slop_bottom : Double
+  mut hit_slop_right : Double
+  mut pressed_opacity : Double
+  mut test_id : String
 }
 
 ///|
@@ -41,6 +50,15 @@ fn BoxVisualState::default(role : @ui_wire.A11yRole) -> BoxVisualState {
     a11y_label: "",
     pointer_events: false,
     clips_to_bounds: false,
+    blocks_pointer_events: false,
+    disabled: false,
+    hidden: false,
+    hit_slop_top: 0.0,
+    hit_slop_left: 0.0,
+    hit_slop_bottom: 0.0,
+    hit_slop_right: 0.0,
+    pressed_opacity: 1.0,
+    test_id: "",
   }
 }
 
@@ -56,6 +74,15 @@ fn BoxVisualState::to_wire(self : BoxVisualState) -> @ui_wire.WireBoxStyle {
     a11y_label=self.a11y_label,
     pointer_events=self.pointer_events,
     clips_to_bounds=self.clips_to_bounds,
+    blocks_pointer_events=self.blocks_pointer_events,
+    disabled=self.disabled,
+    hidden=self.hidden,
+    hit_slop_top=self.hit_slop_top,
+    hit_slop_left=self.hit_slop_left,
+    hit_slop_bottom=self.hit_slop_bottom,
+    hit_slop_right=self.hit_slop_right,
+    pressed_opacity=self.pressed_opacity,
+    test_id=self.test_id,
   )
 }
 
@@ -261,10 +288,14 @@ priv struct ViewRecord {
   mut border_effect : @delta.EffectHandle?
   mut opacity_effect : @delta.EffectHandle?
   mut a11y_effect : @delta.EffectHandle?
+  mut disabled_effect : @delta.EffectHandle?
+  mut hidden_effect : @delta.EffectHandle?
   mut text_color_effect : @delta.EffectHandle?
   mut font_weight_effect : @delta.EffectHandle?
   mut image_tint_effect : @delta.EffectHandle?
   mut press_slot : @delta.ScopedAction?
+  mut press_state_slot : @delta.ScopedCallback[Bool, Unit]?
+  mut is_pressed : Bool
   mut pointer_slot : @delta.ScopedCallback[PointerEvent, Unit]?
   mut image_loaded_slot : @delta.ScopedCallback[(Double, Double), Unit]?
   mut image_failed_slot : @delta.ScopedAction?
@@ -411,6 +442,7 @@ priv struct UiCore {
   views : Map[Int32, ViewRecord]
   root_slots : Array[ChildSlot]
   press_handlers : Map[Int32, @delta.ScopedAction]
+  press_state_handlers : Map[Int32, @delta.ScopedCallback[Bool, Unit]]
   pointer_handlers : Map[Int32, @delta.ScopedCallback[PointerEvent, Unit]]
   image_loaded_handlers : Map[
     Int32,
@@ -602,7 +634,98 @@ fn UiCore::resolve_box_style(
       None => style = style.with_overflow_y(@layout.Overflow::Scroll)
     }
   }
+  if record.visual.hidden {
+    style = style.with_display(@layout.Display::None)
+  }
   style
+}
+
+///|
+fn UiCore::apply_view_layout_style(self : UiCore, record : ViewRecord) -> Unit {
+  guard record.layout_node.is_valid() else { return }
+  self.rt.untrack(() => {
+    match record.style_source.val {
+      Static(s) =>
+        ignore(
+          self.engine.set_style(
+            record.layout_node,
+            UiCore::resolve_box_style(record, s),
+          ),
+        )
+      Reactive(getter) =>
+        record.owner.with_scope(() => {
+          ignore(
+            self.engine.bind_style(
+              record.layout_node,
+              scheduler=self.scheduler,
+              () => {
+                let s = getter()
+                record.base_style.val = s
+                UiCore::resolve_box_style(record, s)
+              },
+            ),
+          )
+        })
+    }
+  })
+}
+
+///|
+fn UiCore::collect_effectively_hidden(self : UiCore) -> Map[Int32, Unit] {
+  let hidden : Map[Int32, Unit] = Map([])
+  fn walk(parent_id : Int32, anc_hidden : Bool) -> Unit {
+    let kids = self.flattened_children(parent_id)
+    for cid in kids {
+      match self.views.get(cid) {
+        Some(v) => {
+          let is_hidden = anc_hidden || v.visual.hidden
+          if is_hidden {
+            hidden[cid] = ()
+          }
+          walk(cid, is_hidden)
+        }
+        None => ()
+      }
+    }
+  }
+  walk(0, false)
+  hidden
+}
+
+///|
+fn UiCore::is_view_effectively_hidden(self : UiCore, target_id : Int32) -> Bool {
+  fn walk(parent_id : Int32, anc_hidden : Bool) -> Bool? {
+    let kids = self.flattened_children(parent_id)
+    for cid in kids {
+      match self.views.get(cid) {
+        Some(v) => {
+          let is_hidden = anc_hidden || v.visual.hidden
+          if cid == target_id {
+            return Some(is_hidden)
+          }
+          match walk(cid, is_hidden) {
+            Some(res) => return Some(res)
+            None => ()
+          }
+        }
+        None => ()
+      }
+    }
+    None
+  }
+  walk(0, false).unwrap_or(false)
+}
+
+///|
+fn has_nonzero_scroll_state(record : ViewRecord) -> Bool {
+  match record.scroll_state {
+    Some(ss) =>
+      ss.content_width > 0.0 ||
+      ss.content_height > 0.0 ||
+      ss.offset_x > 0.0 ||
+      ss.offset_y > 0.0
+    None => false
+  }
 }
 
 ///|
@@ -830,6 +953,8 @@ fn UiCore::register_view_cleanup(
     record.border_effect = None
     record.opacity_effect = None
     record.a11y_effect = None
+    record.disabled_effect = None
+    record.hidden_effect = None
     record.text_color_effect = None
     record.font_weight_effect = None
     record.image_tint_effect = None
@@ -844,6 +969,12 @@ fn UiCore::register_view_cleanup(
       None => ()
     }
     record.press_slot = None
+    match record.press_state_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.press_state_slot = None
+    record.is_pressed = false
     match record.pointer_slot {
       Some(s) => s.clear()
       None => ()
@@ -902,6 +1033,7 @@ fn UiCore::register_view_cleanup(
       None => ()
     }
     self.press_handlers.remove(vid)
+    self.press_state_handlers.remove(vid)
     self.pointer_handlers.remove(vid)
     self.image_loaded_handlers.remove(vid)
     self.image_failed_handlers.remove(vid)
@@ -1224,6 +1356,8 @@ fn UiCore::rebuild_confirmed_snapshot(
   self : UiCore,
   frame_seq : Int32,
   preorder : Array[Int32],
+  hidden_set : Map[Int32, Unit],
+  full_sync : Bool,
   canvas_active_texts : Map[Int32, Array[Int32]],
   canvas_a11y : Map[Int32, Array[@ui_wire.WireCanvasA11yNode]],
 ) -> Unit {
@@ -1234,9 +1368,16 @@ fn UiCore::rebuild_confirmed_snapshot(
   for vid in preorder {
     match self.views.get(vid) {
       Some(v) => {
-        match v.scroll_state {
-          Some(ss) => ss.pending_offset_correction = false
-          None => ()
+        let freeze_scroll_view = hidden_set.contains(vid) &&
+          v.kind == @ui_wire.ViewKind::ScrollView
+        let emit_frozen_scroll_sync = freeze_scroll_view &&
+          full_sync &&
+          has_nonzero_scroll_state(v)
+        if !freeze_scroll_view || emit_frozen_scroll_sync {
+          match v.scroll_state {
+            Some(ss) => ss.pending_offset_correction = false
+            None => ()
+          }
         }
         match v.text_input {
           Some(ti) => ti.apply_text_selection = false
@@ -1259,13 +1400,29 @@ fn UiCore::rebuild_confirmed_snapshot(
               None => []
             }
         }
+        let rect_opt = if freeze_scroll_view {
+          match prev_cv {
+            Some(p) => p.rect
+            None => None
+          }
+        } else {
+          Some(self.current_view_rect(v))
+        }
+        let scroll_props_opt = if freeze_scroll_view && !emit_frozen_scroll_sync {
+          match prev_cv {
+            Some(p) => p.scroll_props
+            None => None
+          }
+        } else {
+          UiCore::current_view_scroll_props(v)
+        }
         self.confirmed.views[vid] = {
           children: self.flattened_children(vid),
-          rect: Some(self.current_view_rect(v)),
+          rect: rect_opt,
           box_style: Some(v.visual.to_wire()),
           shaped_text: self.current_view_shaped_text(v),
           image: UiCore::current_view_image(v),
-          scroll_props: UiCore::current_view_scroll_props(v),
+          scroll_props: scroll_props_opt,
           text_input_props: self.current_view_text_input_props(v),
           nav_overlay_props: self.current_view_nav_overlay_props(
             v,
@@ -1365,31 +1522,98 @@ fn UiCore::dispatch_single_event(
   self.last_event_seq = event.event_seq
   match event.kind {
     Press =>
-      match self.press_handlers.get(event.view_id) {
-        Some(slot) => slot.run()
-        None => false
+      match self.views.get(event.view_id) {
+        Some(v) if v.visual.disabled => false
+        _ =>
+          match self.press_handlers.get(event.view_id) {
+            Some(slot) => slot.run()
+            None => false
+          }
       }
-    PointerDown(pt) =>
+    PointerDown(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if !v.is_pressed =>
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) => {
+              v.is_pressed = true
+              if slot.call(true) is Some(_) {
+                handled = true
+              }
+            }
+            None => ()
+          }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
-    PointerUp(pt) =>
+      handled
+    }
+    PointerUp(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if v.is_pressed => {
+          v.is_pressed = false
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) => if slot.call(false) is Some(_) { handled = true }
+            None => ()
+          }
+        }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
-    PointerCancel(pt) =>
+      handled
+    }
+    PointerCancel(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if v.is_pressed => {
+          v.is_pressed = false
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) => if slot.call(false) is Some(_) { handled = true }
+            None => ()
+          }
+        }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
+      handled
+    }
     ImageLoaded(request_id~, size~) =>
       match self.views.get(event.view_id) {
         Some(v) if v.kind == @ui_wire.ViewKind::Image &&
@@ -1553,7 +1777,7 @@ fn UiCore::reorder_children_internal(
     None => return false
   }
   match parent.kind {
-    Column | Row | Stack | Box => ()
+    Column | Row | Stack | Box | Pressable => ()
     ScrollView => if self.virtual_lists.contains(parent_id) { return false }
     Text
     | Button
@@ -1712,6 +1936,7 @@ pub fn UiApp::mount(
     views: {},
     root_slots: [],
     press_handlers: {},
+    press_state_handlers: {},
     pointer_handlers: {},
     image_loaded_handlers: {},
     image_failed_handlers: {},
@@ -1874,7 +2099,10 @@ fn UiCore::clamp_plain_scroll_offset(
 }
 
 ///|
-fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
+fn UiCore::sync_plain_scroll_views(
+  self : UiCore,
+  hidden_set : Map[Int32, Unit],
+) -> Unit {
   // Single preorder traversal to locate the first focused text input inside each
   // nearest ancestor plain vertical `scroll_view` (excluding `virtual_list`, D-08).
   let focused_by_sv : Map[Int32, (Double, Double, Double, Double)] = Map([])
@@ -1888,6 +2116,9 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
   ) -> Unit {
     let kids = self.flattened_children(parent_id)
     for cid in kids {
+      if hidden_set.contains(cid) {
+        continue
+      }
       match self.views.get(cid) {
         Some(v) =>
           match self.engine.committed_frame(v.layout_node) {
@@ -1938,6 +2169,9 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
     walk(0, 0.0, 0, 0.0, 0.0, 0.0)
   }
   for vid, v in self.views {
+    if hidden_set.contains(vid) {
+      continue
+    }
     if v.kind == @ui_wire.ViewKind::ScrollView {
       match v.scroll_state {
         Some(ss) if !ss.has_custom_content_size =>
@@ -2027,9 +2261,14 @@ pub fn UiApp::flush(
   }
   c.scheduler.flush()
   // Prepare virtual lists (consume RxList patches, update windows if viewport known).
+  // Skip any `virtual_list` inside an effectively hidden subtree to freeze state (`REQ-04`, `D-05`).
+  let mut hidden_set = c.collect_effectively_hidden()
   let vl_ids = c.sorted_virtual_list_ids()
   let mut vl_changed_before = false
   for vid in vl_ids {
+    if hidden_set.contains(vid) {
+      continue
+    }
     match c.virtual_lists.get(vid) {
       Some(hook) => if (hook.prepare_pass)() { vl_changed_before = true }
       None => ()
@@ -2038,6 +2277,7 @@ pub fn UiApp::flush(
   if vl_changed_before {
     c.topology_dirty = true
     c.scheduler.flush()
+    hidden_set = c.collect_effectively_hidden()
   }
   let need_layout = c.viewport_dirty ||
     c.topology_dirty ||
@@ -2068,6 +2308,9 @@ pub fn UiApp::flush(
       let mut any_reconciled = false
       let current_vl_ids = c.sorted_virtual_list_ids()
       for vid in current_vl_ids {
+        if hidden_set.contains(vid) {
+          continue
+        }
         match c.virtual_lists.get(vid) {
           Some(hook) =>
             if (hook.measure_and_reconcile_pass)() {
@@ -2084,17 +2327,21 @@ pub fn UiApp::flush(
         break
       }
       c.scheduler.flush()
+      hidden_set = c.collect_effectively_hidden()
     }
-    c.sync_plain_scroll_views()
+    c.sync_plain_scroll_views(hidden_set)
     c.plain_scroll_kb_dirty = false
     for vid in c.sorted_virtual_list_ids() {
+      if hidden_set.contains(vid) {
+        continue
+      }
       match c.virtual_lists.get(vid) {
         Some(hook) => (hook.finalize_scroll_props)()
         None => ()
       }
     }
   } else if c.plain_scroll_kb_dirty && c.has_computed_layout_once {
-    c.sync_plain_scroll_views()
+    c.sync_plain_scroll_views(hidden_set)
     c.plain_scroll_kb_dirty = false
   }
   let ops : Array[@ui_wire.DownlinkOp] = []
@@ -2162,6 +2409,8 @@ pub fn UiApp::flush(
     for vid in preorder {
       match c.views.get(vid) {
         Some(v) => {
+          let freeze_scroll_view = hidden_set.contains(vid) &&
+            v.kind == @ui_wire.ViewKind::ScrollView
           let rect = c.current_view_rect(v)
           ops.push(
             @ui_wire.DownlinkOp::SetBoxStyle(
@@ -2186,13 +2435,15 @@ pub fn UiApp::flush(
               )
             None => ()
           }
-          match
-            UiCore::current_view_scroll_props(v, force_offset_correction=true) {
-            Some(sp) =>
-              ops.push(
-                @ui_wire.DownlinkOp::SetScrollProps(view_id=vid, props=sp),
-              )
-            None => ()
+          if !freeze_scroll_view || has_nonzero_scroll_state(v) {
+            match
+              UiCore::current_view_scroll_props(v, force_offset_correction=true) {
+              Some(sp) =>
+                ops.push(
+                  @ui_wire.DownlinkOp::SetScrollProps(view_id=vid, props=sp),
+                )
+              None => ()
+            }
           }
           match c.current_view_text_input_props(v, force_apply=true) {
             Some(tip) =>
@@ -2217,7 +2468,9 @@ pub fn UiApp::flush(
               )
             None => ()
           }
-          ops.push(@ui_wire.DownlinkOp::SetLayoutFrame(view_id=vid, rect~))
+          if !freeze_scroll_view {
+            ops.push(@ui_wire.DownlinkOp::SetLayoutFrame(view_id=vid, rect~))
+          }
         }
         None => ()
       }
@@ -2349,7 +2602,7 @@ pub fn UiApp::flush(
               _ => ()
             }
           }
-          if c.dirty_scroll_props.contains(vid) {
+          if c.dirty_scroll_props.contains(vid) && !hidden_set.contains(vid) {
             match UiCore::current_view_scroll_props(v) {
               Some(next_sp) if conf.scroll_props != Some(next_sp) =>
                 ops.push(
@@ -2526,22 +2779,26 @@ pub fn UiApp::flush(
             }
             None => ()
           }
-          match UiCore::current_view_scroll_props(v) {
-            Some(next_sp) => {
-              let sp_changed = match conf {
-                Some(cv) => cv.scroll_props != Some(next_sp)
-                None => true
+          let freeze_scroll_view = hidden_set.contains(vid) &&
+            v.kind == @ui_wire.ViewKind::ScrollView
+          if !freeze_scroll_view {
+            match UiCore::current_view_scroll_props(v) {
+              Some(next_sp) => {
+                let sp_changed = match conf {
+                  Some(cv) => cv.scroll_props != Some(next_sp)
+                  None => true
+                }
+                if sp_changed {
+                  ops.push(
+                    @ui_wire.DownlinkOp::SetScrollProps(
+                      view_id=vid,
+                      props=next_sp,
+                    ),
+                  )
+                }
               }
-              if sp_changed {
-                ops.push(
-                  @ui_wire.DownlinkOp::SetScrollProps(
-                    view_id=vid,
-                    props=next_sp,
-                  ),
-                )
-              }
+              None => ()
             }
-            None => ()
           }
           match c.current_view_text_input_props(v, force_apply=is_new_view) {
             Some(next_tip) => {
@@ -2593,14 +2850,16 @@ pub fn UiApp::flush(
               }
             None => ()
           }
-          let rect_changed = match conf {
-            Some(cv) => cv.rect != Some(next_rect)
-            None => true
-          }
-          if rect_changed {
-            ops.push(
-              @ui_wire.DownlinkOp::SetLayoutFrame(view_id=vid, rect=next_rect),
-            )
+          if !freeze_scroll_view {
+            let rect_changed = match conf {
+              Some(cv) => cv.rect != Some(next_rect)
+              None => true
+            }
+            if rect_changed {
+              ops.push(
+                @ui_wire.DownlinkOp::SetLayoutFrame(view_id=vid, rect=next_rect),
+              )
+            }
           }
         }
         None => ()
@@ -2789,7 +3048,12 @@ pub fn UiApp::flush(
       }
     } else {
       c.rebuild_confirmed_snapshot(
-        frame_seq, preorder, emitted_canvas_texts, emitted_canvas_a11y,
+        frame_seq,
+        preorder,
+        hidden_set,
+        c.needs_full_sync,
+        emitted_canvas_texts,
+        emitted_canvas_a11y,
       )
     }
     c.sync_confirmed_registered_images()
@@ -2933,6 +3197,13 @@ pub fn UiApp::reconnect(
       None => ()
     }
     // D-03 / B-01: reset native_version = 0 and clear old pending_write while preserving live_state.
+    if v.is_pressed {
+      v.is_pressed = false
+      match c.press_state_handlers.get(v.id) {
+        Some(slot) => ignore(slot.call(false))
+        None => ()
+      }
+    }
     match v.text_input {
       Some(ti) => {
         ti.native_version = 0
@@ -3097,6 +3368,11 @@ pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
       count = count + 1
     }
   }
+  for _, s in self.core.press_state_handlers {
+    if s.is_alive() {
+      count = count + 1
+    }
+  }
   for _, s in self.core.pointer_handlers {
     if s.is_alive() {
       count = count + 1
@@ -3186,6 +3462,7 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.active_callback_slot_count() == 0 &&
   self.core.virtual_lists.is_empty() &&
   self.core.press_handlers.is_empty() &&
+  self.core.press_state_handlers.is_empty() &&
   self.core.pointer_handlers.is_empty() &&
   self.core.image_loaded_handlers.is_empty() &&
   self.core.image_failed_handlers.is_empty() &&
@@ -3435,7 +3712,22 @@ pub fn UiApp::scroll_to(
               c.notify_dirty_outside_flush()
             }
             None => {
-              let (nx, ny) = c.clamp_plain_scroll_offset(v, ss, x, y)
+              let (nx, ny) = if c.is_view_effectively_hidden(vid) {
+                (
+                  if ss.horizontal_enabled {
+                    sanitize_non_neg(x)
+                  } else {
+                    0.0
+                  },
+                  if ss.vertical_enabled {
+                    sanitize_non_neg(y)
+                  } else {
+                    0.0
+                  },
+                )
+              } else {
+                c.clamp_plain_scroll_offset(v, ss, x, y)
+              }
               ss.offset_x = nx
               ss.offset_y = ny
               ss.pending_offset_correction = true

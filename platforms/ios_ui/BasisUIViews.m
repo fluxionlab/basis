@@ -92,6 +92,27 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     }
 }
 
+static double sanitizePressedOpacity(double value) {
+    if (!isfinite(value)) {
+        return 1.0;
+    }
+    if (value < 0.0) {
+        return 0.0;
+    }
+    if (value > 1.0) {
+        return 1.0;
+    }
+    return value;
+}
+
+static UIEdgeInsets sanitizeHitSlop(UIEdgeInsets insets) {
+    return UIEdgeInsetsMake(
+        (CGFloat)sanitizeNonNegDouble((double)insets.top),
+        (CGFloat)sanitizeNonNegDouble((double)insets.left),
+        (CGFloat)sanitizeNonNegDouble((double)insets.bottom),
+        (CGFloat)sanitizeNonNegDouble((double)insets.right));
+}
+
 @implementation BasisUINodeView
 
 - (instancetype)initWithViewId:(int32_t)viewId
@@ -103,6 +124,10 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         _viewKind = kind;
         _parentViewId = -1;
         _a11yRole = BASIS_UI_A11Y_NONE;
+        _baseOpacity = 1.0;
+        _pressedOpacity = 1.0;
+        _hitSlop = UIEdgeInsetsZero;
+        _testId = @"";
         _hostSink = hostSink;
         self.opaque = NO;
         self.backgroundColor = BasisUIColorFromRGBA(0U);
@@ -111,6 +136,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         self.layer.cornerRadius = 0.0;
         self.alpha = 1.0;
         self.accessibilityLabel = @"";
+        self.accessibilityIdentifier = nil;
         self.isAccessibilityElement = NO;
         self.accessibilityTraits = UIAccessibilityTraitNone;
     }
@@ -121,15 +147,38 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     return YES;
 }
 
+- (void)syncEffectiveHiddenAndA11y {
+    self.hidden = _styleHidden || _overlayHidden;
+    self.accessibilityElementsHidden = _styleHidden || _a11yIsolated;
+}
+
+- (void)syncEffectiveOpacity {
+    self.alpha = _baseOpacity;
+}
+
 - (void)setA11yIsolated:(BOOL)a11yIsolated {
     BOOL wasIsolated = _a11yIsolated;
     _a11yIsolated = a11yIsolated;
-    self.accessibilityElementsHidden = a11yIsolated;
+    [self syncEffectiveHiddenAndA11y];
     self.userInteractionEnabled =
         a11yIsolated ? NO : [self defaultUserInteractionEnabledWhenUnisolated];
     if (!wasIsolated && a11yIsolated) {
         releaseNativeFocusForIsolationInSubtree(self);
     }
+}
+
+- (void)setStyleHidden:(BOOL)styleHidden {
+    BOOL wasHidden = _styleHidden;
+    _styleHidden = styleHidden;
+    [self syncEffectiveHiddenAndA11y];
+    if (!wasHidden && styleHidden) {
+        releaseNativeFocusForIsolationInSubtree(self);
+    }
+}
+
+- (void)setOverlayHidden:(BOOL)overlayHidden {
+    _overlayHidden = overlayHidden;
+    [self syncEffectiveHiddenAndA11y];
 }
 
 - (UIView *)contentContainerView {
@@ -145,19 +194,66 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 }
 
 - (BOOL)wantsDirectTouchHits {
-    return self.pointerEventsEnabled;
+    return self.pointerEventsEnabled || self.blocksPointerEvents;
+}
+
+- (CGRect)effectiveHitBounds {
+    CGRect b = self.bounds;
+    return CGRectMake(
+        b.origin.x - _hitSlop.left,
+        b.origin.y - _hitSlop.top,
+        b.size.width + _hitSlop.left + _hitSlop.right,
+        b.size.height + _hitSlop.top + _hitSlop.bottom);
+}
+
+- (CGSize)effectiveTouchTargetSize {
+    CGRect b = self.bounds;
+    return CGSizeMake(
+        b.size.width + _hitSlop.left + _hitSlop.right,
+        b.size.height + _hitSlop.top + _hitSlop.bottom);
+}
+
+- (BOOL)pointInside:(CGPoint)point withEvent:(nullable UIEvent *)event {
+    if (self.hidden || self.alpha <= 0.01 || !self.userInteractionEnabled) {
+        return NO;
+    }
+    if (!UIEdgeInsetsEqualToEdgeInsets(_hitSlop, UIEdgeInsetsZero)) {
+        return CGRectContainsPoint([self effectiveHitBounds], point);
+    }
+    return [super pointInside:point withEvent:event];
 }
 
 - (nullable UIView *)hitTest:(CGPoint)point withEvent:(nullable UIEvent *)event {
-    UIView *hit = [super hitTest:point withEvent:event];
-    if (hit == self && ![self wantsDirectTouchHits]) {
+    if (self.hidden || self.alpha <= 0.01 || !self.userInteractionEnabled) {
         return nil;
     }
-    return hit;
+    if (![self pointInside:point withEvent:event]) {
+        if (!self.clipsToBounds && self.subviews.count > 0U) {
+            for (UIView *sub in [self.subviews reverseObjectEnumerator]) {
+                CGPoint subPt = [sub convertPoint:point fromView:self];
+                UIView *subHit = [sub hitTest:subPt withEvent:event];
+                if (subHit != nil) {
+                    return subHit;
+                }
+            }
+        }
+        return nil;
+    }
+    for (UIView *sub in [self.subviews reverseObjectEnumerator]) {
+        CGPoint subPt = [sub convertPoint:point fromView:self];
+        UIView *subHit = [sub hitTest:subPt withEvent:event];
+        if (subHit != nil) {
+            return subHit;
+        }
+    }
+    return [self wantsDirectTouchHits] ? self : nil;
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.pointerEventsEnabled) {
+        if (self.blocksPointerEvents) {
+            return;
+        }
         [super touchesBegan:touches withEvent:event];
         return;
     }
@@ -168,6 +264,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.pointerEventsEnabled) {
+        if (self.blocksPointerEvents) {
+            return;
+        }
         [super touchesMoved:touches withEvent:event];
         return;
     }
@@ -177,6 +276,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.pointerEventsEnabled) {
+        if (self.blocksPointerEvents) {
+            return;
+        }
         [super touchesEnded:touches withEvent:event];
         return;
     }
@@ -187,6 +289,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.pointerEventsEnabled) {
+        if (self.blocksPointerEvents) {
+            return;
+        }
         [super touchesCancelled:touches withEvent:event];
         return;
     }
@@ -203,15 +308,47 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
                       a11yLabel:(NSString *)a11yLabel
                   boxStyleFlags:(int32_t)boxStyleFlags {
+    [self applyBoxStyleWithBgRGBA:bgRGBA
+                       borderRGBA:borderRGBA
+                      borderWidth:borderWidth
+                     cornerRadius:cornerRadius
+                          opacity:opacity
+                         a11yRole:a11yRole
+                        a11yLabel:a11yLabel
+                    boxStyleFlags:boxStyleFlags
+                          hitSlop:UIEdgeInsetsZero
+                   pressedOpacity:1.0
+                           testId:@""];
+}
+
+- (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
+                     borderRGBA:(uint32_t)borderRGBA
+                    borderWidth:(double)borderWidth
+                   cornerRadius:(double)cornerRadius
+                        opacity:(double)opacity
+                       a11yRole:(basis_ui_a11y_role_t)a11yRole
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags
+                        hitSlop:(UIEdgeInsets)hitSlop
+                 pressedOpacity:(double)pressedOpacity
+                         testId:(NSString *)testId {
     double safeCornerRadius = sanitizeNonNegDouble(cornerRadius);
     self.backgroundColor = BasisUIColorFromRGBA(bgRGBA);
     self.layer.borderColor = BasisUIColorFromRGBA(borderRGBA).CGColor;
     self.layer.borderWidth = (CGFloat)borderWidth;
     self.layer.cornerRadius = (CGFloat)safeCornerRadius;
-    self.alpha = (CGFloat)opacity;
+    _baseOpacity = isfinite(opacity) ? (CGFloat)opacity : 1.0;
+    _pressedOpacity = sanitizePressedOpacity(pressedOpacity);
+    _hitSlop = sanitizeHitSlop(hitSlop);
     self.a11yRole = a11yRole;
     self.accessibilityLabel = a11yLabel ?: @"";
+    _testId = [testId ?: @"" copy];
+    self.accessibilityIdentifier = (_testId.length > 0U) ? _testId : nil;
     self.pointerEventsEnabled = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
+    self.blocksPointerEvents = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS) != 0;
+    self.disabled = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_DISABLED) != 0;
+    self.styleHidden = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_HIDDEN) != 0;
+    [self syncEffectiveOpacity];
     BOOL wantClipsToBounds = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0;
     BOOL hasCornerRadius = safeCornerRadius > 0.0;
     switch (self.viewKind) {
@@ -219,6 +356,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         case BASIS_UI_VIEW_ROW:
         case BASIS_UI_VIEW_STACK:
         case BASIS_UI_VIEW_BOX:
+        case BASIS_UI_VIEW_PRESSABLE:
             // Containers rely on CALayer background/border rounding without masksToBounds
             // unless explicit child clipping is requested via boxStyleFlags.
             self.clipsToBounds = wantClipsToBounds;
@@ -301,6 +439,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
             self.accessibilityTraits = UIAccessibilityTraitNone;
             break;
     }
+    if (self.isDisabled) {
+        self.accessibilityTraits |= UIAccessibilityTraitNotEnabled;
+    }
 }
 
 @end
@@ -315,6 +456,134 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 @end
 
 @implementation BasisUIBoxView
+@end
+
+@implementation BasisUIPressableView {
+    BOOL _pressed;
+}
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        self.a11yRole = BASIS_UI_A11Y_BUTTON;
+        self.userInteractionEnabled = YES;
+        self.isAccessibilityElement = YES;
+        self.accessibilityTraits = UIAccessibilityTraitButton;
+    }
+    return self;
+}
+
+- (BOOL)isPressed {
+    return _pressed;
+}
+
+- (void)syncEffectiveOpacity {
+    CGFloat factor = (_pressed && !self.isDisabled) ? (CGFloat)self.pressedOpacity : 1.0;
+    self.alpha = self.baseOpacity * factor;
+}
+
+- (void)setPressedState:(BOOL)pressed {
+    BOOL next = pressed && !self.isDisabled && !self.styleHidden;
+    if (_pressed != next) {
+        _pressed = next;
+    }
+    [self syncEffectiveOpacity];
+}
+
+- (void)setDisabled:(BOOL)disabled {
+    [super setDisabled:disabled];
+    if (disabled && _pressed) {
+        _pressed = NO;
+    }
+    [self syncEffectiveOpacity];
+}
+
+- (void)setStyleHidden:(BOOL)styleHidden {
+    if (styleHidden && _pressed) {
+        _pressed = NO;
+    }
+    [super setStyleHidden:styleHidden];
+    [self syncEffectiveOpacity];
+}
+
+- (BOOL)wantsDirectTouchHits {
+    return YES;
+}
+
+- (BOOL)triggerPress {
+    if (self.isDisabled || self.styleHidden || self.overlayHidden || self.a11yIsolated) {
+        return NO;
+    }
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil) {
+        return NO;
+    }
+    return [sink dispatchPressForViewId:self.viewId];
+}
+
+- (BOOL)accessibilityActivate {
+    return [self triggerPress];
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    if (self.isDisabled) {
+        [self setPressedState:NO];
+        return;
+    }
+    [self setPressedState:YES];
+    if (self.pointerEventsEnabled) {
+        UITouch *touch = touches.anyObject;
+        CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+        [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_DOWN viewId:self.viewId point:pt];
+    }
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    if (self.isDisabled) {
+        [self setPressedState:NO];
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    if (touch != nil) {
+        CGPoint pt = [touch locationInView:self];
+        [self setPressedState:CGRectContainsPoint([self effectiveHitBounds], pt)];
+    }
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    BOOL wasPressed = _pressed;
+    [self setPressedState:NO];
+    if (self.isDisabled) {
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+    if (self.pointerEventsEnabled) {
+        [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_UP viewId:self.viewId point:pt];
+    }
+    if (wasPressed && (touch == nil || CGRectContainsPoint([self effectiveHitBounds], pt))) {
+        [self.hostSink dispatchPressForViewId:self.viewId];
+    }
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    [self setPressedState:NO];
+    if (self.isDisabled) {
+        return;
+    }
+    if (self.pointerEventsEnabled) {
+        UITouch *touch = touches.anyObject;
+        CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+        [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_CANCEL viewId:self.viewId point:pt];
+    }
+}
+
 @end
 
 @implementation BasisUITextView
@@ -366,7 +635,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 @end
 
-@implementation BasisUIButtonView
+@implementation BasisUIButtonView {
+    BOOL _pressed;
+}
 
 - (instancetype)initWithViewId:(int32_t)viewId
                           kind:(basis_ui_view_kind_t)kind
@@ -380,11 +651,47 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     return self;
 }
 
+- (BOOL)isPressed {
+    return _pressed;
+}
+
+- (void)syncEffectiveOpacity {
+    CGFloat factor = (_pressed && !self.isDisabled) ? (CGFloat)self.pressedOpacity : 1.0;
+    self.alpha = self.baseOpacity * factor;
+}
+
+- (void)setPressedState:(BOOL)pressed {
+    BOOL next = pressed && !self.isDisabled && !self.styleHidden;
+    if (_pressed != next) {
+        _pressed = next;
+    }
+    [self syncEffectiveOpacity];
+}
+
+- (void)setDisabled:(BOOL)disabled {
+    [super setDisabled:disabled];
+    if (disabled && _pressed) {
+        _pressed = NO;
+    }
+    [self syncEffectiveOpacity];
+}
+
+- (void)setStyleHidden:(BOOL)styleHidden {
+    if (styleHidden && _pressed) {
+        _pressed = NO;
+    }
+    [super setStyleHidden:styleHidden];
+    [self syncEffectiveOpacity];
+}
+
 - (BOOL)wantsDirectTouchHits {
     return YES;
 }
 
 - (BOOL)triggerPress {
+    if (self.isDisabled || self.styleHidden || self.overlayHidden || self.a11yIsolated) {
+        return NO;
+    }
     id<BasisUIHostSink> sink = self.hostSink;
     if (sink == nil) {
         return NO;
@@ -398,23 +705,50 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     (void)event;
+    if (self.isDisabled) {
+        [self setPressedState:NO];
+        return;
+    }
+    [self setPressedState:YES];
     UITouch *touch = touches.anyObject;
     CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
     [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_DOWN viewId:self.viewId point:pt];
 }
 
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    if (self.isDisabled) {
+        [self setPressedState:NO];
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    if (touch != nil) {
+        CGPoint pt = [touch locationInView:self];
+        [self setPressedState:CGRectContainsPoint([self effectiveHitBounds], pt)];
+    }
+}
+
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     (void)event;
+    BOOL wasPressed = _pressed;
+    [self setPressedState:NO];
+    if (self.isDisabled) {
+        return;
+    }
     UITouch *touch = touches.anyObject;
     CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
     [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_UP viewId:self.viewId point:pt];
-    if (touch == nil || CGRectContainsPoint(self.bounds, pt)) {
+    if (wasPressed && (touch == nil || CGRectContainsPoint([self effectiveHitBounds], pt))) {
         [self.hostSink dispatchPressForViewId:self.viewId];
     }
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     (void)event;
+    [self setPressedState:NO];
+    if (self.isDisabled) {
+        return;
+    }
     UITouch *touch = touches.anyObject;
     CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
     [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_CANCEL viewId:self.viewId point:pt];
@@ -521,6 +855,14 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         y = maxY;
     }
     return CGPointMake((CGFloat)x, (CGFloat)y);
+}
+
+- (BOOL)touchesShouldCancelInContentView:(UIView *)view {
+    if ([view isKindOfClass:[BasisUIPressableView class]] ||
+        [view isKindOfClass:[BasisUIButtonView class]]) {
+        return YES;
+    }
+    return [super touchesShouldCancelInContentView:view];
 }
 
 - (void)scrollRectToVisible:(CGRect)rect animated:(BOOL)animated {
@@ -936,9 +1278,11 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 - (BOOL)isInIsolatedSubtree {
     UIView *cur = self;
     while (cur != nil) {
-        if ([cur isKindOfClass:[BasisUINodeView class]] &&
-            ((BasisUINodeView *)cur).a11yIsolated) {
-            return YES;
+        if ([cur isKindOfClass:[BasisUINodeView class]]) {
+            BasisUINodeView *node = (BasisUINodeView *)cur;
+            if (node.a11yIsolated || node.styleHidden) {
+                return YES;
+            }
         }
         cur = cur.superview;
     }
@@ -1539,7 +1883,10 @@ static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t k
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
                       a11yLabel:(NSString *)a11yLabel
-                  boxStyleFlags:(int32_t)boxStyleFlags {
+                  boxStyleFlags:(int32_t)boxStyleFlags
+                        hitSlop:(UIEdgeInsets)hitSlop
+                 pressedOpacity:(double)pressedOpacity
+                         testId:(NSString *)testId {
     [super applyBoxStyleWithBgRGBA:bgRGBA
                         borderRGBA:borderRGBA
                        borderWidth:borderWidth
@@ -1547,8 +1894,12 @@ static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t k
                            opacity:opacity
                           a11yRole:a11yRole
                          a11yLabel:a11yLabel
-                     boxStyleFlags:boxStyleFlags];
+                     boxStyleFlags:boxStyleFlags
+                           hitSlop:hitSlop
+                    pressedOpacity:pressedOpacity
+                            testId:testId];
     _innerField.accessibilityLabel = a11yLabel ?: @"";
+    _innerField.accessibilityIdentifier = (testId != nil && testId.length > 0U) ? testId : nil;
 }
 
 - (NSString *)nativeText {
@@ -1867,7 +2218,10 @@ static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t k
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
                       a11yLabel:(NSString *)a11yLabel
-                  boxStyleFlags:(int32_t)boxStyleFlags {
+                  boxStyleFlags:(int32_t)boxStyleFlags
+                        hitSlop:(UIEdgeInsets)hitSlop
+                 pressedOpacity:(double)pressedOpacity
+                         testId:(NSString *)testId {
     [super applyBoxStyleWithBgRGBA:bgRGBA
                         borderRGBA:borderRGBA
                        borderWidth:borderWidth
@@ -1875,8 +2229,12 @@ static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t k
                            opacity:opacity
                           a11yRole:a11yRole
                          a11yLabel:a11yLabel
-                     boxStyleFlags:boxStyleFlags];
+                     boxStyleFlags:boxStyleFlags
+                           hitSlop:hitSlop
+                    pressedOpacity:pressedOpacity
+                            testId:testId];
     _innerTextView.accessibilityLabel = a11yLabel ?: @"";
+    _innerTextView.accessibilityIdentifier = (testId != nil && testId.length > 0U) ? testId : nil;
 }
 
 - (NSString *)nativeText {
@@ -2333,7 +2691,7 @@ static void syncOverlayDirectChildPages(
         BOOL shouldIsolate = (isolate && !isActive);
         child.a11yIsolated = shouldIsolate;
         if (hideInactive) {
-            child.hidden = shouldIsolate;
+            child.overlayHidden = shouldIsolate;
         }
     }
 }
@@ -3854,5 +4212,7 @@ BasisUINodeView *BasisUICreateViewForKind(
             return [[BasisUIModalDialogView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
         case BASIS_UI_VIEW_CANVAS_VIEW:
             return [[BasisUICanvasView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_PRESSABLE:
+            return [[BasisUIPressableView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
     }
 }

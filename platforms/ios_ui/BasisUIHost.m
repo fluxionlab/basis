@@ -649,6 +649,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             [cur isKindOfClass:[UITextField class]] ||
             [cur isKindOfClass:[UITextView class]] ||
             [cur isKindOfClass:[BasisUIButtonView class]] ||
+            [cur isKindOfClass:[BasisUIPressableView class]] ||
             [cur isKindOfClass:[UIControl class]]) {
             return NO;
         }
@@ -737,6 +738,7 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
         case BASIS_UI_VIEW_BOTTOM_SHEET: return "bottom_sheet";
         case BASIS_UI_VIEW_CANVAS_VIEW: return "canvas";
         case BASIS_UI_VIEW_MODAL_DIALOG: return "modal_dialog";
+        case BASIS_UI_VIEW_PRESSABLE: return "pressable";
     }
     return "unknown";
 }
@@ -1382,6 +1384,8 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                         [child removeFromSuperview];
                     } else if (oldParent != nil) {
                         [child removeFromSuperview];
+                        child.a11yIsolated = NO;
+                        child.overlayHidden = NO;
                         (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
                     }
                     NSInteger idx = (NSInteger)op.index;
@@ -1410,7 +1414,7 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                     if (child.parentViewId == op.parent_id) {
                         child.parentViewId = -1;
                         child.a11yIsolated = NO;
-                        child.hidden = NO;
+                        child.overlayHidden = NO;
                     }
                     if (oldParent != nil) {
                         (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
@@ -1447,7 +1451,7 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                                 if (node.parentViewId == op.parent_id) {
                                     node.parentViewId = -1;
                                     node.a11yIsolated = NO;
-                                    node.hidden = NO;
+                                    node.overlayHidden = NO;
                                 }
                             }
                         }
@@ -1456,6 +1460,8 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                         if (child.superview != parent) {
                             if (child.superview != nil) {
                                 [touchedOldParents addObject:child.superview];
+                                child.a11yIsolated = NO;
+                                child.overlayHidden = NO;
                             }
                             [parent addSubview:child];
                         }
@@ -1501,6 +1507,13 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                 BasisUINodeView *view = _viewsById[@(op.view_id)];
                 if (view != nil) {
                     NSString *label = stringFromUTF16LE(op.utf16le_bytes, op.utf16_units);
+                    NSString *testId = stringFromUTF16LE(
+                        op.test_id_utf16le_bytes, op.test_id_utf16_units);
+                    UIEdgeInsets hitSlop = UIEdgeInsetsMake(
+                        (CGFloat)op.hit_slop_top,
+                        (CGFloat)op.hit_slop_left,
+                        (CGFloat)op.hit_slop_bottom,
+                        (CGFloat)op.hit_slop_right);
                     [view applyBoxStyleWithBgRGBA:op.bg_rgba
                                        borderRGBA:op.border_rgba
                                       borderWidth:op.border_width
@@ -1508,7 +1521,10 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                                           opacity:op.opacity
                                          a11yRole:op.a11y_role
                                         a11yLabel:label
-                                    boxStyleFlags:op.box_style_flags];
+                                    boxStyleFlags:op.box_style_flags
+                                          hitSlop:hitSlop
+                                   pressedOpacity:op.pressed_opacity
+                                           testId:testId];
                 }
                 break;
             }
@@ -1976,6 +1992,22 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
     return best;
 }
 
+- (nullable BasisUINodeView *)viewWithTestId:(NSString *)testId {
+    if (testId == nil || testId.length == 0U) {
+        return nil;
+    }
+    BasisUINodeView *best = nil;
+    for (NSNumber *key in _viewsById) {
+        BasisUINodeView *v = _viewsById[key];
+        if ([v.testId isEqualToString:testId]) {
+            if (best == nil || v.viewId < best.viewId) {
+                best = v;
+            }
+        }
+    }
+    return best;
+}
+
 - (int32_t)enqueueEvent:(const basis_ui_uplink_event_t *)event forInstance:(int32_t)instance {
     if (event == NULL || instance <= 0) {
         return 0;
@@ -2380,11 +2412,10 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
         CGPoint origin = CGPointZero;
         CGFloat containerW = bounds.size.width;
         if (centered) {
-            CGFloat dx = floor((bounds.size.width - (CGFloat)para->width) / 2.0);
             CGFloat dy = floor((bounds.size.height - (CGFloat)para->height) / 2.0);
-            origin.x = dx > 0.0 ? dx : 0.0;
+            origin.x = 0.0;
             origin.y = dy > 0.0 ? dy : 0.0;
-            containerW = (CGFloat)para->width;
+            containerW = bounds.size.width;
         }
         _inDraw = YES;
         BasisUICoreTextParagraphDrawInWidth(para, context, origin, containerW, color);
@@ -4459,6 +4490,8 @@ static double basisUIDynamicTypeFontScale(void) {
                                                 kv[@"view_id"] ?: @""];
         } else if ([target isKindOfClass:[BasisUIButtonView class]]) {
             ok = [(BasisUIButtonView *)target triggerPress];
+        } else if ([target isKindOfClass:[BasisUIPressableView class]]) {
+            ok = [(BasisUIPressableView *)target triggerPress];
         } else {
             ok = [self.uiHost dispatchPressForViewId:target.viewId];
         }

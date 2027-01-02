@@ -533,7 +533,7 @@ static void test_wire_codec_positive_and_negative(void) {
   put_i32_le(f + 40, 1);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
-  /* Q-02 view kinds 8..10, Q-03 view kinds 11..13, and ModalDialog 14 valid; 15 invalid. */
+  /* Q-02 view kinds 8..10, Q-03 view kinds 11..13, ModalDialog 14, and Pressable 15 valid; 16 invalid. */
   put_i32_le(f + 44, BASIS_UI_VIEW_SCROLL_VIEW);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 44, BASIS_UI_VIEW_TEXT_FIELD);
@@ -549,7 +549,10 @@ static void test_wire_codec_positive_and_negative(void) {
   put_i32_le(f + 44, BASIS_UI_VIEW_MODAL_DIALOG);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   assert(strcmp(basis_ui_view_kind_name(BASIS_UI_VIEW_MODAL_DIALOG), "ModalDialog") == 0);
-  put_i32_le(f + 44, 15);
+  put_i32_le(f + 44, BASIS_UI_VIEW_PRESSABLE);
+  assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
+  assert(strcmp(basis_ui_view_kind_name(BASIS_UI_VIEW_PRESSABLE), "Pressable") == 0);
+  put_i32_le(f + 44, 16);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
 
@@ -623,14 +626,116 @@ static void test_wire_codec_positive_and_negative(void) {
     assert(basis_ui_wire_next_op(&cur, &op) == 1);
     assert(op.opcode == BASIS_UI_OP_SET_BOX_STYLE);
     assert(op.box_style_flags == BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    assert(op.pressed_opacity == 1.0);
+    assert(op.hit_slop_top == 0.0);
+    assert(op.test_id_utf16_units == 0);
+    assert(op.test_id_utf16le_bytes == NULL);
     assert(basis_ui_wire_next_op(&cur, &op) == 0);
   }
-  put_i32_le(f + 84, 4); /* unknown box_style flag bit 2 */
+  put_i32_le(f + 84, 64); /* unknown box_style flag bit 6 */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
-  put_i32_le(f + 84, 7); /* unknown bit 2 */
+  put_i32_le(f + 84, 127); /* unknown bit 6 */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
   put_i32_le(f + 84, -1); /* sign/high bits set */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  /* HAS_EXT set on base-only 56B record must fail as truncated. */
+  put_i32_le(f + 84, BASIS_UI_BOX_STYLE_FLAG_HAS_EXT);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_RECORD_TRUNCATED);
+
+  /* SetBoxStyle HAS_EXT positive & negative checks (hit_slop, pressed_opacity, test_id, ext_reserved). */
+  /* Header 32 + base 56 + a11y_label "OK"(2u=4B -> 8B) + ext 48 + test_id "id1"(3u=6B -> 8B) = 152B (rec_len = 120). */
+  memset(f, 0, sizeof(f));
+  init_downlink_header(f, 152, 1, 1, 0, 1, 0);
+  put_u16_le(f + 32, BASIS_UI_OP_SET_BOX_STYLE);
+  put_i32_le(f + 36, 120);
+  put_i32_le(f + 40, 7);
+  put_i32_le(f + 52, BASIS_UI_A11Y_BUTTON);
+  put_f64_le(f + 72, 1.0);
+  put_i32_le(f + 80, 2); /* a11y_label units */
+  put_i32_le(
+      f + 84,
+      BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS |
+          BASIS_UI_BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS |
+          BASIS_UI_BOX_STYLE_FLAG_DISABLED |
+          BASIS_UI_BOX_STYLE_FLAG_HIDDEN |
+          BASIS_UI_BOX_STYLE_FLAG_HAS_EXT);
+  put_u16_le(f + 88, 0x004fU); /* 'O' */
+  put_u16_le(f + 90, 0x004bU); /* 'K' */
+  /* ext starts at offset 96 (= 32 + 56 + 8) */
+  put_f64_le(f + 96, 6.0);    /* hit_slop_top */
+  put_f64_le(f + 104, 8.0);   /* hit_slop_left */
+  put_f64_le(f + 112, 10.0);  /* hit_slop_bottom */
+  put_f64_le(f + 120, 12.0);  /* hit_slop_right */
+  put_f64_le(f + 128, 0.7);   /* pressed_opacity */
+  put_i32_le(f + 136, 3);     /* test_id_units */
+  put_i32_le(f + 140, 0);     /* ext_reserved */
+  put_u16_le(f + 144, 0x0069U); /* 'i' */
+  put_u16_le(f + 146, 0x0064U); /* 'd' */
+  put_u16_le(f + 148, 0x0031U); /* '1' */
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_OK);
+  {
+    basis_ui_wire_cursor_t cur;
+    basis_ui_downlink_op_t op;
+    assert(basis_ui_wire_cursor_init(&cur, f, 152) == BASIS_UI_WIRE_OK);
+    assert(basis_ui_wire_next_op(&cur, &op) == 1);
+    assert(op.opcode == BASIS_UI_OP_SET_BOX_STYLE);
+    assert((op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_HAS_EXT) != 0);
+    assert(op.hit_slop_top == 6.0 && op.hit_slop_left == 8.0);
+    assert(op.hit_slop_bottom == 10.0 && op.hit_slop_right == 12.0);
+    assert(op.pressed_opacity == 0.7);
+    assert(op.test_id_utf16_units == 3 && op.test_id_utf16le_bytes == f + 144);
+    assert(basis_ui_wire_next_op(&cur, &op) == 0);
+  }
+  /* ext_reserved != 0 rejected */
+  put_i32_le(f + 140, 1);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  put_i32_le(f + 140, 0);
+  /* negative / NaN hit_slop rejected */
+  put_f64_le(f + 96, -1.0);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_f64_le(f + 96, NAN);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_f64_le(f + 96, 6.0);
+  /* out-of-range / NaN pressed_opacity rejected */
+  put_f64_le(f + 128, 1.25);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_f64_le(f + 128, -0.1);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_f64_le(f + 128, NAN);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_f64_le(f + 128, 0.7);
+  /* non-zero tail pad after test_id rejected */
+  f[151] = 0x01U;
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  f[151] = 0x00U;
+  /* lone UTF-16 surrogate in test_id rejected */
+  put_u16_le(f + 144, 0xd800U);
+  assert(basis_ui_wire_validate_frame(f, 152, NULL) == BASIS_UI_WIRE_ERR_INVALID_UTF16);
+  put_u16_le(f + 144, 0x0069U);
+  /* host application & free(v->test_id) under ASan */
+  {
+    basis_ui_host_t ext_host;
+    assert(basis_ui_host_init(&ext_host, 1, 1) == BASIS_TEXT_POOL_OK);
+    uint8_t cf[64];
+    memset(cf, 0, sizeof(cf));
+    init_downlink_header(cf, 48, 1, 1, 0, 1, BASIS_UI_FLAG_FULL_SYNC);
+    put_u16_le(cf + 32, BASIS_UI_OP_CREATE_VIEW);
+    put_i32_le(cf + 36, 16);
+    put_i32_le(cf + 40, 7);
+    put_i32_le(cf + 44, BASIS_UI_VIEW_PRESSABLE);
+    assert(basis_ui_host_submit(&ext_host, cf, 48) == 1);
+    init_downlink_header(f, 152, 1, 2, 1, 1, 0);
+    assert(basis_ui_host_submit(&ext_host, f, 152) == 1);
+    const basis_ui_view_t *pv = basis_ui_host_find_by_test_id(&ext_host, "id1");
+    assert(pv != NULL && pv->view_id == 7 && pv->kind == BASIS_UI_VIEW_PRESSABLE);
+    assert(pv->pointer_events == 1 && pv->blocks_pointer_events == 1);
+    assert(pv->disabled == 1 && pv->hidden == 1);
+    assert(pv->hit_slop_top == 6.0 && pv->hit_slop_right == 12.0);
+    assert(pv->pressed_opacity == 0.7);
+    assert(basis_ui_host_find_by_test_id(&ext_host, "") == NULL);
+    assert(basis_ui_host_find_by_a11y_label(&ext_host, "OK") == pv);
+    assert(basis_ui_host_deinit(&ext_host) == 0);
+  }
 
   /* SetShapedText UTF-16 validation: valid surrogate pair accepted, lone surrogate & bad pad rejected. */
   memset(f, 0, sizeof(f));
@@ -1167,22 +1272,26 @@ static void test_host_box_style_pointer_events_flag(void) {
   assert(v1->pointer_events == 1);
   assert(v2->pointer_events == 0);
 
-  /* Frame 2: toggle pointer_events flags on both views. */
+  /* Frame 2: toggle pointer_events and blocks_pointer_events flags on both views. */
   off = 32;
-  off += append_set_box_style_flags(f + off, 1, 0x112233ffU, 0);
+  off += append_set_box_style_flags(
+      f + off, 1, 0x112233ffU, BASIS_UI_BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS);
   off += append_set_box_style_flags(
       f + off, 2, 0x445566ffU, BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
   init_downlink_header(f, (uint32_t)off, 1, 2, 1, 2, 0);
   assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
   assert(v1->pointer_events == 0);
+  assert(v1->blocks_pointer_events == 1);
   assert(v2->pointer_events == 1);
+  assert(v2->blocks_pointer_events == 0);
 
-  /* Frame 3: unknown flag bit must reject entire frame and preserve previous state. */
+  /* Frame 3: unknown flag bit 6 (outside VALID_MASK=63) must reject entire frame and preserve previous state. */
   off = 32;
-  off += append_set_box_style_flags(f + off, 1, 0xffffffffU, 4);
+  off += append_set_box_style_flags(f + off, 1, 0xffffffffU, 64);
   init_downlink_header(f, (uint32_t)off, 1, 3, 2, 1, 0);
   assert(basis_ui_host_submit(&host, f, (int32_t)off) == 0);
   assert(v1->pointer_events == 0);
+  assert(v1->blocks_pointer_events == 1);
   assert(v2->pointer_events == 1);
 
   assert(basis_ui_host_deinit(&host) == 0);

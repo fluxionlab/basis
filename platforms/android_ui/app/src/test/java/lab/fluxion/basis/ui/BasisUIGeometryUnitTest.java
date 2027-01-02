@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+
 public final class BasisUIGeometryUnitTest {
     @Test
     public void rgbaArgbRoundtripBijection() {
@@ -94,7 +96,13 @@ public final class BasisUIGeometryUnitTest {
                 BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE));
         assertEquals(1, BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
         assertEquals(2, BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS);
-        assertEquals(3, BasisUIGeometry.BOX_STYLE_FLAGS_VALID_MASK);
+        assertEquals(4, BasisUIGeometry.BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS);
+        assertEquals(8, BasisUIGeometry.BOX_STYLE_FLAG_DISABLED);
+        assertEquals(16, BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN);
+        assertEquals(32, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT);
+        assertEquals(63, BasisUIGeometry.BOX_STYLE_FLAGS_VALID_MASK);
+        assertEquals(15, BasisUIGeometry.VIEW_PRESSABLE);
+        assertEquals("Pressable", BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_PRESSABLE));
 
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-0.0), 0.0);
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-12.5), 0.0);
@@ -280,5 +288,219 @@ public final class BasisUIGeometryUnitTest {
         assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(16385, 1));
         assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(1, 16385));
         assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(16384, 16384));
+    }
+
+    private static byte[] buildBoxStyleRecord(
+            int viewId,
+            int bgRgba,
+            int borderRgba,
+            int a11yRole,
+            double borderWidth,
+            double cornerRadius,
+            double opacity,
+            int boxStyleFlags,
+            String label,
+            boolean writeExt,
+            double hitSlopTop,
+            double hitSlopLeft,
+            double hitSlopBottom,
+            double hitSlopRight,
+            double pressedOpacity,
+            String testId,
+            int extReserved) {
+        String safeLabel = (label != null) ? label : "";
+        String safeTestId = (testId != null) ? testId : "";
+        int labelUnits = safeLabel.length();
+        int labelAligned = BasisUIGeometry.align8(labelUnits * 2);
+        int extOff = 56 + labelAligned;
+        int recLen = extOff;
+        int testIdUnits = safeTestId.length();
+        if (writeExt) {
+            recLen = extOff + 48 + BasisUIGeometry.align8(testIdUnits * 2);
+        }
+        byte[] buf = new byte[recLen];
+        Arrays.fill(buf, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, 0, BasisUIGeometry.OP_SET_BOX_STYLE);
+        BasisUIGeometry.putU16LE(buf, 2, 0);
+        BasisUIGeometry.putI32LE(buf, 4, recLen);
+        BasisUIGeometry.putI32LE(buf, 8, viewId);
+        BasisUIGeometry.putI32LE(buf, 12, bgRgba);
+        BasisUIGeometry.putI32LE(buf, 16, borderRgba);
+        BasisUIGeometry.putI32LE(buf, 20, a11yRole);
+        BasisUIGeometry.putF64LE(buf, 24, borderWidth);
+        BasisUIGeometry.putF64LE(buf, 32, cornerRadius);
+        BasisUIGeometry.putF64LE(buf, 40, opacity);
+        BasisUIGeometry.putI32LE(buf, 48, labelUnits);
+        BasisUIGeometry.putI32LE(buf, 52, boxStyleFlags);
+        for (int i = 0; i < labelUnits; i++) {
+            BasisUIGeometry.putU16LE(buf, 56 + i * 2, safeLabel.charAt(i));
+        }
+        if (writeExt) {
+            BasisUIGeometry.putF64LE(buf, extOff, hitSlopTop);
+            BasisUIGeometry.putF64LE(buf, extOff + 8, hitSlopLeft);
+            BasisUIGeometry.putF64LE(buf, extOff + 16, hitSlopBottom);
+            BasisUIGeometry.putF64LE(buf, extOff + 24, hitSlopRight);
+            BasisUIGeometry.putF64LE(buf, extOff + 32, pressedOpacity);
+            BasisUIGeometry.putI32LE(buf, extOff + 40, testIdUnits);
+            BasisUIGeometry.putI32LE(buf, extOff + 44, extReserved);
+            for (int i = 0; i < testIdUnits; i++) {
+                BasisUIGeometry.putU16LE(buf, extOff + 48 + i * 2, safeTestId.charAt(i));
+            }
+        }
+        return buf;
+    }
+
+    @Test
+    public void setBoxStyleExtensionDecodingAndValidation() {
+        assertEquals(0.0, BasisUIGeometry.sanitizePressedOpacity(-0.5), 0.0);
+        assertEquals(0.35, BasisUIGeometry.sanitizePressedOpacity(0.35), 0.0);
+        assertEquals(1.0, BasisUIGeometry.sanitizePressedOpacity(1.5), 0.0);
+        assertEquals(1.0, BasisUIGeometry.sanitizePressedOpacity(Double.NaN), 0.0);
+
+        // 1. Backward-compatible HAS_EXT == 0 record with bits 0..4.
+        int baseFlags =
+                BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS
+                        | BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS
+                        | BasisUIGeometry.BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS
+                        | BasisUIGeometry.BOX_STYLE_FLAG_DISABLED
+                        | BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN;
+        byte[] legacyRec =
+                buildBoxStyleRecord(
+                        7,
+                        0x112233ff,
+                        0x445566ff,
+                        BasisUIGeometry.A11Y_BUTTON,
+                        1.5,
+                        8.0,
+                        0.75,
+                        baseFlags,
+                        "Save",
+                        false,
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0,
+                        "",
+                        0);
+        BasisUIGeometry.DecodedBoxStyle legacy =
+                BasisUIGeometry.decodeSetBoxStyle(legacyRec, 0, legacyRec.length);
+        assertNotNull(legacy);
+        assertEquals(7, legacy.viewId);
+        assertEquals(0x112233ff, legacy.bgRgba);
+        assertEquals(0x445566ff, legacy.borderRgba);
+        assertEquals(BasisUIGeometry.A11Y_BUTTON, legacy.a11yRole);
+        assertEquals(1.5, legacy.borderWidth, 0.0);
+        assertEquals(8.0, legacy.cornerRadius, 0.0);
+        assertEquals(0.75, legacy.opacity, 0.0);
+        assertEquals(baseFlags, legacy.boxStyleFlags);
+        assertEquals("Save", legacy.a11yLabel);
+        assertEquals(0.0, legacy.hitSlopTop, 0.0);
+        assertEquals(0.0, legacy.hitSlopLeft, 0.0);
+        assertEquals(0.0, legacy.hitSlopBottom, 0.0);
+        assertEquals(0.0, legacy.hitSlopRight, 0.0);
+        assertEquals(1.0, legacy.pressedOpacity, 0.0);
+        assertEquals("", legacy.testId);
+
+        // 2. Full HAS_EXT == 1 record with asymmetric hit_slop, pressed_opacity, and UTF-16 test_id.
+        int extFlags =
+                BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS
+                        | BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT;
+        String surrogateTestId = "cta-\uD83D\uDE80-1";
+        byte[] extRec =
+                buildBoxStyleRecord(
+                        9,
+                        0x2563ebff,
+                        0,
+                        BasisUIGeometry.A11Y_BUTTON,
+                        0.0,
+                        4.0,
+                        0.9,
+                        extFlags,
+                        "Accessible Label",
+                        true,
+                        4.0,
+                        8.0,
+                        12.0,
+                        16.0,
+                        0.45,
+                        surrogateTestId,
+                        0);
+        BasisUIGeometry.DecodedBoxStyle decoded =
+                BasisUIGeometry.decodeSetBoxStyle(extRec, 0, extRec.length);
+        assertNotNull(decoded);
+        assertEquals(9, decoded.viewId);
+        assertEquals("Accessible Label", decoded.a11yLabel);
+        assertEquals(4.0, decoded.hitSlopTop, 0.0);
+        assertEquals(8.0, decoded.hitSlopLeft, 0.0);
+        assertEquals(12.0, decoded.hitSlopBottom, 0.0);
+        assertEquals(16.0, decoded.hitSlopRight, 0.0);
+        assertEquals(0.45, decoded.pressedOpacity, 0.0);
+        assertEquals(surrogateTestId, decoded.testId);
+
+        // 3. Negative controls: unknown flag bit 64, non-zero ext_reserved, out-of-range values,
+        //    truncation, non-zero padding, and invalid UTF-16 surrogates MUST all be rejected.
+        byte[] badFlag =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, 64, "Bad", false, 0, 0, 0, 0, 1.0, "", 0);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(badFlag, 0, badFlag.length));
+
+        byte[] badReserved =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, 1.0, "tid", 1);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(badReserved, 0, badReserved.length));
+
+        byte[] badHitSlop =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, -1.0, 0, 0, 0, 1.0, "tid", 0);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(badHitSlop, 0, badHitSlop.length));
+
+        byte[] nanHitSlop =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, Double.NaN, 0, 0, 1.0, "tid", 0);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(nanHitSlop, 0, nanHitSlop.length));
+
+        byte[] badPressedOpacityHigh =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, 1.25, "tid", 0);
+        assertNull(
+                BasisUIGeometry.decodeSetBoxStyle(
+                        badPressedOpacityHigh, 0, badPressedOpacityHigh.length));
+
+        byte[] badPressedOpacityNeg =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, -0.1, "tid", 0);
+        assertNull(
+                BasisUIGeometry.decodeSetBoxStyle(
+                        badPressedOpacityNeg, 0, badPressedOpacityNeg.length));
+
+        // HAS_EXT set but missing 48-byte extension payload (truncated).
+        byte[] truncatedExt =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", false, 0, 0, 0, 0, 1.0, "", 0);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(truncatedExt, 0, truncatedExt.length));
+
+        // Non-zero padding byte after test_id (use a 3-unit test_id so 6B rounds up to 8B with 2B padding).
+        byte[] paddedRec =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, 1.0, "tid", 0);
+        assertNotNull(BasisUIGeometry.decodeSetBoxStyle(paddedRec, 0, paddedRec.length));
+        byte[] badPad = Arrays.copyOf(paddedRec, paddedRec.length);
+        badPad[badPad.length - 1] = 1;
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(badPad, 0, badPad.length));
+
+        // Unpaired high surrogate in test_id.
+        byte[] badSurrogate =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, 1.0, "x\uD800", 0);
+        assertNull(BasisUIGeometry.decodeSetBoxStyle(badSurrogate, 0, badSurrogate.length));
     }
 }
