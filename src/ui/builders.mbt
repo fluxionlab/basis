@@ -351,6 +351,190 @@ pub fn[K : Eq] ViewCtx::mount_keyed(
 }
 
 ///|
+priv struct ForEachEntry[T] {
+  scope : @delta.OwnerScope
+  slot : DynamicSlot
+  val_ref : Ref[T]
+  ver : @delta.Atom[Int32]
+}
+
+///|
+/// Non-virtualized keyed child list reconciler (`REQ-03`, `D-04`).
+/// Maintains an independent child `@delta.OwnerScope` and `DynamicSlot` per live key,
+/// deduplicates duplicate keys (keeping the first occurrence), updates surviving items
+/// in place through `getter()` without requiring `T : Eq`, and synchronizes the parent's
+/// complete flattened layout children so static siblings stay in exact order.
+pub fn[T, K : Hash + Eq] ViewCtx::for_each(
+  self : ViewCtx,
+  items : () -> Array[T],
+  key_of~ : (T) -> K,
+  render~ : (ViewCtx, K, () -> T) -> Unit,
+) -> Unit {
+  guard self.core.rt.try_create_child_scope(owner=self.owner)
+    is Some(slot_scope) else {
+    return
+  }
+  let core = self.core
+  let parent_view_id = self.parent_view_id
+  let parent_layout = self.parent_layout
+  let owner_slot_list = self.slot_list
+  let in_stack = self.in_stack
+  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [], }
+  owner_slot_list.push(ChildSlot::Dynamic(dyn_slot))
+  let entries : Map[K, ForEachEntry[T]] = Map([])
+  let active_keys : Array[K] = []
+  let items_fn : Ref[(() -> Array[T])?] = Ref(Some(items))
+  let key_of_fn : Ref[((T) -> K)?] = Ref(Some(key_of))
+  let render_fn : Ref[((ViewCtx, K, () -> T) -> Unit)?] = Ref(Some(render))
+  slot_scope.on_cleanup(() => {
+    items_fn.val = None
+    key_of_fn.val = None
+    render_fn.val = None
+    let scopes : Array[@delta.OwnerScope] = []
+    for _, entry in entries {
+      scopes.push(entry.scope)
+    }
+    entries.clear()
+    active_keys.clear()
+    for s in scopes {
+      s.dispose()
+    }
+    dyn_slot.slots.clear()
+    ignore(remove_dynamic_from_slots(owner_slot_list, dyn_slot.id))
+  })
+  ignore(
+    slot_scope.with_scope(() => {
+      @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+        let raw_items = match items_fn.val {
+          Some(f) => f()
+          None => return
+        }
+        core.rt.untrack(() => {
+          guard key_of_fn.val is Some(kf) else { return }
+          guard render_fn.val is Some(rf) else { return }
+          let next_keys : Array[K] = []
+          let next_vals : Map[K, T] = Map([])
+          for item in raw_items {
+            let k = kf(item)
+            if !next_vals.contains(k) {
+              next_keys.push(k)
+              next_vals[k] = item
+            }
+          }
+          let removed_keys : Array[K] = []
+          for k, _ in entries {
+            if !next_vals.contains(k) {
+              removed_keys.push(k)
+            }
+          }
+          let mut topology_changed = false
+          for k in removed_keys {
+            match entries.get(k) {
+              Some(entry) => {
+                entries.remove(k)
+                entry.scope.dispose()
+                entry.slot.slots.clear()
+                topology_changed = true
+              }
+              None => ()
+            }
+          }
+          core.rt.batch(() => {
+            for k in next_keys {
+              match (entries.get(k), next_vals.get(k)) {
+                (Some(entry), Some(v)) => {
+                  entry.val_ref.val = v
+                  entry.ver.set(entry.ver.peek() + 1)
+                }
+                _ => ()
+              }
+            }
+          })
+          let new_dyn_slots : Array[ChildSlot] = []
+          for k in next_keys {
+            match entries.get(k) {
+              Some(entry) => new_dyn_slots.push(ChildSlot::Dynamic(entry.slot))
+              None =>
+                match
+                  (
+                    next_vals.get(k),
+                    core.rt.try_create_child_scope(owner=slot_scope),
+                  ) {
+                  (Some(init_val), Some(child_scope)) => {
+                    let item_slot : DynamicSlot = {
+                      id: core.allocate_slot_id(),
+                      slots: [],
+                    }
+                    let val_ref : Ref[T] = Ref(init_val)
+                    let ver = child_scope.with_scope(() => {
+                      @delta.atom(core.rt, 0)
+                    })
+                    let getter : () -> T = () => {
+                      ignore(ver.get())
+                      val_ref.val
+                    }
+                    entries[k] = {
+                      scope: child_scope,
+                      slot: item_slot,
+                      val_ref,
+                      ver,
+                    }
+                    new_dyn_slots.push(ChildSlot::Dynamic(item_slot))
+                    let child_ctx : ViewCtx = {
+                      core,
+                      owner: child_scope,
+                      parent_view_id,
+                      parent_layout,
+                      slot_list: item_slot.slots,
+                      in_stack,
+                    }
+                    child_scope.with_scope(() => rf(child_ctx, k, getter))
+                    topology_changed = true
+                  }
+                  _ => ()
+                }
+            }
+          }
+          if !topology_changed {
+            if active_keys.length() != next_keys.length() {
+              topology_changed = true
+            } else {
+              for i = 0; i < next_keys.length(); i = i + 1 {
+                if active_keys[i] != next_keys[i] {
+                  topology_changed = true
+                  break
+                }
+              }
+            }
+          }
+          if topology_changed {
+            active_keys.clear()
+            dyn_slot.slots.clear()
+            for k in next_keys {
+              active_keys.push(k)
+            }
+            for s in new_dyn_slots {
+              dyn_slot.slots.push(s)
+            }
+            let flat_ids = core.flattened_children(parent_view_id)
+            let flat_layout_kids : Array[@layout.LayoutNodeId] = []
+            for vid in flat_ids {
+              match core.views.get(vid) {
+                Some(v) if v.layout_node.is_valid() =>
+                  flat_layout_kids.push(v.layout_node)
+                _ => ()
+              }
+            }
+            ignore(core.engine.set_children(parent_layout, flat_layout_kids))
+            core.topology_dirty = true
+          }
+        })
+      })
+    }),
+  )
+}
+
+///|
 fn make_base_record(
   id : Int32,
   kind : @ui_wire.ViewKind,
@@ -389,6 +573,7 @@ fn make_base_record(
     opacity_effect: None,
     a11y_effect: None,
     disabled_effect: None,
+    hidden_effect: None,
     text_color_effect: None,
     font_weight_effect: None,
     image_tint_effect: None,
@@ -598,6 +783,37 @@ fn bind_box_disabled(
     })
   })
   rec.disabled_effect = Some(eff)
+}
+
+///|
+fn set_box_hidden(core : UiCore, rec : ViewRecord, hidden : Bool) -> Unit {
+  if rec.visual.hidden != hidden {
+    rec.visual.hidden = hidden
+    core.dirty_box_styles[rec.id] = ()
+    core.apply_view_layout_style(rec)
+    core.topology_dirty = true
+  }
+}
+
+///|
+fn bind_box_hidden(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> Bool,
+) -> Unit {
+  match rec.hidden_effect {
+    Some(h) => {
+      h.dispose()
+      rec.hidden_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_box_hidden(core, rec, getter())
+    })
+  })
+  rec.hidden_effect = Some(eff)
 }
 
 ///|
@@ -853,6 +1069,15 @@ pub fn box(ctx : ViewCtx) -> ContainerBuilder {
 }
 
 ///|
+/// Creates a keep-alive offstage container (`column(ctx)..bind_hidden(hidden)`).
+/// While `hidden()` is `true`, it occupies `0x0` layout space, sets
+/// `BOX_STYLE_FLAG_HIDDEN`, and freezes descendant `ScrollView`/`VirtualList`
+/// and text input state so restoring visibility preserves them (`REQ-04`, `D-05`).
+pub fn offstage(ctx : ViewCtx, hidden : () -> Bool) -> ContainerBuilder {
+  column(ctx)..bind_hidden(hidden)
+}
+
+///|
 pub fn ContainerBuilder::style(
   self : ContainerBuilder,
   s : @layout.BoxStyle,
@@ -984,6 +1209,37 @@ pub fn ContainerBuilder::blocks_pointer_events(
       self.core.dirty_box_styles[rec.id] = ()
     }
     _ => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::hidden(
+  self : ContainerBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.hidden_effect {
+        Some(h) => {
+          h.dispose()
+          rec.hidden_effect = None
+        }
+        None => ()
+      }
+      set_box_hidden(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_hidden(
+  self : ContainerBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_hidden(self.core, rec, getter)
+    None => ()
   }
 }
 
@@ -1366,6 +1622,37 @@ pub fn PressableBuilder::bind_disabled(
 }
 
 ///|
+pub fn PressableBuilder::hidden(
+  self : PressableBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.hidden_effect {
+        Some(h) => {
+          h.dispose()
+          rec.hidden_effect = None
+        }
+        None => ()
+      }
+      set_box_hidden(self.core, rec, enabled)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn PressableBuilder::bind_hidden(
+  self : PressableBuilder,
+  getter : () -> Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_hidden(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
 pub fn PressableBuilder::pressed_opacity(
   self : PressableBuilder,
   value : Double,
@@ -1397,7 +1684,8 @@ pub fn PressableBuilder::hit_slop_edges(
   right~ : Double = 0.0,
 ) -> Unit {
   match self.record {
-    Some(rec) => set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
     None => ()
   }
 }
@@ -2331,7 +2619,8 @@ pub fn ButtonBuilder::hit_slop_edges(
   right~ : Double = 0.0,
 ) -> Unit {
   match self.record {
-    Some(rec) => set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
+    Some(rec) =>
+      set_box_hit_slop_edges(self.core, rec, top, left, bottom, right)
     None => ()
   }
 }

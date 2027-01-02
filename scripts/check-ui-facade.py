@@ -58,6 +58,7 @@ UI_ALLOWED_VALUES = {
     "modal_dialog",
     "multiline_text_field",
     "navigation_stack",
+    "offstage",
     "pressable",
     "row",
     "scroll_view",
@@ -290,6 +291,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_a11y_label",
         "bind_background",
         "bind_border",
+        "bind_hidden",
         "bind_opacity",
         "bind_style",
         "blocks_pointer_events",
@@ -298,6 +300,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "clips_to_bounds",
         "corner_radius",
         "handle",
+        "hidden",
         "mount",
         "on_pointer",
         "opacity",
@@ -431,6 +434,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_background",
         "bind_border",
         "bind_disabled",
+        "bind_hidden",
         "bind_opacity",
         "bind_style",
         "border",
@@ -439,6 +443,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "corner_radius",
         "disabled",
         "handle",
+        "hidden",
         "hit_slop",
         "hit_slop_edges",
         "mount",
@@ -614,6 +619,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "dismiss_keyboard",
         "focus_text_input",
         "font_scale",
+        "for_each",
         "keyboard_inset",
         "mount_dynamic",
         "mount_keyed",
@@ -1260,6 +1266,34 @@ def run_negative_mutation_qualification(repo_root: Path) -> None:
                 "pub fn ContainerBuilder::test_id(Self, Int32) -> Unit\n",
                 1,
             )
+        ),
+    )
+    expect_reject(
+        "ui_container_missing_hidden",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn ContainerBuilder::hidden(Self, Bool) -> Unit\n", "", 1)
+        ),
+    )
+    expect_reject(
+        "ui_pressable_missing_bind_hidden",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub fn PressableBuilder::bind_hidden(Self, () -> Bool) -> Unit\n",
+                "",
+                1,
+            )
+        ),
+    )
+    expect_reject(
+        "ui_view_ctx_missing_for_each",
+        lambda: validate_ui_mbti(
+            re.sub(r"^pub fn\[[^\]]+\] ViewCtx::for_each\b[^\n]*\n", "", ui_text, count=1, flags=re.M)
+        ),
+    )
+    expect_reject(
+        "ui_missing_offstage_value",
+        lambda: validate_ui_mbti(
+            re.sub(r"^pub fn offstage\b[^\n]*\n", "", ui_text, count=1, flags=re.M)
         ),
     )
 

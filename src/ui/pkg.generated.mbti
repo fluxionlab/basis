@@ -37,6 +37,8 @@ pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
 
 pub fn navigation_stack(ViewCtx, controller~ : NavController, root~ : (ViewCtx) -> Unit, root_key? : String) -> NavStackBuilder
 
+pub fn offstage(ViewCtx, () -> Bool) -> ContainerBuilder
+
 pub fn pressable(ViewCtx) -> PressableBuilder
 
 pub fn row(ViewCtx) -> ContainerBuilder
@@ -250,6 +252,7 @@ pub fn ContainerBuilder::background(Self, Color) -> Unit
 pub fn ContainerBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn ContainerBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn ContainerBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ContainerBuilder::bind_hidden(Self, () -> Bool) -> Unit
 pub fn ContainerBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ContainerBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn ContainerBuilder::blocks_pointer_events(Self, Bool) -> Unit
@@ -258,6 +261,7 @@ pub fn ContainerBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
 pub fn ContainerBuilder::clips_to_bounds(Self, Bool) -> Unit
 pub fn ContainerBuilder::corner_radius(Self, Double) -> Unit
 pub fn ContainerBuilder::handle(Self) -> ViewHandle
+pub fn ContainerBuilder::hidden(Self, Bool) -> Unit
 pub fn ContainerBuilder::mount(Self) -> Unit
 pub fn ContainerBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
 pub fn ContainerBuilder::opacity(Self, Double) -> Unit
@@ -442,6 +446,7 @@ pub fn PressableBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn PressableBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn PressableBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
 pub fn PressableBuilder::bind_disabled(Self, () -> Bool) -> Unit
+pub fn PressableBuilder::bind_hidden(Self, () -> Bool) -> Unit
 pub fn PressableBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn PressableBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn PressableBuilder::border(Self, Color, Double) -> Unit
@@ -450,6 +455,7 @@ pub fn PressableBuilder::clips_to_bounds(Self, Bool) -> Unit
 pub fn PressableBuilder::corner_radius(Self, Double) -> Unit
 pub fn PressableBuilder::disabled(Self, Bool) -> Unit
 pub fn PressableBuilder::handle(Self) -> ViewHandle
+pub fn PressableBuilder::hidden(Self, Bool) -> Unit
 pub fn PressableBuilder::hit_slop(Self, Double) -> Unit
 pub fn PressableBuilder::hit_slop_edges(Self, top? : Double, left? : Double, bottom? : Double, right? : Double) -> Unit
 pub fn PressableBuilder::mount(Self) -> Unit
@@ -672,6 +678,7 @@ pub fn ViewCtx::dark_mode(Self) -> Bool
 pub fn ViewCtx::dismiss_keyboard(Self) -> Bool
 pub fn ViewCtx::focus_text_input(Self, ViewHandle, Bool) -> Bool
 pub fn ViewCtx::font_scale(Self) -> Double
+pub fn[T, K : Hash + Eq] ViewCtx::for_each(Self, () -> Array[T], key_of~ : (T) -> K, render~ : (Self, K, () -> T) -> Unit) -> Unit
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
 pub fn[K : Eq] ViewCtx::mount_keyed(Self, () -> K?, (K, Self) -> Unit) -> Unit
