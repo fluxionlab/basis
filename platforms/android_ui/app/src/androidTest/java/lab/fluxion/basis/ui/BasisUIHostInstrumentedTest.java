@@ -18,6 +18,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -257,6 +258,70 @@ public final class BasisUIHostInstrumentedTest {
         BasisUIGeometry.putI32LE(buf, off + 52, boxStyleFlags);
         for (int i = 0; i < units; i++) {
             BasisUIGeometry.putU16LE(buf, off + 56 + i * 2, label.charAt(i));
+        }
+        return recLen;
+    }
+
+    private static int appendSetBoxStyleExt(
+            byte[] buf,
+            int off,
+            int viewId,
+            int bgRgba,
+            double opacity,
+            int a11yRole,
+            String label,
+            int boxStyleFlags,
+            double hitSlopTop,
+            double hitSlopLeft,
+            double hitSlopBottom,
+            double hitSlopRight,
+            double pressedOpacity,
+            String testId) {
+        String safeLabel = (label != null) ? label : "";
+        String safeTestId = (testId != null) ? testId : "";
+        int labelUnits = safeLabel.length();
+        int testIdUnits = safeTestId.length();
+        boolean needExt =
+                hitSlopTop > 0.0
+                        || hitSlopLeft > 0.0
+                        || hitSlopBottom > 0.0
+                        || hitSlopRight > 0.0
+                        || Math.abs(pressedOpacity - 1.0) > 0.0
+                        || testIdUnits > 0;
+        int effFlags = boxStyleFlags & ~BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT;
+        if (needExt) {
+            effFlags |= BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT;
+        }
+        int labelAligned = BasisUIGeometry.align8(labelUnits * 2);
+        int extOff = 56 + labelAligned;
+        int recLen = needExt ? (extOff + 48 + BasisUIGeometry.align8(testIdUnits * 2)) : extOff;
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_BOX_STYLE);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, bgRgba);
+        BasisUIGeometry.putI32LE(buf, off + 16, 0);
+        BasisUIGeometry.putI32LE(buf, off + 20, a11yRole);
+        BasisUIGeometry.putF64LE(buf, off + 24, 0.0);
+        BasisUIGeometry.putF64LE(buf, off + 32, 0.0);
+        BasisUIGeometry.putF64LE(buf, off + 40, opacity);
+        BasisUIGeometry.putI32LE(buf, off + 48, labelUnits);
+        BasisUIGeometry.putI32LE(buf, off + 52, effFlags);
+        for (int i = 0; i < labelUnits; i++) {
+            BasisUIGeometry.putU16LE(buf, off + 56 + i * 2, safeLabel.charAt(i));
+        }
+        if (needExt) {
+            BasisUIGeometry.putF64LE(buf, off + extOff, hitSlopTop);
+            BasisUIGeometry.putF64LE(buf, off + extOff + 8, hitSlopLeft);
+            BasisUIGeometry.putF64LE(buf, off + extOff + 16, hitSlopBottom);
+            BasisUIGeometry.putF64LE(buf, off + extOff + 24, hitSlopRight);
+            BasisUIGeometry.putF64LE(buf, off + extOff + 32, pressedOpacity);
+            BasisUIGeometry.putI32LE(buf, off + extOff + 40, testIdUnits);
+            BasisUIGeometry.putI32LE(buf, off + extOff + 44, 0);
+            for (int i = 0; i < testIdUnits; i++) {
+                BasisUIGeometry.putU16LE(buf, off + extOff + 48 + i * 2, safeTestId.charAt(i));
+            }
         }
         return recLen;
     }
@@ -3939,12 +4004,12 @@ public final class BasisUIHostInstrumentedTest {
                     hostHolder[0] = host;
 
                     byte[] frame = new byte[2048];
-                    // Negative control: unknown SetBoxStyle flag bit (4) MUST be rejected.
+                    // Negative control: unknown SetBoxStyle flag bit (64) MUST be rejected.
                     int off = BasisUIGeometry.HEADER_BYTES;
                     off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_BOX);
                     off += appendInsertChild(frame, off, 0, 1, 0);
                     off += appendSetBoxStyle(
-                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "Bad", 4);
+                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "Bad", 64);
                     initDownlinkHeader(frame, off, 51, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
                     assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
                     assertEquals(0, host.getActiveViewCount());
@@ -7812,6 +7877,836 @@ public final class BasisUIHostInstrumentedTest {
                         ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
                     }
                     assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    private static double verticalAlphaCentroidY(Bitmap bmp) {
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        double weightedSum = 0.0;
+        double alphaSum = 0.0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int alpha = (bmp.getPixel(x, y) >>> 24) & 0xFF;
+                if (alpha > 0) {
+                    weightedSum += ((double) y + 0.5) * (double) alpha;
+                    alphaSum += (double) alpha;
+                }
+            }
+        }
+        return (alphaSum > 0.0) ? (weightedSum / alphaSum) : -1.0;
+    }
+
+    @Test
+    public void pressableButtonHitSlopDisabledBlocksPointerEventsAndTestId() {
+        try (ActivityScenario<BasisUIActivity> scenario =
+                ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            BasisUIHost[] hostHolder = new BasisUIHost[1];
+            BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            try {
+                scenario.onActivity(activity -> {
+                    int[] jniBaseline = activity.uiHost.getJniDiagnostics();
+                    BasisUIViews.RootContainerView stage =
+                            new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(780, 1200));
+                    stageHolder[0] = stage;
+                    BasisUIHost host = new BasisUIHost(98, 1, 2.0, stage);
+                    host.deterministicMeasure = false;
+                    host.autoFlushInteractiveEvents = false;
+                    hostHolder[0] = host;
+
+                    byte[] frame = new byte[8192];
+
+                    // 1. Negative wire controls for SetBoxStyle HAS_EXT MUST be rejected.
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendSetBoxStyle(
+                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_BUTTON, "Bad", 64);
+                    initDownlinkHeader(frame, off, 98, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, host.getActiveViewCount());
+
+                    // Non-zero ext_reserved MUST be rejected.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    int badExtStart = off;
+                    off += appendSetBoxStyleExt(
+                            frame, off, 1, 0x2563ebff, 1.0, BasisUIGeometry.A11Y_BUTTON,
+                            "BadRes", 0, 4.0, 4.0, 4.0, 4.0, 0.5, "tid");
+                    // label="BadRes" (6 units = 12B -> align8 = 16B), extOff = badExtStart + 56 + 16 = badExtStart + 72; ext_reserved at +44.
+                    BasisUIGeometry.putI32LE(frame, badExtStart + 72 + 44, 1);
+                    initDownlinkHeader(frame, off, 98, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, host.getActiveViewCount());
+
+                    // Out-of-range pressed_opacity (> 1.0) MUST be rejected.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendSetBoxStyleExt(
+                            frame, off, 1, 0x2563ebff, 1.0, BasisUIGeometry.A11Y_BUTTON,
+                            "BadOp", 0, 0.0, 0.0, 0.0, 0.0, 1.5, "tid");
+                    initDownlinkHeader(frame, off, 98, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, host.getActiveViewCount());
+
+                    // Negative hit_slop MUST be rejected.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    int badSlopStart = off;
+                    off += appendSetBoxStyleExt(
+                            frame, off, 1, 0x2563ebff, 1.0, BasisUIGeometry.A11Y_BUTTON,
+                            "Bad", 0, 4.0, 0.0, 0.0, 0.0, 0.5, "tid");
+                    // label="Bad" (3 units = 6B -> align8 = 8B), extOff = badSlopStart + 64
+                    BasisUIGeometry.putF64LE(frame, badSlopStart + 64, -2.0);
+                    initDownlinkHeader(frame, off, 98, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, host.getActiveViewCount());
+
+                    // 2. Full interactive scene:
+                    //    1: Root Stack (390x600)
+                    //    2: Tight non-clipping Column (20,20, 30x30) -> 3: Pressable (0,0, 30x30, hitSlop=10, pressedOpacity=0.5, opacity=0.8) -> 4: Text child
+                    //    5: Tight non-clipping Column (100,20, 30x30) -> 6: Button (0,0, 30x30, hitSlop=10, pressedOpacity=0.4, opacity=0.8)
+                    //    7: Clipping Box (200,20, 30x30, CLIPS_TO_BOUNDS) -> 8: Button (0,0, 30x30, hitSlop=10)
+                    //    9: Disabled Pressable (20,80, 60x30)
+                    //   10: Disabled Button (100,80, 60x30)
+                    //   11: UnderBox (20,140, 120x50, POINTER_EVENTS)
+                    //   12: BlockerBox (20,140, 120x50, BLOCKS_POINTER_EVENTS, pointer_events=0)
+                    //   13: ScrollView (20,220, 200x120, content 200x600) -> 14: ScrollPressable (10,20, 180x40, pressedOpacity=0.5)
+                    //   15: EditText (20,360, 200x40, test_id="email-input", a11y_label="Email Address")
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_TEXT);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 6, BasisUIGeometry.VIEW_BUTTON);
+                    off += appendCreateView(frame, off, 7, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 8, BasisUIGeometry.VIEW_BUTTON);
+                    off += appendCreateView(frame, off, 9, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendCreateView(frame, off, 10, BasisUIGeometry.VIEW_BUTTON);
+                    off += appendCreateView(frame, off, 11, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 12, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 13, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendCreateView(frame, off, 14, BasisUIGeometry.VIEW_PRESSABLE);
+                    off += appendCreateView(frame, off, 15, BasisUIGeometry.VIEW_TEXT_FIELD);
+
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendInsertChild(frame, off, 3, 4, 0);
+                    off += appendInsertChild(frame, off, 1, 5, 1);
+                    off += appendInsertChild(frame, off, 5, 6, 0);
+                    off += appendInsertChild(frame, off, 1, 7, 2);
+                    off += appendInsertChild(frame, off, 7, 8, 0);
+                    off += appendInsertChild(frame, off, 1, 9, 3);
+                    off += appendInsertChild(frame, off, 1, 10, 4);
+                    off += appendInsertChild(frame, off, 1, 11, 5);
+                    off += appendInsertChild(frame, off, 1, 12, 6);
+                    off += appendInsertChild(frame, off, 1, 13, 7);
+                    off += appendInsertChild(frame, off, 13, 14, 0);
+                    off += appendInsertChild(frame, off, 1, 15, 8);
+
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 20.0, 20.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 0.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 4.0, 4.0, 22.0, 22.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 100.0, 20.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 6, 0.0, 0.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 7, 200.0, 20.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 8, 0.0, 0.0, 30.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 9, 20.0, 80.0, 60.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 10, 100.0, 80.0, 60.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 11, 20.0, 140.0, 120.0, 50.0);
+                    off += appendSetLayoutFrame(frame, off, 12, 20.0, 140.0, 120.0, 50.0);
+                    off += appendSetLayoutFrame(frame, off, 13, 20.0, 220.0, 200.0, 120.0);
+                    off += appendSetLayoutFrame(frame, off, 14, 10.0, 60.0, 180.0, 40.0);
+                    off += appendSetLayoutFrame(frame, off, 15, 20.0, 360.0, 200.0, 40.0);
+
+                    off += appendSetBoxStyle(
+                            frame, off, 1, 0, BasisUIGeometry.A11Y_GROUP, "RootStack", 0);
+                    off += appendSetBoxStyle(
+                            frame, off, 2, 0, BasisUIGeometry.A11Y_GROUP, "TightPressParent", 0);
+                    off += appendSetBoxStyleExt(
+                            frame, off, 3, 0x2563ebff, 0.8, BasisUIGeometry.A11Y_BUTTON,
+                            "Press Card Label", 0, 10.0, 10.0, 10.0, 10.0, 0.5, "press-card");
+                    off += appendSetBoxStyleExt(
+                            frame, off, 4, 0, 1.0, BasisUIGeometry.A11Y_TEXT,
+                            "Nested Child", 0, 0.0, 0.0, 0.0, 0.0, 1.0, "press-child");
+                    off += appendSetBoxStyle(
+                            frame, off, 5, 0, BasisUIGeometry.A11Y_GROUP, "TightBtnParent", 0);
+                    off += appendSetBoxStyleExt(
+                            frame, off, 6, 0x16a34aff, 0.8, BasisUIGeometry.A11Y_BUTTON,
+                            "Active Btn Label", 0, 10.0, 10.0, 10.0, 10.0, 0.4, "btn-active");
+                    off += appendSetBoxStyle(
+                            frame, off, 7, 0, BasisUIGeometry.A11Y_GROUP, "ClipParent",
+                            BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS);
+                    off += appendSetBoxStyleExt(
+                            frame, off, 8, 0x16a34aff, 1.0, BasisUIGeometry.A11Y_BUTTON,
+                            "Clipped Btn", 0, 10.0, 10.0, 10.0, 10.0, 0.5, "btn-clipped");
+                    off += appendSetBoxStyleExt(
+                            frame, off, 9, 0x64748bff, 0.9, BasisUIGeometry.A11Y_BUTTON,
+                            "Disabled Press", BasisUIGeometry.BOX_STYLE_FLAG_DISABLED,
+                            0.0, 0.0, 0.0, 0.0, 0.5, "press-disabled");
+                    off += appendSetBoxStyleExt(
+                            frame, off, 10, 0x64748bff, 0.9, BasisUIGeometry.A11Y_BUTTON,
+                            "Disabled Btn", BasisUIGeometry.BOX_STYLE_FLAG_DISABLED,
+                            0.0, 0.0, 0.0, 0.0, 0.4, "btn-disabled");
+                    off += appendSetBoxStyle(
+                            frame, off, 11, 0xef4444ff, BasisUIGeometry.A11Y_GROUP, "UnderBox",
+                            BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
+                    off += appendSetBoxStyle(
+                            frame, off, 12, 0x00000080, BasisUIGeometry.A11Y_GROUP, "BlockerBox",
+                            BasisUIGeometry.BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS);
+                    off += appendSetBoxStyleExt(
+                            frame, off, 14, 0x0ea5e9ff, 1.0, BasisUIGeometry.A11Y_BUTTON,
+                            "Scroll Item", 0, 0.0, 0.0, 0.0, 0.0, 0.5, "scroll-press");
+                    off += appendSetBoxStyleExt(
+                            frame, off, 15, 0xffffffff, 1.0, BasisUIGeometry.A11Y_TEXT_FIELD,
+                            "Email Address", 0, 0.0, 0.0, 0.0, 0.0, 1.0, "email-input");
+
+                    off += appendSetScrollProps(
+                            frame, off, 13,
+                            BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED,
+                            200.0, 600.0, 0.0, 0.0);
+                    off += appendSetTextInputProps(
+                            frame, off, 15, 0, 0, 0, -1, -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_EMAIL,
+                            "",
+                            "Enter email");
+
+                    initDownlinkHeader(frame, off, 98, 1, 0, 61, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView rootStack = host.viewForId(1);
+                    BasisUIViews.PressableNodeView pressCard =
+                            (BasisUIViews.PressableNodeView) host.viewWithTestId("press-card");
+                    BasisUIViews.NodeView pressChild = host.viewWithTestId("press-child");
+                    BasisUIViews.ButtonNodeView activeBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithTestId("btn-active");
+                    BasisUIViews.ButtonNodeView clippedBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithTestId("btn-clipped");
+                    BasisUIViews.PressableNodeView disabledPress =
+                            (BasisUIViews.PressableNodeView) host.viewWithTestId("press-disabled");
+                    BasisUIViews.ButtonNodeView disabledBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithTestId("btn-disabled");
+                    BasisUIViews.NodeView underBox = host.viewForId(11);
+                    BasisUIViews.NodeView blockerBox = host.viewForId(12);
+                    BasisUIViews.ScrollNodeView scrollView =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(13);
+                    BasisUIViews.PressableNodeView scrollPress =
+                            (BasisUIViews.PressableNodeView) host.viewWithTestId("scroll-press");
+                    BasisUIViews.EditTextNodeView emailInput =
+                            (BasisUIViews.EditTextNodeView) host.viewWithTestId("email-input");
+
+                    assertNotNull(rootStack);
+                    assertNotNull(pressCard);
+                    assertNotNull(pressChild);
+                    assertNotNull(activeBtn);
+                    assertNotNull(clippedBtn);
+                    assertNotNull(disabledPress);
+                    assertNotNull(disabledBtn);
+                    assertNotNull(scrollView);
+                    assertNotNull(scrollPress);
+                    assertNotNull(emailInput);
+                    assertSame(pressCard, pressChild.getParent());
+                    assertNull(host.viewWithTestId(""));
+                    assertNull(host.viewWithTestId("missing-id"));
+
+                    // 3. Verify test_id maps to tag + AccessibilityNodeInfo.viewIdResourceName
+                    //    and NEVER pollutes contentDescription (a11y_label).
+                    assertEquals("press-card", pressCard.getTag());
+                    assertEquals("Press Card Label", pressCard.getContentDescription().toString());
+                    assertSame(pressCard, host.viewWithAccessibilityLabel("Press Card Label"));
+                    assertNull(host.viewWithAccessibilityLabel("press-card"));
+
+                    AccessibilityNodeInfo pressInfo = AccessibilityNodeInfo.obtain();
+                    pressCard.onInitializeAccessibilityNodeInfo(pressInfo);
+                    assertEquals("basis:id/press-card", pressInfo.getViewIdResourceName());
+                    assertTrue(pressInfo.isEnabled());
+                    pressInfo.recycle();
+
+                    assertEquals("email-input", emailInput.getTag());
+                    assertEquals("email-input", emailInput.getEditText().getTag());
+                    assertEquals("Email Address", emailInput.getContentDescription().toString());
+                    assertEquals(
+                            "Email Address",
+                            emailInput.getEditText().getContentDescription().toString());
+                    AccessibilityNodeInfo inputOuterInfo = AccessibilityNodeInfo.obtain();
+                    emailInput.onInitializeAccessibilityNodeInfo(inputOuterInfo);
+                    assertEquals("basis:id/email-input", inputOuterInfo.getViewIdResourceName());
+                    inputOuterInfo.recycle();
+                    AccessibilityNodeInfo inputInnerInfo = AccessibilityNodeInfo.obtain();
+                    emailInput.getEditText().onInitializeAccessibilityNodeInfo(inputInnerInfo);
+                    assertEquals("basis:id/email-input", inputInnerInfo.getViewIdResourceName());
+                    inputInnerInfo.recycle();
+
+                    RecordingHostSink spy = new RecordingHostSink(2.0);
+                    pressCard.hostSink = spy;
+                    activeBtn.hostSink = spy;
+                    clippedBtn.hostSink = spy;
+                    disabledPress.hostSink = spy;
+                    disabledBtn.hostSink = spy;
+                    underBox.hostSink = spy;
+                    blockerBox.hostSink = spy;
+                    scrollPress.hostSink = spy;
+
+                    // 4. Pressable inside tight non-clipping parent: hit_slop overflow at
+                    //    logical (12, 35) -> pixel (24, 70) = (-16px, +30px) in pressCard (slop=20px).
+                    long t0 = SystemClock.uptimeMillis();
+                    MotionEvent pDown = MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 24f, 70f, 0);
+                    MotionEvent pMoveOut = MotionEvent.obtain(t0, t0 + 10, MotionEvent.ACTION_MOVE, 180f, 70f, 0);
+                    MotionEvent pMoveBack = MotionEvent.obtain(t0, t0 + 20, MotionEvent.ACTION_MOVE, 24f, 70f, 0);
+                    MotionEvent pUp = MotionEvent.obtain(t0, t0 + 30, MotionEvent.ACTION_UP, 24f, 70f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(pDown));
+                        assertTrue(pressCard.isPressActive());
+                        assertEquals(0.8f * 0.5f, pressCard.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(pMoveOut));
+                        assertFalse(pressCard.isPressActive());
+                        assertEquals(0.8f, pressCard.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(pMoveBack));
+                        assertTrue(pressCard.isPressActive());
+                        assertEquals(0.8f * 0.5f, pressCard.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(pUp));
+                    } finally {
+                        pDown.recycle();
+                        pMoveOut.recycle();
+                        pMoveBack.recycle();
+                        pUp.recycle();
+                    }
+                    assertFalse(pressCard.isPressActive());
+                    assertEquals(0.8f, pressCard.getAlpha(), 0.001f);
+                    assertEquals(1, spy.pressViewIds.size());
+                    assertEquals(Integer.valueOf(3), spy.pressViewIds.get(0));
+                    // Pressable without pointer_events=1 MUST emit 0 pointer events.
+                    assertTrue(spy.pointerEvents.isEmpty());
+
+                    // 5. Button hit_slop overflow through non-clipping parent + pressed_opacity.
+                    //    Button 6 is at logical (100,20,30x30) -> pixels (200,40,60x60), hitSlop=20px.
+                    //    Touch at pixel (184, 70) = (-16px, 30px) in btn6 -> inside hitSlop!
+                    spy.reset();
+                    MotionEvent bDown = MotionEvent.obtain(t0 + 40, t0 + 40, MotionEvent.ACTION_DOWN, 184f, 70f, 0);
+                    MotionEvent bUp = MotionEvent.obtain(t0 + 40, t0 + 50, MotionEvent.ACTION_UP, 184f, 70f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(bDown));
+                        assertTrue(activeBtn.isPressActive());
+                        assertEquals(0.8f * 0.4f, activeBtn.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(bUp));
+                    } finally {
+                        bDown.recycle();
+                        bUp.recycle();
+                    }
+                    assertFalse(activeBtn.isPressActive());
+                    assertEquals(0.8f, activeBtn.getAlpha(), 0.001f);
+                    assertEquals(1, spy.pressViewIds.size());
+                    assertEquals(Integer.valueOf(6), spy.pressViewIds.get(0));
+
+                    // Clipping parent (7) at logical (200,20,30x30) -> pixels (400,40,60x60) MUST clip
+                    // child button 8's hit_slop overflow at pixel (388, 70).
+                    spy.reset();
+                    MotionEvent cDown = MotionEvent.obtain(t0 + 60, t0 + 60, MotionEvent.ACTION_DOWN, 388f, 70f, 0);
+                    try {
+                        assertFalse(stage.dispatchTouchEvent(cDown));
+                    } finally {
+                        cDown.recycle();
+                    }
+                    assertTrue(spy.pressViewIds.isEmpty());
+
+                    // 6. Disabled Pressable & Button: setEnabled(false), AccessibilityNodeInfo.isEnabled()==false,
+                    //    block triggerPress/performClick/touches with 0 uplink events.
+                    assertFalse(disabledPress.isEnabled());
+                    assertFalse(disabledBtn.isEnabled());
+                    AccessibilityNodeInfo disPressInfo = AccessibilityNodeInfo.obtain();
+                    disabledPress.onInitializeAccessibilityNodeInfo(disPressInfo);
+                    assertFalse(disPressInfo.isEnabled());
+                    disPressInfo.recycle();
+                    AccessibilityNodeInfo disBtnInfo = AccessibilityNodeInfo.obtain();
+                    disabledBtn.onInitializeAccessibilityNodeInfo(disBtnInfo);
+                    assertFalse(disBtnInfo.isEnabled());
+                    disBtnInfo.recycle();
+
+                    spy.reset();
+                    assertFalse(disabledPress.triggerPress());
+                    assertFalse(disabledPress.performClick());
+                    assertFalse(disabledBtn.triggerPress());
+                    assertFalse(disabledBtn.performClick());
+                    // Touch at disabledPress center: logical (50,95) -> pixel (100,190)
+                    MotionEvent dpDown = MotionEvent.obtain(t0 + 70, t0 + 70, MotionEvent.ACTION_DOWN, 100f, 190f, 0);
+                    MotionEvent dpUp = MotionEvent.obtain(t0 + 70, t0 + 80, MotionEvent.ACTION_UP, 100f, 190f, 0);
+                    // Touch at disabledBtn center: logical (130,95) -> pixel (260,190)
+                    MotionEvent dbDown = MotionEvent.obtain(t0 + 90, t0 + 90, MotionEvent.ACTION_DOWN, 260f, 190f, 0);
+                    MotionEvent dbUp = MotionEvent.obtain(t0 + 90, t0 + 100, MotionEvent.ACTION_UP, 260f, 190f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(dpDown));
+                        assertFalse(disabledPress.isPressActive());
+                        assertEquals(0.9f, disabledPress.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(dpUp));
+                        assertTrue(stage.dispatchTouchEvent(dbDown));
+                        assertFalse(disabledBtn.isPressActive());
+                        assertEquals(0.9f, disabledBtn.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(dbUp));
+                    } finally {
+                        dpDown.recycle();
+                        dpUp.recycle();
+                        dbDown.recycle();
+                        dbUp.recycle();
+                    }
+                    assertTrue(spy.pressViewIds.isEmpty());
+                    assertTrue(spy.pointerEvents.isEmpty());
+
+                    // 7. blocks_pointer_events (view 12 over view 11) consumes touches with 0 uplink events!
+                    spy.reset();
+                    MotionEvent blkDown = MotionEvent.obtain(t0 + 110, t0 + 110, MotionEvent.ACTION_DOWN, 100f, 320f, 0);
+                    MotionEvent blkUp = MotionEvent.obtain(t0 + 110, t0 + 120, MotionEvent.ACTION_UP, 100f, 320f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(blkDown));
+                        assertTrue(stage.dispatchTouchEvent(blkUp));
+                    } finally {
+                        blkDown.recycle();
+                        blkUp.recycle();
+                    }
+                    assertTrue(spy.pointerEvents.isEmpty());
+                    assertTrue(spy.pressViewIds.isEmpty());
+
+                    // 8. Pressable inside ScrollNodeView: tap fires Press, vertical drag beyond touchSlop cancels Press!
+                    spy.reset();
+                    MotionEvent stDown = MotionEvent.obtain(t0 + 125, t0 + 125, MotionEvent.ACTION_DOWN, 160f, 600f, 0);
+                    MotionEvent stUp = MotionEvent.obtain(t0 + 125, t0 + 128, MotionEvent.ACTION_UP, 160f, 600f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(stDown));
+                        assertTrue(scrollPress.isPressActive());
+                        assertEquals(0.5f, scrollPress.getAlpha(), 0.001f);
+                        assertTrue(stage.dispatchTouchEvent(stUp));
+                    } finally {
+                        stDown.recycle();
+                        stUp.recycle();
+                    }
+                    assertFalse(scrollPress.isPressActive());
+                    assertEquals(1.0f, scrollPress.getAlpha(), 0.001f);
+                    assertEquals(1, spy.pressViewIds.size());
+                    assertEquals(Integer.valueOf(14), spy.pressViewIds.get(0));
+
+                    spy.reset();
+                    int dragDist = Math.max(80, ViewConfiguration.get(activity).getScaledTouchSlop() * 4);
+                    // scrollView is at pixel (40, 440, 400x240); scrollPress is at local (20, 120, 360x80)
+                    // -> stage coords (60..420, 560..640); start at (160, 600) and drag up by dragDist.
+                    MotionEvent sdDown = MotionEvent.obtain(t0 + 130, t0 + 130, MotionEvent.ACTION_DOWN, 160f, 600f, 0);
+                    MotionEvent sdMove1 = MotionEvent.obtain(t0 + 130, t0 + 140, MotionEvent.ACTION_MOVE, 160f, 600f - dragDist * 0.5f, 0);
+                    MotionEvent sdMove2 = MotionEvent.obtain(t0 + 130, t0 + 150, MotionEvent.ACTION_MOVE, 160f, 600f - dragDist, 0);
+                    MotionEvent sdUp = MotionEvent.obtain(t0 + 130, t0 + 160, MotionEvent.ACTION_UP, 160f, 600f - dragDist, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(sdDown));
+                        assertTrue(scrollPress.isPressActive());
+                        assertEquals(0.5f, scrollPress.getAlpha(), 0.001f);
+                        stage.dispatchTouchEvent(sdMove1);
+                        stage.dispatchTouchEvent(sdMove2);
+                        stage.dispatchTouchEvent(sdUp);
+                    } finally {
+                        sdDown.recycle();
+                        sdMove1.recycle();
+                        sdMove2.recycle();
+                        sdUp.recycle();
+                    }
+                    assertFalse(scrollPress.isPressActive());
+                    assertEquals(1.0f, scrollPress.getAlpha(), 0.001f);
+                    assertTrue("ScrollView drag MUST cancel Pressable press", spy.pressViewIds.isEmpty());
+
+                    // 9. Mid-press disable & clearing test_id & disabling blocks_pointer_events.
+                    MotionEvent mpDown = MotionEvent.obtain(t0 + 170, t0 + 170, MotionEvent.ACTION_DOWN, 220f, 70f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(mpDown));
+                        assertTrue(activeBtn.isPressActive());
+                        assertEquals(0.8f * 0.4f, activeBtn.getAlpha(), 0.001f);
+                    } finally {
+                        mpDown.recycle();
+                    }
+
+                    // Restore real hostSink before submitting Frame 2.
+                    pressCard.hostSink = host;
+                    activeBtn.hostSink = host;
+                    clippedBtn.hostSink = host;
+                    disabledPress.hostSink = host;
+                    disabledBtn.hostSink = host;
+                    underBox.hostSink = host;
+                    blockerBox.hostSink = host;
+                    scrollPress.hostSink = host;
+
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyleExt(
+                            frame, off, 6, 0x16a34aff, 0.8, BasisUIGeometry.A11Y_BUTTON,
+                            "Active Btn Label", BasisUIGeometry.BOX_STYLE_FLAG_DISABLED,
+                            10.0, 10.0, 10.0, 10.0, 0.4, "");
+                    off += appendSetBoxStyle(
+                            frame, off, 12, 0, BasisUIGeometry.A11Y_GROUP, "BlockerBox", 0);
+                    initDownlinkHeader(frame, off, 98, 2, 1, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(activeBtn.isDisabled());
+                    assertFalse(activeBtn.isPressActive());
+                    assertEquals(0.8f, activeBtn.getAlpha(), 0.001f);
+                    assertNull(activeBtn.getTag());
+                    assertNull(host.viewWithTestId("btn-active"));
+                    AccessibilityNodeInfo clearedInfo = AccessibilityNodeInfo.obtain();
+                    activeBtn.onInitializeAccessibilityNodeInfo(clearedInfo);
+                    assertNull(clearedInfo.getViewIdResourceName());
+                    assertFalse(clearedInfo.isEnabled());
+                    clearedInfo.recycle();
+
+                    // BlockerBox turned off -> touch passes through to UnderBox (view 11).
+                    underBox.hostSink = spy;
+                    blockerBox.hostSink = spy;
+                    spy.reset();
+                    MotionEvent passDown = MotionEvent.obtain(t0 + 190, t0 + 190, MotionEvent.ACTION_DOWN, 100f, 320f, 0);
+                    MotionEvent passUp = MotionEvent.obtain(t0 + 190, t0 + 200, MotionEvent.ACTION_UP, 100f, 320f, 0);
+                    try {
+                        assertTrue(stage.dispatchTouchEvent(passDown));
+                        assertTrue(stage.dispatchTouchEvent(passUp));
+                    } finally {
+                        passDown.recycle();
+                        passUp.recycle();
+                    }
+                    assertEquals(2, spy.pointerEvents.size());
+                    assertTrue(spy.pointerEvents.get(0).startsWith("11:2:"));
+
+                    underBox.hostSink = host;
+                    blockerBox.hostSink = host;
+                    host.destroyAllViews();
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.destroyHost());
+                    hostHolder[0] = null;
+                    int[] jniAfter = activity.uiHost.getJniDiagnostics();
+                    assertArrayEquals(jniBaseline, jniAfter);
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    public void buttonTextAlignPixelReadbackAndKeepAliveHiddenAndDef01VisibilityInvariant() {
+        try (ActivityScenario<BasisUIActivity> scenario =
+                ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            BasisUIHost[] hostHolder = new BasisUIHost[1];
+            BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            try {
+                scenario.onActivity(activity -> {
+                    int[] jniBaseline = activity.uiHost.getJniDiagnostics();
+                    BasisUIViews.RootContainerView stage =
+                            new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(780, 1200));
+                    stageHolder[0] = stage;
+                    BasisUIHost host = new BasisUIHost(99, 1, 2.0, stage);
+                    host.deterministicMeasure = false;
+                    host.autoFlushInteractiveEvents = false;
+                    hostHolder[0] = host;
+
+                    // Part A: Button text_align (centered=true) preserves vertical centering
+                    //         while aligning horizontally per entry.textAlign (Start / Center / End).
+                    int btnStartId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    int btnCenterId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    int btnEndId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    assertTrue(btnStartId > 0 && btnCenterId > 0 && btnEndId > 0);
+                    host.onMeasure(btnStartId, "Hi", 16.0, false, 0.0, 600, BasisUIGeometry.TEXT_ALIGN_START, 1, 1);
+                    host.onMeasure(btnCenterId, "Hi", 16.0, false, 0.0, 600, BasisUIGeometry.TEXT_ALIGN_CENTER, 1, 1);
+                    host.onMeasure(btnEndId, "Hi", 16.0, false, 0.0, 600, BasisUIGeometry.TEXT_ALIGN_END, 1, 1);
+
+                    double[] cx = new double[3];
+                    double[] cy = new double[3];
+                    int[] ids = { btnStartId, btnCenterId, btnEndId };
+                    for (int i = 0; i < 3; i++) {
+                        Bitmap bmp = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888);
+                        try {
+                            Canvas c = new Canvas(bmp);
+                            assertTrue(host.drawShapedText(ids[i], c, 400, 100, 0xFF000000, true));
+                            cx[i] = horizontalAlphaCentroidX(bmp);
+                            cy[i] = verticalAlphaCentroidY(bmp);
+                        } finally {
+                            bmp.recycle();
+                        }
+                    }
+                    assertTrue("Button START expected near left, got " + cx[0], cx[0] > 0.0 && cx[0] < 400.0 * 0.30);
+                    assertTrue("Button CENTER expected near middle, got " + cx[1], cx[1] > 400.0 * 0.35 && cx[1] < 400.0 * 0.65);
+                    assertTrue("Button END expected near right, got " + cx[2], cx[2] > 400.0 * 0.70);
+                    for (int i = 0; i < 3; i++) {
+                        assertTrue(
+                                "Button vertical centroid expected near middle of 100px height, got " + cy[i],
+                                cy[i] > 30.0 && cy[i] < 70.0);
+                        host.releaseLayout(ids[i]);
+                    }
+                    assertTrue(host.isPoolClean());
+
+                    // Part B: Keep-alive hidden (styleHidden -> View.GONE + NO_HIDE_DESCENDANTS),
+                    //         shaped_text_id=0 safe retirement, ScrollNodeView offset preservation,
+                    //         and EditTextNodeView text/selection preservation + focus release.
+                    int liveTextId = host.measureDirect("KeepAlive", 16.0, false, 0.0);
+                    assertTrue(liveTextId > 0);
+                    assertTrue(host.isShapedTextIdLive(liveTextId));
+
+                    byte[] frame = new byte[8192];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_TEXT);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 6, BasisUIGeometry.VIEW_BOX);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendInsertChild(frame, off, 2, 4, 1);
+                    off += appendInsertChild(frame, off, 2, 5, 2);
+                    off += appendInsertChild(frame, off, 1, 6, 1);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 400.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 0.0, 390.0, 120.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 0.0, 130.0, 200.0, 30.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 0.0, 170.0, 200.0, 40.0);
+                    off += appendSetLayoutFrame(frame, off, 6, 0.0, 420.0, 200.0, 40.0);
+                    off += appendSetBoxStyle(frame, off, 1, 0, BasisUIGeometry.A11Y_GROUP, "Root", 0);
+                    off += appendSetBoxStyle(frame, off, 2, 0, BasisUIGeometry.A11Y_GROUP, "TabHost", 0);
+                    off += appendSetBoxStyle(frame, off, 6, 0, BasisUIGeometry.A11Y_NONE, "", 0);
+                    off += appendSetShapedText(frame, off, 4, liveTextId, 0x0f172aff, 16.0, "KeepAlive");
+                    off += appendSetScrollProps(
+                            frame, off, 3,
+                            BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED
+                                    | BasisUIGeometry.SCROLL_FLAG_APPLY_OFFSET_CORRECTION,
+                            390.0, 1200.0, 0.0, 120.0);
+                    off += appendSetTextInputProps(
+                            frame, off, 5, 0, 2, 6, -1, -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "keep-alive",
+                            "Hint");
+                    initDownlinkHeader(frame, off, 99, 1, 0, 24, BasisUIGeometry.FLAG_FULL_SYNC);
+                    stage.requestFocus();
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    host.releaseLayout(liveTextId);
+
+                    BasisUIViews.NodeView tabHost = host.viewForId(2);
+                    BasisUIViews.ScrollNodeView scrollNode =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(3);
+                    BasisUIViews.TextNodeView textNode =
+                            (BasisUIViews.TextNodeView) host.viewForId(4);
+                    BasisUIViews.EditTextNodeView inputNode =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(5);
+                    BasisUIViews.NodeView unlabeledBox = host.viewForId(6);
+
+                    if (!inputNode.getEditText().isFocused()) {
+                        assertTrue(inputNode.getEditText().requestFocus());
+                        inputNode.getEditText().setSelection(2, 6);
+                    }
+                    assertTrue(inputNode.getEditText().isFocused());
+
+                    assertEquals(View.VISIBLE, tabHost.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            tabHost.getImportantForAccessibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                            unlabeledBox.getImportantForAccessibility());
+                    assertEquals(240, scrollNode.getInnerScrollView().getScrollY());
+                    assertEquals("keep-alive", inputNode.getEditText().getText().toString());
+                    assertEquals(2, inputNode.getEditText().getSelectionStart());
+                    assertEquals(6, inputNode.getEditText().getSelectionEnd());
+                    assertTrue(host.isShapedTextIdLive(liveTextId));
+
+                    // Frame 2: Hide TabHost & unlabeledBox + retire textNode via shaped_text_id=0.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyle(
+                            frame, off, 2, 0, BasisUIGeometry.A11Y_GROUP, "TabHost",
+                            BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN);
+                    off += appendSetBoxStyle(
+                            frame, off, 6, 0, BasisUIGeometry.A11Y_NONE, "",
+                            BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN);
+                    off += appendSetShapedText(frame, off, 4, 0, 0x0f172aff, 16.0, "KeepAlive");
+                    initDownlinkHeader(frame, off, 99, 2, 1, 3, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(tabHost.isStyleHidden());
+                    assertEquals(View.GONE, tabHost.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            tabHost.getImportantForAccessibility());
+                    assertEquals(View.GONE, unlabeledBox.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            unlabeledBox.getImportantForAccessibility());
+                    assertFalse(inputNode.getEditText().isFocused());
+                    assertEquals("keep-alive", inputNode.getEditText().getText().toString());
+                    assertEquals(2, inputNode.getEditText().getSelectionStart());
+                    assertEquals(6, inputNode.getEditText().getSelectionEnd());
+                    assertEquals(0, textNode.shapedTextId);
+                    assertFalse(
+                            "Old shapedTextId MUST be physically retired when shaped_text_id=0",
+                            host.isShapedTextIdLive(liveTextId));
+                    assertEquals(240, scrollNode.getInnerScrollView().getScrollY());
+                    Bitmap hiddenRender = host.renderTreeForStaticLayoutVerification();
+                    assertNotNull(hiddenRender);
+                    hiddenRender.recycle();
+
+                    // Frame 3: Restore visible + re-measure text -> ScrollView offset & input intact!
+                    int restoredTextId = host.measureDirect("KeepAlive", 16.0, false, 0.0);
+                    assertTrue(restoredTextId > 0);
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyle(
+                            frame, off, 2, 0, BasisUIGeometry.A11Y_GROUP, "TabHost", 0);
+                    off += appendSetBoxStyle(
+                            frame, off, 6, 0, BasisUIGeometry.A11Y_NONE, "", 0);
+                    off += appendSetShapedText(
+                            frame, off, 4, restoredTextId, 0x0f172aff, 16.0, "KeepAlive");
+                    initDownlinkHeader(frame, off, 99, 3, 2, 3, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    host.releaseLayout(restoredTextId);
+
+                    assertFalse(tabHost.isStyleHidden());
+                    assertEquals(View.VISIBLE, tabHost.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            tabHost.getImportantForAccessibility());
+                    assertEquals(View.VISIBLE, unlabeledBox.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                            unlabeledBox.getImportantForAccessibility());
+                    assertEquals(240, scrollNode.getInnerScrollView().getScrollY());
+                    assertEquals("keep-alive", inputNode.getEditText().getText().toString());
+                    assertEquals(2, inputNode.getEditText().getSelectionStart());
+                    assertEquals(6, inputNode.getEditText().getSelectionEnd());
+
+                    // Part C (DEF-01 invariant): single-source visibility/a11y across
+                    //         REMOVE_CHILD, REORDER_CHILDREN, and cross-parent INSERT_CHILD.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 20, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendCreateView(frame, off, 21, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 22, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 23, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 24, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 25, BasisUIGeometry.VIEW_BOX);
+                    off += appendInsertChild(frame, off, 1, 20, 2);
+                    off += appendInsertChild(frame, off, 20, 21, 0);
+                    off += appendInsertChild(frame, off, 20, 22, 1);
+                    off += appendInsertChild(frame, off, 20, 23, 2);
+                    off += appendInsertChild(frame, off, 20, 24, 3);
+                    off += appendInsertChild(frame, off, 1, 25, 3);
+                    off += appendSetBoxStyle(frame, off, 21, 0, BasisUIGeometry.A11Y_GROUP, "ActivePage", 0);
+                    off += appendSetBoxStyle(frame, off, 22, 0, BasisUIGeometry.A11Y_GROUP, "InactivePageB", 0);
+                    off += appendSetBoxStyle(
+                            frame, off, 23, 0, BasisUIGeometry.A11Y_GROUP, "StyleHiddenPage",
+                            BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN);
+                    off += appendSetBoxStyle(frame, off, 24, 0, BasisUIGeometry.A11Y_GROUP, "ReparentPageC", 0);
+                    off += appendSetBoxStyle(frame, off, 25, 0, BasisUIGeometry.A11Y_GROUP, "FreeContainer", 0);
+                    off += appendSetNavOverlayProps(
+                            frame, off, 20, 21, 0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 99, 4, 3, 18, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView pageB = host.viewForId(22);
+                    BasisUIViews.NodeView styleHiddenPage = host.viewForId(23);
+                    BasisUIViews.NodeView reparentPageC = host.viewForId(24);
+                    // Inactive normal page -> INVISIBLE; inactive + styleHidden -> GONE.
+                    assertTrue(pageB.isOverlayHidden());
+                    assertTrue(pageB.isA11yIsolated());
+                    assertEquals(View.INVISIBLE, pageB.getVisibility());
+                    assertTrue(styleHiddenPage.isOverlayHidden());
+                    assertTrue(styleHiddenPage.isStyleHidden());
+                    assertEquals(View.GONE, styleHiddenPage.getVisibility());
+                    assertTrue(reparentPageC.isOverlayHidden());
+                    assertEquals(View.INVISIBLE, reparentPageC.getVisibility());
+
+                    // Frame 5: REMOVE_CHILD(20, 23) keeps styleHidden -> GONE;
+                    //          cross-parent INSERT_CHILD(25, 22) clears overlayHidden & a11yIsolated -> VISIBLE;
+                    //          REORDER_CHILDREN(25, [22, 24]) cross-parent reparents 24 -> clears overlayHidden -> VISIBLE;
+                    //          close Sheet(20) so FreeContainer(25) is unisolated.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRemoveChild(frame, off, 20, 23);
+                    off += appendInsertChild(frame, off, 25, 22, 0);
+                    off += appendReorderChildren(frame, off, 25, new int[] { 22, 24 });
+                    off += appendSetNavOverlayProps(frame, off, 20, 0, 0, 0, 0.0);
+                    initDownlinkHeader(frame, off, 99, 5, 4, 4, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertFalse(styleHiddenPage.isOverlayHidden());
+                    assertFalse(styleHiddenPage.isA11yIsolated());
+                    assertTrue(styleHiddenPage.isStyleHidden());
+                    assertEquals(View.GONE, styleHiddenPage.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            styleHiddenPage.getImportantForAccessibility());
+
+                    assertFalse(pageB.isOverlayHidden());
+                    assertFalse(pageB.isA11yIsolated());
+                    assertEquals(View.VISIBLE, pageB.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            pageB.getImportantForAccessibility());
+
+                    assertFalse(reparentPageC.isOverlayHidden());
+                    assertFalse(reparentPageC.isA11yIsolated());
+                    assertEquals(View.VISIBLE, reparentPageC.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            reparentPageC.getImportantForAccessibility());
+
+                    // Frame 6: Mark ReparentPageC(24) styleHidden=true (Phase 2).
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyle(
+                            frame, off, 24, 0, BasisUIGeometry.A11Y_GROUP, "ReparentPageC",
+                            BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN);
+                    initDownlinkHeader(frame, off, 99, 6, 5, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    // Frame 7: REORDER_CHILDREN(25, [22]) drops 24 while styleHidden=true (Phase 1) -> stays GONE!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendReorderChildren(frame, off, 25, new int[] { 22 });
+                    initDownlinkHeader(frame, off, 99, 7, 6, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(reparentPageC.isStyleHidden());
+                    assertFalse(reparentPageC.isOverlayHidden());
+                    assertEquals(View.GONE, reparentPageC.getVisibility());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            reparentPageC.getImportantForAccessibility());
+
+                    host.destroyAllViews();
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.destroyHost());
+                    hostHolder[0] = null;
+                    int[] jniAfter = activity.uiHost.getJniDiagnostics();
+                    assertArrayEquals(jniBaseline, jniAfter);
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
                 });
             }
         }

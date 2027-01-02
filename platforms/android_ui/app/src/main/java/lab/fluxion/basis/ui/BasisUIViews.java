@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.NoCopySpan;
@@ -56,12 +57,114 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Custom exact-layout Android ViewGroup hierarchy for all 13 Phase 2 view kinds:
+ * Custom exact-layout Android ViewGroup hierarchy for all 15 Phase 2 view kinds:
  * Column, Row, Stack, Box, Text, Button, Image, ScrollView, TextField, MultilineTextField,
- * NavigationStack, BottomSheet, and CanvasView.
+ * NavigationStack, BottomSheet, CanvasView, ModalDialog, and Pressable.
  */
 public final class BasisUIViews {
     private BasisUIViews() {}
+
+    private static boolean hasAnyHitSlopInSubtree(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        if (view instanceof NodeView) {
+            NodeView nv = (NodeView) view;
+            if (nv.isA11yIsolated() || nv.isStyleHidden() || nv.isOverlayHidden()) {
+                return false;
+            }
+            if (nv.hasHitSlop()) {
+                return true;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (hasAnyHitSlopInSubtree(vg.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean canChildReceiveTouchPoint(
+            ViewGroup parent, View child, float parentX, float parentY) {
+        if (child == null || child.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        if (child instanceof NodeView) {
+            NodeView nv = (NodeView) child;
+            if (nv.isA11yIsolated() || nv.isStyleHidden() || nv.isOverlayHidden()) {
+                return false;
+            }
+        }
+        float childX = parentX + parent.getScrollX() - child.getLeft() - child.getTranslationX();
+        float childY = parentY + parent.getScrollY() - child.getTop() - child.getTranslationY();
+        if (childX >= 0f
+                && childX < (float) child.getWidth()
+                && childY >= 0f
+                && childY < (float) child.getHeight()) {
+            return true;
+        }
+        if (child instanceof NodeView) {
+            NodeView nv = (NodeView) child;
+            if (nv.isPointInEffectiveHitBounds(childX, childY)) {
+                return true;
+            }
+            if (nv.isClipsToBounds() || nv instanceof ScrollNodeView) {
+                return false;
+            }
+            for (int i = nv.getChildCount() - 1; i >= 0; i--) {
+                if (canChildReceiveTouchPoint(nv, nv.getChildAt(i), childX, childY)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (child instanceof ViewGroup && !(child instanceof ScrollView)) {
+            ViewGroup vg = (ViewGroup) child;
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                if (canChildReceiveTouchPoint(vg, vg.getChildAt(i), childX, childY)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean dispatchTransformedToChild(
+            ViewGroup parent, View child, MotionEvent ev) {
+        if (child == null || ev == null) {
+            return false;
+        }
+        float offsetX = (float) (parent.getScrollX() - child.getLeft()) - child.getTranslationX();
+        float offsetY = (float) (parent.getScrollY() - child.getTop()) - child.getTranslationY();
+        MotionEvent transformed = MotionEvent.obtain(ev);
+        transformed.offsetLocation(offsetX, offsetY);
+        try {
+            return child.dispatchTouchEvent(transformed);
+        } finally {
+            transformed.recycle();
+        }
+    }
+
+    private static void dispatchCancelToChild(
+            ViewGroup parent, View child, MotionEvent ev) {
+        if (child == null) {
+            return;
+        }
+        long now = (ev != null) ? ev.getEventTime() : SystemClock.uptimeMillis();
+        long downTime = (ev != null) ? ev.getDownTime() : now;
+        float x = (ev != null) ? ev.getX() : 0f;
+        float y = (ev != null) ? ev.getY() : 0f;
+        MotionEvent cancel = MotionEvent.obtain(downTime, now, MotionEvent.ACTION_CANCEL, x, y, 0);
+        try {
+            dispatchTransformedToChild(parent, child, cancel);
+        } finally {
+            cancel.recycle();
+        }
+    }
 
     public interface HostSink {
         boolean drawShapedText(
@@ -158,6 +261,8 @@ public final class BasisUIViews {
      * Exact-layout root container placing top-level NodeView children at their solved pixel frames.
      */
     public static final class RootContainerView extends ViewGroup {
+        private View hitSlopTouchTarget;
+
         public RootContainerView(Context context) {
             super(context);
             setWillNotDraw(true);
@@ -186,8 +291,11 @@ public final class BasisUIViews {
                 if (child == null || child.getVisibility() != View.VISIBLE) {
                     continue;
                 }
-                if (child instanceof NodeView && ((NodeView) child).isA11yIsolated()) {
-                    continue;
+                if (child instanceof NodeView) {
+                    NodeView nv = (NodeView) child;
+                    if (nv.isA11yIsolated() || nv.isStyleHidden() || nv.isOverlayHidden()) {
+                        continue;
+                    }
                 }
                 float childX = x + parent.getScrollX() - child.getLeft() - child.getTranslationX();
                 float childY = y + parent.getScrollY() - child.getTop() - child.getTranslationY();
@@ -198,11 +306,18 @@ public final class BasisUIViews {
                                 && childY < child.getHeight();
                 if (child instanceof EditTextNodeView
                         || child instanceof EditText
-                        || child instanceof ButtonNodeView) {
-                    if (inBounds) {
+                        || child instanceof ButtonNodeView
+                        || child instanceof PressableNodeView) {
+                    boolean hit =
+                            (child instanceof NodeView)
+                                    ? ((NodeView) child).isPointInEffectiveHitBounds(childX, childY)
+                                    : inBounds;
+                    if (hit) {
                         return true;
                     }
-                    continue;
+                    if (!(child instanceof PressableNodeView)) {
+                        continue;
+                    }
                 }
                 if (child instanceof ViewGroup) {
                     boolean clips =
@@ -219,6 +334,7 @@ public final class BasisUIViews {
                     if (inBounds
                             && child instanceof NodeView
                             && (((NodeView) child).isPointerEventsEnabled()
+                                    || ((NodeView) child).isBlocksPointerEvents()
                                     || ((NodeView) child).handlesOwnTouchEvents())) {
                         return false;
                     }
@@ -248,6 +364,7 @@ public final class BasisUIViews {
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             if (ev != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                hitSlopTouchTarget = null;
                 View focused = findFocus();
                 if (focused != null
                         && isInsideEditTextNode(focused)
@@ -257,6 +374,33 @@ public final class BasisUIViews {
                     if (focused.isFocused()) {
                         focused.clearFocus();
                     }
+                }
+            }
+            if (ev != null) {
+                int action = ev.getActionMasked();
+                if (hitSlopTouchTarget != null) {
+                    View target = hitSlopTouchTarget;
+                    if (target.getParent() != this) {
+                        hitSlopTouchTarget = null;
+                        return false;
+                    }
+                    boolean handled = dispatchTransformedToChild(this, target, ev);
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        hitSlopTouchTarget = null;
+                    }
+                    return handled;
+                }
+                if (action == MotionEvent.ACTION_DOWN && hasAnyHitSlopInSubtree(this)) {
+                    for (int i = getChildCount() - 1; i >= 0; i--) {
+                        View child = getChildAt(i);
+                        if (canChildReceiveTouchPoint(this, child, ev.getX(), ev.getY())) {
+                            if (dispatchTransformedToChild(this, child, ev)) {
+                                hitSlopTouchTarget = child;
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
                 }
             }
             return super.dispatchTouchEvent(ev);
@@ -317,9 +461,30 @@ public final class BasisUIViews {
         protected float borderWidthPx = 0f;
         protected float cornerRadiusPx = 0f;
         protected int a11yRole = BasisUIGeometry.A11Y_NONE;
+        protected String a11yLabel = "";
+        protected String testId = "";
+        protected boolean hasAppliedBoxStyle;
         protected boolean a11yIsolated;
+        protected boolean styleHidden;
+        protected boolean overlayHidden;
         protected boolean pointerEventsEnabled;
+        protected boolean blocksPointerEvents;
         protected boolean clipsToBounds;
+        protected boolean disabled;
+        protected float baseOpacity = 1.0f;
+        protected double pressedOpacity = 1.0;
+        protected double hitSlopTopLogical;
+        protected double hitSlopLeftLogical;
+        protected double hitSlopBottomLogical;
+        protected double hitSlopRightLogical;
+        protected float hitSlopTopPx;
+        protected float hitSlopLeftPx;
+        protected float hitSlopBottomPx;
+        protected float hitSlopRightPx;
+
+        private View hitSlopTouchTarget;
+        private boolean selfHandlingHitSlop;
+        private boolean disallowInterceptHitSlop;
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -380,6 +545,12 @@ public final class BasisUIViews {
                         default:
                             break;
                     }
+                    info.setEnabled(!disabled);
+                    if (testId != null && !testId.isEmpty()) {
+                        info.setViewIdResourceName("basis:id/" + testId);
+                    } else {
+                        info.setViewIdResourceName(null);
+                    }
                 }
             });
         }
@@ -388,23 +559,218 @@ public final class BasisUIViews {
             return a11yIsolated;
         }
 
+        public boolean isStyleHidden() {
+            return styleHidden;
+        }
+
+        public boolean isOverlayHidden() {
+            return overlayHidden;
+        }
+
+        public boolean isDisabled() {
+            return disabled;
+        }
+
+        public boolean isBlocksPointerEvents() {
+            return blocksPointerEvents;
+        }
+
+        public float getBaseOpacity() {
+            return baseOpacity;
+        }
+
+        public double getPressedOpacity() {
+            return pressedOpacity;
+        }
+
+        public String getTestId() {
+            return testId;
+        }
+
+        public float getHitSlopTopPx() {
+            return hitSlopTopPx;
+        }
+
+        public float getHitSlopLeftPx() {
+            return hitSlopLeftPx;
+        }
+
+        public float getHitSlopBottomPx() {
+            return hitSlopBottomPx;
+        }
+
+        public float getHitSlopRightPx() {
+            return hitSlopRightPx;
+        }
+
+        public boolean hasHitSlop() {
+            return hitSlopTopPx > 0f
+                    || hitSlopLeftPx > 0f
+                    || hitSlopBottomPx > 0f
+                    || hitSlopRightPx > 0f;
+        }
+
+        public boolean isPointInEffectiveHitBounds(float localX, float localY) {
+            return localX >= -hitSlopLeftPx
+                    && localX < (float) getWidth() + hitSlopRightPx
+                    && localY >= -hitSlopTopPx
+                    && localY < (float) getHeight() + hitSlopBottomPx;
+        }
+
+        /**
+         * Single authoritative sink for NodeView visibility and accessibility importance.
+         * No caller outside this method may directly mutate NodeView visibility or
+         * importantForAccessibility.
+         */
+        protected void syncEffectiveVisibilityAndA11y() {
+            if (styleHidden) {
+                setVisibility(View.GONE);
+            } else if (overlayHidden) {
+                setVisibility(View.INVISIBLE);
+            } else {
+                setVisibility(View.VISIBLE);
+            }
+            boolean hideA11y = styleHidden || a11yIsolated;
+            if (hideA11y) {
+                setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
+            } else {
+                setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
+                if (hasAppliedBoxStyle) {
+                    boolean accessible =
+                            a11yRole != BasisUIGeometry.A11Y_NONE
+                                    || (a11yLabel != null && !a11yLabel.isEmpty());
+                    setImportantForAccessibility(
+                            accessible
+                                    ? IMPORTANT_FOR_ACCESSIBILITY_YES
+                                    : IMPORTANT_FOR_ACCESSIBILITY_NO);
+                } else {
+                    setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+                }
+            }
+        }
+
+        public void syncEffectiveOpacity() {
+            setAlpha(baseOpacity);
+        }
+
+        protected void onInteractiveStateChanged() {
+            syncEffectiveOpacity();
+        }
+
         public void setA11yIsolated(boolean isolated) {
             boolean wasIsolated = this.a11yIsolated;
             this.a11yIsolated = isolated;
-            setImportantForAccessibility(
-                    isolated
-                            ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                            : IMPORTANT_FOR_ACCESSIBILITY_YES);
-            setDescendantFocusability(
-                    isolated ? FOCUS_BLOCK_DESCENDANTS : FOCUS_AFTER_DESCENDANTS);
             if (!wasIsolated && isolated) {
                 releaseNativeFocusForIsolationInSubtree(this);
             }
+            syncEffectiveVisibilityAndA11y();
+            onInteractiveStateChanged();
+        }
+
+        public void setStyleHidden(boolean hidden) {
+            boolean wasHidden = this.styleHidden;
+            this.styleHidden = hidden;
+            if (!wasHidden && hidden) {
+                releaseNativeFocusForIsolationInSubtree(this);
+            }
+            syncEffectiveVisibilityAndA11y();
+            onInteractiveStateChanged();
+        }
+
+        public void setOverlayHidden(boolean hidden) {
+            this.overlayHidden = hidden;
+            syncEffectiveVisibilityAndA11y();
+            onInteractiveStateChanged();
+        }
+
+        public void setDisabled(boolean disabled) {
+            this.disabled = disabled;
+            setEnabled(!disabled);
+            onInteractiveStateChanged();
+        }
+
+        @Override
+        public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+            this.disallowInterceptHitSlop = disallowIntercept;
+            super.requestDisallowInterceptTouchEvent(disallowIntercept);
         }
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (a11yIsolated) {
+            if (ev == null || a11yIsolated || styleHidden || overlayHidden) {
+                if (hitSlopTouchTarget != null) {
+                    dispatchCancelToChild(this, hitSlopTouchTarget, ev);
+                    hitSlopTouchTarget = null;
+                }
+                selfHandlingHitSlop = false;
+                return false;
+            }
+            int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                hitSlopTouchTarget = null;
+                selfHandlingHitSlop = false;
+                disallowInterceptHitSlop = false;
+            }
+            if (hitSlopTouchTarget != null) {
+                View target = hitSlopTouchTarget;
+                if (target.getParent() != this) {
+                    hitSlopTouchTarget = null;
+                    return false;
+                }
+                boolean intercepted =
+                        !disallowInterceptHitSlop
+                                && action != MotionEvent.ACTION_CANCEL
+                                && onInterceptTouchEvent(ev);
+                if (intercepted) {
+                    dispatchCancelToChild(this, target, ev);
+                    hitSlopTouchTarget = null;
+                    selfHandlingHitSlop = true;
+                    boolean handled = onTouchEvent(ev);
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        selfHandlingHitSlop = false;
+                    }
+                    return handled;
+                }
+                boolean handled = dispatchTransformedToChild(this, target, ev);
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    hitSlopTouchTarget = null;
+                }
+                return handled;
+            }
+            if (selfHandlingHitSlop) {
+                boolean handled = onTouchEvent(ev);
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    selfHandlingHitSlop = false;
+                }
+                return handled;
+            }
+            if (action == MotionEvent.ACTION_DOWN && hasAnyHitSlopInSubtree(this)) {
+                boolean inOwnBounds =
+                        ev.getX() >= 0f
+                                && ev.getX() < (float) getWidth()
+                                && ev.getY() >= 0f
+                                && ev.getY() < (float) getHeight();
+                boolean canCheckChildren = inOwnBounds || !clipsToBounds;
+                boolean intercepted = onInterceptTouchEvent(ev);
+                if (!intercepted && canCheckChildren && getChildCount() > 0) {
+                    for (int i = getChildCount() - 1; i >= 0; i--) {
+                        View child = getChildAt(i);
+                        if (canChildReceiveTouchPoint(this, child, ev.getX(), ev.getY())) {
+                            if (dispatchTransformedToChild(this, child, ev)) {
+                                hitSlopTouchTarget = child;
+                                return true;
+                            }
+                        }
+                    }
+                }
+                if (isPointInEffectiveHitBounds(ev.getX(), ev.getY())) {
+                    boolean handled = onTouchEvent(ev);
+                    if (handled) {
+                        selfHandlingHitSlop = true;
+                    }
+                    return handled;
+                }
                 return false;
             }
             return super.dispatchTouchEvent(ev);
@@ -475,7 +841,8 @@ public final class BasisUIViews {
             return viewKind == BasisUIGeometry.VIEW_COLUMN
                     || viewKind == BasisUIGeometry.VIEW_ROW
                     || viewKind == BasisUIGeometry.VIEW_STACK
-                    || viewKind == BasisUIGeometry.VIEW_BOX;
+                    || viewKind == BasisUIGeometry.VIEW_BOX
+                    || viewKind == BasisUIGeometry.VIEW_PRESSABLE;
         }
 
         private void syncContainerClipping() {
@@ -520,10 +887,10 @@ public final class BasisUIViews {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (!pointerEventsEnabled || handlesOwnTouchEvents()) {
+            if ((!pointerEventsEnabled && !blocksPointerEvents) || handlesOwnTouchEvents()) {
                 return super.onTouchEvent(event);
             }
-            if (hostSink != null) {
+            if (pointerEventsEnabled && hostSink != null && event != null) {
                 double scale = hostSink.getScale();
                 double lx = BasisUIGeometry.pixelToLogical(Math.round(event.getX()), scale);
                 double ly = BasisUIGeometry.pixelToLogical(Math.round(event.getY()), scale);
@@ -577,6 +944,10 @@ public final class BasisUIViews {
             if (hasAppliedFrame) {
                 changed = applyLayoutFrame(logicalX, logicalY, logicalW, logicalH, scale);
             }
+            this.hitSlopTopPx = (float) (this.hitSlopTopLogical * scale);
+            this.hitSlopLeftPx = (float) (this.hitSlopLeftLogical * scale);
+            this.hitSlopBottomPx = (float) (this.hitSlopBottomLogical * scale);
+            this.hitSlopRightPx = (float) (this.hitSlopRightLogical * scale);
             float nextBorder = (float) (lastBorderWidthLogical * scale);
             float nextRadius = (float) (lastCornerRadiusLogical * scale);
             if (Math.abs(nextBorder - this.borderWidthPx) > 0.01f
@@ -591,7 +962,7 @@ public final class BasisUIViews {
             return changed;
         }
 
-        public void applyBoxStyle(
+        public final void applyBoxStyle(
                 int bgRgba,
                 int borderRgba,
                 double borderWidth,
@@ -601,32 +972,76 @@ public final class BasisUIViews {
                 String a11yLabel,
                 int boxStyleFlags,
                 double scale) {
+            applyBoxStyle(
+                    bgRgba,
+                    borderRgba,
+                    borderWidth,
+                    cornerRadius,
+                    opacity,
+                    a11yRole,
+                    a11yLabel,
+                    boxStyleFlags,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    "",
+                    scale);
+        }
+
+        public void applyBoxStyle(
+                int bgRgba,
+                int borderRgba,
+                double borderWidth,
+                double cornerRadius,
+                double opacity,
+                int a11yRole,
+                String a11yLabel,
+                int boxStyleFlags,
+                double hitSlopTop,
+                double hitSlopLeft,
+                double hitSlopBottom,
+                double hitSlopRight,
+                double pressedOpacity,
+                String testId,
+                double scale) {
             this.bgArgb = BasisUIGeometry.rgbaToArgb(bgRgba);
             this.borderArgb = BasisUIGeometry.rgbaToArgb(borderRgba);
             this.lastBorderWidthLogical = borderWidth;
             this.lastCornerRadiusLogical = cornerRadius;
             this.borderWidthPx = (float) (borderWidth * scale);
             this.cornerRadiusPx = (float) (cornerRadius * scale);
+            this.baseOpacity = Double.isFinite(opacity) ? (float) opacity : 1.0f;
+            this.pressedOpacity = BasisUIGeometry.sanitizePressedOpacity(pressedOpacity);
+            this.hitSlopTopLogical = BasisUIGeometry.sanitizeNonNegDouble(hitSlopTop);
+            this.hitSlopLeftLogical = BasisUIGeometry.sanitizeNonNegDouble(hitSlopLeft);
+            this.hitSlopBottomLogical = BasisUIGeometry.sanitizeNonNegDouble(hitSlopBottom);
+            this.hitSlopRightLogical = BasisUIGeometry.sanitizeNonNegDouble(hitSlopRight);
+            this.hitSlopTopPx = (float) (this.hitSlopTopLogical * scale);
+            this.hitSlopLeftPx = (float) (this.hitSlopLeftLogical * scale);
+            this.hitSlopBottomPx = (float) (this.hitSlopBottomLogical * scale);
+            this.hitSlopRightPx = (float) (this.hitSlopRightLogical * scale);
             this.a11yRole = a11yRole;
+            this.a11yLabel = (a11yLabel != null) ? a11yLabel : "";
+            this.testId = (testId != null) ? testId : "";
+            this.hasAppliedBoxStyle = true;
             this.pointerEventsEnabled =
                     (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
+            this.blocksPointerEvents =
+                    (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS) != 0;
             this.clipsToBounds =
                     isContainerKind()
                             && (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0;
             syncContainerClipping();
-            setAlpha((float) opacity);
-            String label = (a11yLabel != null) ? a11yLabel : "";
-            setContentDescription(label);
-            boolean accessible =
-                    a11yRole != BasisUIGeometry.A11Y_NONE || !label.isEmpty();
-            if (this.a11yIsolated) {
-                setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            } else {
-                setImportantForAccessibility(
-                        accessible
-                                ? IMPORTANT_FOR_ACCESSIBILITY_YES
-                                : IMPORTANT_FOR_ACCESSIBILITY_NO);
-            }
+            setContentDescription(this.a11yLabel);
+            setTag(this.testId.isEmpty() ? null : this.testId);
+            boolean nextDisabled =
+                    (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_DISABLED) != 0;
+            boolean nextHidden =
+                    (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_HIDDEN) != 0;
+            setDisabled(nextDisabled);
+            setStyleHidden(nextHidden);
             if (a11yRole == BasisUIGeometry.A11Y_BUTTON) {
                 setClickable(true);
             }
@@ -638,6 +1053,9 @@ public final class BasisUIViews {
          * from the ViewGroup hierarchy so focus/scroll listeners cannot fire during removal.
          */
         public void detachFromHost() {
+            hitSlopTouchTarget = null;
+            selfHandlingHitSlop = false;
+            disallowInterceptHitSlop = false;
             setOnClickListener(null);
             setOnTouchListener(null);
             setAccessibilityDelegate(null);
@@ -763,6 +1181,129 @@ public final class BasisUIViews {
         }
     }
 
+    public static final class PressableNodeView extends NodeView {
+        private boolean pressActive;
+
+        public PressableNodeView(Context context, int viewId, HostSink sink) {
+            super(context, viewId, BasisUIGeometry.VIEW_PRESSABLE, sink);
+            this.a11yRole = BasisUIGeometry.A11Y_BUTTON;
+            setClickable(true);
+            setFocusable(true);
+            setOnClickListener(v -> triggerPress());
+        }
+
+        public boolean isPressActive() {
+            return pressActive;
+        }
+
+        @Override
+        public void syncEffectiveOpacity() {
+            float factor = (pressActive && !disabled) ? (float) pressedOpacity : 1.0f;
+            setAlpha(baseOpacity * factor);
+        }
+
+        @Override
+        protected void onInteractiveStateChanged() {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                pressActive = false;
+            }
+            syncEffectiveOpacity();
+        }
+
+        private void setPressActive(boolean active) {
+            pressActive = active && !disabled && !styleHidden && !overlayHidden && !a11yIsolated;
+            syncEffectiveOpacity();
+        }
+
+        @Override
+        protected boolean handlesOwnTouchEvents() {
+            return true;
+        }
+
+        public boolean triggerPress() {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated || hostSink == null) {
+                return false;
+            }
+            return hostSink.dispatchPress(viewId);
+        }
+
+        @Override
+        public boolean performClick() {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                return false;
+            }
+            return super.performClick();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            if (disabled) {
+                return true;
+            }
+            return super.onInterceptTouchEvent(ev);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event == null) {
+                return false;
+            }
+            int action = event.getActionMasked();
+            float x = event.getX();
+            float y = event.getY();
+            if (action == MotionEvent.ACTION_DOWN && !isPointInEffectiveHitBounds(x, y)) {
+                return false;
+            }
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                setPressActive(false);
+                return disabled && !styleHidden && !overlayHidden && !a11yIsolated;
+            }
+            if (action == MotionEvent.ACTION_DOWN) {
+                setPressActive(true);
+                if (pointerEventsEnabled && hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
+                    hostSink.dispatchPointer(BasisUIGeometry.UPLINK_POINTER_DOWN, viewId, lx, ly);
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                setPressActive(isPointInEffectiveHitBounds(x, y));
+                return true;
+            } else if (action == MotionEvent.ACTION_UP) {
+                boolean wasPressed = pressActive;
+                setPressActive(false);
+                if (pointerEventsEnabled && hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
+                    hostSink.dispatchPointer(BasisUIGeometry.UPLINK_POINTER_UP, viewId, lx, ly);
+                }
+                if (wasPressed && isPointInEffectiveHitBounds(x, y)) {
+                    performClick();
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                setPressActive(false);
+                if (pointerEventsEnabled && hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
+                    hostSink.dispatchPointer(
+                            BasisUIGeometry.UPLINK_POINTER_CANCEL, viewId, lx, ly);
+                }
+                return true;
+            }
+            return true;
+        }
+
+        @Override
+        public void detachFromHost() {
+            pressActive = false;
+            super.detachFromHost();
+        }
+    }
+
     public static class TextNodeView extends NodeView {
         public boolean hasShapedText;
         public int shapedTextId;
@@ -804,15 +1345,36 @@ public final class BasisUIViews {
     }
 
     public static final class ButtonNodeView extends TextNodeView {
+        private boolean pressActive;
+
         public ButtonNodeView(Context context, int viewId, HostSink sink) {
             super(context, viewId, BasisUIGeometry.VIEW_BUTTON, sink);
             setClickable(true);
             setFocusable(true);
-            setOnClickListener(v -> {
-                if (hostSink != null) {
-                    hostSink.dispatchPress(viewId);
-                }
-            });
+            setOnClickListener(v -> triggerPress());
+        }
+
+        public boolean isPressActive() {
+            return pressActive;
+        }
+
+        @Override
+        public void syncEffectiveOpacity() {
+            float factor = (pressActive && !disabled) ? (float) pressedOpacity : 1.0f;
+            setAlpha(baseOpacity * factor);
+        }
+
+        @Override
+        protected void onInteractiveStateChanged() {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                pressActive = false;
+            }
+            syncEffectiveOpacity();
+        }
+
+        private void setPressActive(boolean active) {
+            pressActive = active && !disabled && !styleHidden && !overlayHidden && !a11yIsolated;
+            syncEffectiveOpacity();
         }
 
         @Override
@@ -821,31 +1383,78 @@ public final class BasisUIViews {
         }
 
         public boolean triggerPress() {
-            if (hostSink == null) {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated || hostSink == null) {
                 return false;
             }
             return hostSink.dispatchPress(viewId);
         }
 
         @Override
+        public boolean performClick() {
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                return false;
+            }
+            return super.performClick();
+        }
+
+        @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (hostSink != null) {
-                double scale = hostSink.getScale();
-                double lx = BasisUIGeometry.pixelToLogical(Math.round(event.getX()), scale);
-                double ly = BasisUIGeometry.pixelToLogical(Math.round(event.getY()), scale);
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) {
-                    hostSink.dispatchPointer(
-                            BasisUIGeometry.UPLINK_POINTER_DOWN, viewId, lx, ly);
-                } else if (action == MotionEvent.ACTION_UP) {
-                    hostSink.dispatchPointer(
-                            BasisUIGeometry.UPLINK_POINTER_UP, viewId, lx, ly);
-                } else if (action == MotionEvent.ACTION_CANCEL) {
+            if (event == null) {
+                return false;
+            }
+            int action = event.getActionMasked();
+            float x = event.getX();
+            float y = event.getY();
+            if (action == MotionEvent.ACTION_DOWN && !isPointInEffectiveHitBounds(x, y)) {
+                return false;
+            }
+            if (disabled || styleHidden || overlayHidden || a11yIsolated) {
+                setPressActive(false);
+                return disabled && !styleHidden && !overlayHidden && !a11yIsolated;
+            }
+            if (action == MotionEvent.ACTION_DOWN) {
+                setPressActive(true);
+                if (hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
+                    hostSink.dispatchPointer(BasisUIGeometry.UPLINK_POINTER_DOWN, viewId, lx, ly);
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                setPressActive(isPointInEffectiveHitBounds(x, y));
+                return true;
+            } else if (action == MotionEvent.ACTION_UP) {
+                boolean wasPressed = pressActive;
+                setPressActive(false);
+                if (hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
+                    hostSink.dispatchPointer(BasisUIGeometry.UPLINK_POINTER_UP, viewId, lx, ly);
+                }
+                if (wasPressed && isPointInEffectiveHitBounds(x, y)) {
+                    performClick();
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                setPressActive(false);
+                if (hostSink != null) {
+                    double scale = hostSink.getScale();
+                    double lx = BasisUIGeometry.pixelToLogical(Math.round(x), scale);
+                    double ly = BasisUIGeometry.pixelToLogical(Math.round(y), scale);
                     hostSink.dispatchPointer(
                             BasisUIGeometry.UPLINK_POINTER_CANCEL, viewId, lx, ly);
                 }
+                return true;
             }
-            return super.onTouchEvent(event);
+            return true;
+        }
+
+        @Override
+        public void detachFromHost() {
+            pressActive = false;
+            super.detachFromHost();
         }
     }
 
@@ -928,12 +1537,49 @@ public final class BasisUIViews {
      * Exact-layout content ViewGroup placed inside ScrollNodeView's InnerScrollView.
      */
     public static final class ContentViewGroup extends ViewGroup {
+        private View hitSlopTouchTarget;
+
         public ContentViewGroup(Context context) {
             super(context);
             setWillNotDraw(true);
             setClipChildren(false);
             setFocusableInTouchMode(true);
             setDescendantFocusability(FOCUS_BEFORE_DESCENDANTS);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (ev != null) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    hitSlopTouchTarget = null;
+                }
+                if (hitSlopTouchTarget != null) {
+                    View target = hitSlopTouchTarget;
+                    if (target.getParent() != this) {
+                        hitSlopTouchTarget = null;
+                        return false;
+                    }
+                    boolean handled = dispatchTransformedToChild(this, target, ev);
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        hitSlopTouchTarget = null;
+                    }
+                    return handled;
+                }
+                if (action == MotionEvent.ACTION_DOWN && hasAnyHitSlopInSubtree(this)) {
+                    for (int i = getChildCount() - 1; i >= 0; i--) {
+                        View child = getChildAt(i);
+                        if (canChildReceiveTouchPoint(this, child, ev.getX(), ev.getY())) {
+                            if (dispatchTransformedToChild(this, child, ev)) {
+                                hitSlopTouchTarget = child;
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+            }
+            return super.dispatchTouchEvent(ev);
         }
 
         @Override
@@ -1784,6 +2430,21 @@ public final class BasisUIViews {
             this.installing = true;
             this.spanWatcher = new ComposingSpanWatcher(this);
             this.innerEditText = new BasisUIEditText(context, this, this.isMultiline);
+            this.innerEditText.setAccessibilityDelegate(new AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(
+                        View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    if (testId != null && !testId.isEmpty()) {
+                        info.setViewIdResourceName("basis:id/" + testId);
+                    } else {
+                        info.setViewIdResourceName(null);
+                    }
+                    if (disabled) {
+                        info.setEnabled(false);
+                    }
+                }
+            });
             if (!this.isMultiline) {
                 this.innerEditText.setOnEditorActionListener((v, actionId, event) -> {
                     if (installing || isInIsolatedSubtree()) {
@@ -1882,8 +2543,11 @@ public final class BasisUIViews {
         public boolean isInIsolatedSubtree() {
             ViewParent cur = this;
             while (cur != null) {
-                if (cur instanceof NodeView && ((NodeView) cur).isA11yIsolated()) {
-                    return true;
+                if (cur instanceof NodeView) {
+                    NodeView node = (NodeView) cur;
+                    if (node.isA11yIsolated() || node.isStyleHidden()) {
+                        return true;
+                    }
                 }
                 cur = cur.getParent();
             }
@@ -2230,11 +2894,12 @@ public final class BasisUIViews {
                 }
                 lastImeOptions = desiredImeOptions;
             }
-            if (!visualPropsInitialized || editable != lastEditable) {
-                innerEditText.setEnabled(editable);
-                innerEditText.setFocusable(editable);
-                innerEditText.setFocusableInTouchMode(editable);
-                lastEditable = editable;
+            boolean effectiveEditable = editable && !this.disabled;
+            if (!visualPropsInitialized || effectiveEditable != lastEditable) {
+                innerEditText.setEnabled(effectiveEditable);
+                innerEditText.setFocusable(effectiveEditable);
+                innerEditText.setFocusableInTouchMode(effectiveEditable);
+                lastEditable = effectiveEditable;
             }
             int textArgb = BasisUIGeometry.rgbaToArgb(textRgba);
             if (!visualPropsInitialized || textArgb != lastTextArgb) {
@@ -2418,6 +3083,12 @@ public final class BasisUIViews {
                 int a11yRole,
                 String a11yLabel,
                 int boxStyleFlags,
+                double hitSlopTop,
+                double hitSlopLeft,
+                double hitSlopBottom,
+                double hitSlopRight,
+                double pressedOpacity,
+                String testId,
                 double scale) {
             super.applyBoxStyle(
                     bgRgba,
@@ -2428,11 +3099,27 @@ public final class BasisUIViews {
                     a11yRole,
                     a11yLabel,
                     boxStyleFlags,
+                    hitSlopTop,
+                    hitSlopLeft,
+                    hitSlopBottom,
+                    hitSlopRight,
+                    pressedOpacity,
+                    testId,
                     scale);
             String label = (a11yLabel != null) ? a11yLabel : "";
             CharSequence prevDesc = innerEditText.getContentDescription();
             if (prevDesc == null || !label.equals(prevDesc.toString())) {
                 innerEditText.setContentDescription(label);
+            }
+            innerEditText.setTag(this.testId.isEmpty() ? null : this.testId);
+            if (visualPropsInitialized) {
+                boolean effectiveEditable = this.editable && !this.disabled;
+                if (effectiveEditable != lastEditable) {
+                    innerEditText.setEnabled(effectiveEditable);
+                    innerEditText.setFocusable(effectiveEditable);
+                    innerEditText.setFocusableInTouchMode(effectiveEditable);
+                    lastEditable = effectiveEditable;
+                }
             }
         }
 
@@ -2472,6 +3159,7 @@ public final class BasisUIViews {
             installing = true;
             HostSink sink = hostSink;
             innerEditText.setOnEditorActionListener(null);
+            innerEditText.setAccessibilityDelegate(null);
             super.detachFromHost();
             innerEditText.disconnectAllInputConnections();
             Editable ed = innerEditText.getText();
@@ -2734,7 +3422,7 @@ public final class BasisUIViews {
             boolean shouldIsolate = (isolate && !isActive);
             child.setA11yIsolated(shouldIsolate);
             if (hideInactive) {
-                child.setVisibility(shouldIsolate ? View.INVISIBLE : View.VISIBLE);
+                child.setOverlayHidden(shouldIsolate);
             }
         }
     }
@@ -2784,7 +3472,7 @@ public final class BasisUIViews {
             View sub = parent.getChildAt(i);
             if (sub != closingView && sub instanceof NodeView) {
                 NodeView sib = (NodeView) sub;
-                if (!sib.isA11yIsolated() && !isClosedModalOrSheet(sib)) {
+                if (!sib.isA11yIsolated() && !sib.isStyleHidden() && !isClosedModalOrSheet(sib)) {
                     siblings.add(sib);
                 }
             }
@@ -2920,7 +3608,7 @@ public final class BasisUIViews {
         }
 
         public boolean isActivelyIsolatingSiblings() {
-            if (detached || getParent() == null) {
+            if (detached || styleHidden || getParent() == null) {
                 return false;
             }
             boolean isOpen = (navFlags & BasisUIGeometry.NAV_FLAG_SHEET_OPEN) != 0;
@@ -3136,7 +3824,7 @@ public final class BasisUIViews {
         }
 
         public boolean isActivelyIsolatingSiblings() {
-            if (detached || getParent() == null) {
+            if (detached || styleHidden || getParent() == null) {
                 return false;
             }
             boolean isolate = (navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
@@ -3186,7 +3874,7 @@ public final class BasisUIViews {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (a11yIsolated || !isModalOpen()) {
+            if (a11yIsolated || styleHidden || overlayHidden || !isModalOpen()) {
                 return false;
             }
             return super.dispatchTouchEvent(ev);
@@ -4326,6 +5014,8 @@ public final class BasisUIViews {
                 return new ModalDialogNodeView(context, viewId, sink);
             case BasisUIGeometry.VIEW_CANVAS_VIEW:
                 return new CanvasNodeView(context, viewId, sink);
+            case BasisUIGeometry.VIEW_PRESSABLE:
+                return new PressableNodeView(context, viewId, sink);
             default:
                 return null;
         }

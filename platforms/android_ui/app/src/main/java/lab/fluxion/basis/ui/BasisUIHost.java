@@ -1383,6 +1383,21 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return best;
     }
 
+    public BasisUIViews.NodeView viewWithTestId(String testId) {
+        if (testId == null || testId.isEmpty()) {
+            return null;
+        }
+        BasisUIViews.NodeView best = null;
+        for (BasisUIViews.NodeView v : viewsById.values()) {
+            if (testId.equals(v.getTestId())) {
+                if (best == null || v.viewId < best.viewId) {
+                    best = v;
+                }
+            }
+        }
+        return best;
+    }
+
     private ViewGroup getChildContainerForParent(int parentId) {
         if (parentId == 0) {
             return rootContainer;
@@ -1641,6 +1656,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                                 : null;
                                 if (oldParent != null) {
                                     oldParent.removeView(child);
+                                    child.setA11yIsolated(false);
+                                    child.setOverlayHidden(false);
                                     BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                                 }
                                 int targetIdx = Math.max(0, Math.min(index, parent.getChildCount()));
@@ -1671,7 +1688,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (child.parentViewId == parentId) {
                                 child.parentViewId = -1;
                                 child.setA11yIsolated(false);
-                                child.setVisibility(View.VISIBLE);
+                                child.setOverlayHidden(false);
                             }
                             if (oldParent != null) {
                                 BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
@@ -1707,7 +1724,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                         if (nv.parentViewId == parentId) {
                                             nv.parentViewId = -1;
                                             nv.setA11yIsolated(false);
-                                            nv.setVisibility(View.VISIBLE);
+                                            nv.setOverlayHidden(false);
                                         }
                                         geometryChanged = true;
                                     }
@@ -1718,6 +1735,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     if (child.getParent() instanceof ViewGroup) {
                                         ViewGroup oldParent = (ViewGroup) child.getParent();
                                         oldParent.removeView(child);
+                                        child.setA11yIsolated(false);
+                                        child.setOverlayHidden(false);
                                         touchedOldParents.add(oldParent);
                                     }
                                     parent.addView(child);
@@ -1762,27 +1781,28 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         break;
                     }
                     case BasisUIGeometry.OP_SET_BOX_STYLE: {
-                        int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
-                        int bgRgba = BasisUIGeometry.readI32LE(frame, off + 12);
-                        int borderRgba = BasisUIGeometry.readI32LE(frame, off + 16);
-                        int a11yRole = BasisUIGeometry.readI32LE(frame, off + 20);
-                        double borderWidth = BasisUIGeometry.readF64LE(frame, off + 24);
-                        double cornerRadius = BasisUIGeometry.readF64LE(frame, off + 32);
-                        double opacity = BasisUIGeometry.readF64LE(frame, off + 40);
-                        int units = BasisUIGeometry.readI32LE(frame, off + 48);
-                        int boxStyleFlags = BasisUIGeometry.readI32LE(frame, off + 52);
-                        String label = BasisUIGeometry.readUtf16LE(frame, off + 56, units);
-                        BasisUIViews.NodeView view = viewsById.get(viewId);
+                        BasisUIGeometry.DecodedBoxStyle boxStyle =
+                                BasisUIGeometry.decodeSetBoxStyle(frame, off, recLen);
+                        if (boxStyle == null) {
+                            return false;
+                        }
+                        BasisUIViews.NodeView view = viewsById.get(boxStyle.viewId);
                         if (view != null) {
                             view.applyBoxStyle(
-                                    bgRgba,
-                                    borderRgba,
-                                    borderWidth,
-                                    cornerRadius,
-                                    opacity,
-                                    a11yRole,
-                                    label,
-                                    boxStyleFlags,
+                                    boxStyle.bgRgba,
+                                    boxStyle.borderRgba,
+                                    boxStyle.borderWidth,
+                                    boxStyle.cornerRadius,
+                                    boxStyle.opacity,
+                                    boxStyle.a11yRole,
+                                    boxStyle.a11yLabel,
+                                    boxStyle.boxStyleFlags,
+                                    boxStyle.hitSlopTop,
+                                    boxStyle.hitSlopLeft,
+                                    boxStyle.hitSlopBottom,
+                                    boxStyle.hitSlopRight,
+                                    boxStyle.pressedOpacity,
+                                    boxStyle.testId,
                                     scale);
                         }
                         break;
@@ -2141,21 +2161,17 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             StaticLayout layout = (entry != null) ? entry.layout : null;
             if (layout != null) {
                 layout.getPaint().setColor(textArgb);
+                float alignW = Math.max((float) widthPx, entry.maxLineWidthPx);
+                float deltaW = alignW - (float) layout.getWidth();
                 float dx = 0f;
-                float dy = 0f;
-                if (centered) {
-                    float lineW = layout.getLineCount() > 0 ? layout.getLineWidth(0) : layout.getWidth();
-                    dx = Math.max(0f, (float) Math.floor((widthPx - lineW) * 0.5));
-                    dy = Math.max(0f, (float) Math.floor((heightPx - layout.getHeight()) * 0.5));
-                } else {
-                    float alignW = Math.max((float) widthPx, entry.maxLineWidthPx);
-                    float deltaW = alignW - (float) layout.getWidth();
-                    if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_CENTER) {
-                        dx = (float) Math.floor(deltaW * 0.5f);
-                    } else if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_END) {
-                        dx = deltaW;
-                    }
+                if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_CENTER) {
+                    dx = (float) Math.floor(deltaW * 0.5f);
+                } else if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_END) {
+                    dx = deltaW;
                 }
+                float dy = centered
+                        ? Math.max(0f, (float) Math.floor((heightPx - layout.getHeight()) * 0.5))
+                        : 0f;
                 int save = canvas.save();
                 canvas.translate(dx, dy);
                 inDraw = true;

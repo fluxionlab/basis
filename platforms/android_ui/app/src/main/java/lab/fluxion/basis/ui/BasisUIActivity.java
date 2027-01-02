@@ -248,17 +248,21 @@ public final class BasisUIActivity extends Activity {
         if (root == null) {
             return null;
         }
-        if (root instanceof BasisUIViews.NodeView
-                && ((BasisUIViews.NodeView) root).isA11yIsolated()) {
-            return null;
+        if (root instanceof BasisUIViews.NodeView) {
+            BasisUIViews.NodeView rootNode = (BasisUIViews.NodeView) root;
+            if (rootNode.isA11yIsolated() || rootNode.isStyleHidden()) {
+                return null;
+            }
         }
         BasisUIViews.NavOverlayNodeView foundSheet = null;
         BasisUIViews.NavStackNodeView foundNav = null;
         for (int i = root.getChildCount() - 1; i >= 0; i--) {
             View child = root.getChildAt(i);
-            if (child instanceof BasisUIViews.NodeView
-                    && ((BasisUIViews.NodeView) child).isA11yIsolated()) {
-                continue;
+            if (child instanceof BasisUIViews.NodeView) {
+                BasisUIViews.NodeView childNode = (BasisUIViews.NodeView) child;
+                if (childNode.isA11yIsolated() || childNode.isStyleHidden()) {
+                    continue;
+                }
             }
             if (child instanceof BasisUIViews.ModalDialogNodeView) {
                 BasisUIViews.ModalDialogNodeView modal = (BasisUIViews.ModalDialogNodeView) child;

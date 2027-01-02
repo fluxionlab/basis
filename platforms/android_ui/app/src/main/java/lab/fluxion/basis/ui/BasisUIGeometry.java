@@ -36,6 +36,7 @@ public final class BasisUIGeometry {
     public static final int VIEW_BOTTOM_SHEET = 12;
     public static final int VIEW_CANVAS_VIEW = 13;
     public static final int VIEW_MODAL_DIALOG = 14;
+    public static final int VIEW_PRESSABLE = 15;
 
     public static final int A11Y_NONE = 0;
     public static final int A11Y_GROUP = 1;
@@ -97,7 +98,11 @@ public final class BasisUIGeometry {
 
     public static final int BOX_STYLE_FLAG_POINTER_EVENTS = 1;
     public static final int BOX_STYLE_FLAG_CLIPS_TO_BOUNDS = 2;
-    public static final int BOX_STYLE_FLAGS_VALID_MASK = 3;
+    public static final int BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS = 4;
+    public static final int BOX_STYLE_FLAG_DISABLED = 8;
+    public static final int BOX_STYLE_FLAG_HIDDEN = 16;
+    public static final int BOX_STYLE_FLAG_HAS_EXT = 32;
+    public static final int BOX_STYLE_FLAGS_VALID_MASK = 63;
 
     public static final int SCROLL_FLAG_APPLY_OFFSET_CORRECTION = 1;
     public static final int SCROLL_FLAG_HORIZONTAL_ENABLED = 2;
@@ -268,6 +273,19 @@ public final class BasisUIGeometry {
         return (Double.isFinite(value) && value > 0.0) ? value : 0.0;
     }
 
+    public static double sanitizePressedOpacity(double value) {
+        if (!Double.isFinite(value)) {
+            return 1.0;
+        }
+        if (value < 0.0) {
+            return 0.0;
+        }
+        if (value > 1.0) {
+            return 1.0;
+        }
+        return value;
+    }
+
     public static int clampInt(int value, int lo, int hi) {
         if (value < lo) {
             return lo;
@@ -436,6 +454,8 @@ public final class BasisUIGeometry {
                 return "CanvasView";
             case VIEW_MODAL_DIALOG:
                 return "ModalDialog";
+            case VIEW_PRESSABLE:
+                return "Pressable";
             default:
                 return "Unknown";
         }
@@ -734,5 +754,236 @@ public final class BasisUIGeometry {
 
     public static int align8(int n) {
         return (n + 7) & ~7;
+    }
+
+    public static final class DecodedBoxStyle {
+        public final int viewId;
+        public final int bgRgba;
+        public final int borderRgba;
+        public final int a11yRole;
+        public final double borderWidth;
+        public final double cornerRadius;
+        public final double opacity;
+        public final int boxStyleFlags;
+        public final String a11yLabel;
+        public final double hitSlopTop;
+        public final double hitSlopLeft;
+        public final double hitSlopBottom;
+        public final double hitSlopRight;
+        public final double pressedOpacity;
+        public final String testId;
+
+        public DecodedBoxStyle(
+                int viewId,
+                int bgRgba,
+                int borderRgba,
+                int a11yRole,
+                double borderWidth,
+                double cornerRadius,
+                double opacity,
+                int boxStyleFlags,
+                String a11yLabel,
+                double hitSlopTop,
+                double hitSlopLeft,
+                double hitSlopBottom,
+                double hitSlopRight,
+                double pressedOpacity,
+                String testId) {
+            this.viewId = viewId;
+            this.bgRgba = bgRgba;
+            this.borderRgba = borderRgba;
+            this.a11yRole = a11yRole;
+            this.borderWidth = borderWidth;
+            this.cornerRadius = cornerRadius;
+            this.opacity = opacity;
+            this.boxStyleFlags = boxStyleFlags;
+            this.a11yLabel = (a11yLabel != null) ? a11yLabel : "";
+            this.hitSlopTop = hitSlopTop;
+            this.hitSlopLeft = hitSlopLeft;
+            this.hitSlopBottom = hitSlopBottom;
+            this.hitSlopRight = hitSlopRight;
+            this.pressedOpacity = pressedOpacity;
+            this.testId = (testId != null) ? testId : "";
+        }
+    }
+
+    public static boolean isValidUtf16LE(byte[] buf, int off, int units) {
+        if (buf == null || off < 0 || units < 0 || off > buf.length) {
+            return false;
+        }
+        if (units > (buf.length - off) / 2) {
+            return false;
+        }
+        int i = 0;
+        while (i < units) {
+            int u = readU16LE(buf, off + i * 2);
+            if (u >= 0xD800 && u <= 0xDBFF) {
+                if (i + 1 >= units) {
+                    return false;
+                }
+                int u2 = readU16LE(buf, off + (i + 1) * 2);
+                if (u2 < 0xDC00 || u2 > 0xDFFF) {
+                    return false;
+                }
+                i += 2;
+            } else if (u >= 0xDC00 && u <= 0xDFFF) {
+                return false;
+            } else {
+                i += 1;
+            }
+        }
+        return true;
+    }
+
+    public static boolean isZeroBytes(byte[] buf, int start, int end) {
+        if (buf == null || start < 0 || end < start || end > buf.length) {
+            return false;
+        }
+        for (int i = start; i < end; i++) {
+            if (buf[i] != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static double normalizeZero(double value) {
+        return (value == 0.0) ? 0.0 : value;
+    }
+
+    /**
+     * Strictly decodes and validates an OP_SET_BOX_STYLE downlink record (including optional
+     * BOX_STYLE_FLAG_HAS_EXT extension segment). Returns null on any protocol violation.
+     */
+    public static DecodedBoxStyle decodeSetBoxStyle(byte[] frame, int off, int recLen) {
+        if (frame == null || off < 0 || recLen < 56 || (recLen & 7) != 0) {
+            return null;
+        }
+        if (recLen > frame.length - off) {
+            return null;
+        }
+        int opcode = readU16LE(frame, off);
+        int recReserved = readU16LE(frame, off + 2);
+        int wireRecLen = readI32LE(frame, off + 4);
+        if (opcode != OP_SET_BOX_STYLE || recReserved != 0 || wireRecLen != recLen) {
+            return null;
+        }
+        int viewId = readI32LE(frame, off + 8);
+        if (viewId <= 0) {
+            return null;
+        }
+        int bgRgba = readI32LE(frame, off + 12);
+        int borderRgba = readI32LE(frame, off + 16);
+        int a11yRole = readI32LE(frame, off + 20);
+        if (a11yRole < A11Y_NONE || a11yRole > A11Y_ALERT) {
+            return null;
+        }
+        double borderWidth = readF64LE(frame, off + 24);
+        double cornerRadius = readF64LE(frame, off + 32);
+        double opacity = readF64LE(frame, off + 40);
+        if (!Double.isFinite(borderWidth)
+                || borderWidth < 0.0
+                || !Double.isFinite(cornerRadius)
+                || cornerRadius < 0.0
+                || !Double.isFinite(opacity)
+                || opacity < 0.0
+                || opacity > 1.0) {
+            return null;
+        }
+        int units = readI32LE(frame, off + 48);
+        int boxStyleFlags = readI32LE(frame, off + 52);
+        if ((boxStyleFlags & ~BOX_STYLE_FLAGS_VALID_MASK) != 0) {
+            return null;
+        }
+        int recEnd = off + recLen;
+        int labelStart = off + 56;
+        int availAfterHeader = recEnd - labelStart;
+        if (units < 0 || units > availAfterHeader / 2) {
+            return null;
+        }
+        int labelBytes = units * 2;
+        int labelAligned = align8(labelBytes);
+        if (labelAligned > availAfterHeader) {
+            return null;
+        }
+        int extStart = labelStart + labelAligned;
+        if (!isValidUtf16LE(frame, labelStart, units)
+                || !isZeroBytes(frame, labelStart + labelBytes, extStart)) {
+            return null;
+        }
+        String label = readUtf16LE(frame, labelStart, units);
+
+        double hitSlopTop = 0.0;
+        double hitSlopLeft = 0.0;
+        double hitSlopBottom = 0.0;
+        double hitSlopRight = 0.0;
+        double pressedOpacity = 1.0;
+        String testId = "";
+
+        boolean hasExt = (boxStyleFlags & BOX_STYLE_FLAG_HAS_EXT) != 0;
+        if (!hasExt) {
+            if (extStart != recEnd) {
+                return null;
+            }
+        } else {
+            if (recEnd - extStart < 48) {
+                return null;
+            }
+            hitSlopTop = readF64LE(frame, extStart);
+            hitSlopLeft = readF64LE(frame, extStart + 8);
+            hitSlopBottom = readF64LE(frame, extStart + 16);
+            hitSlopRight = readF64LE(frame, extStart + 24);
+            pressedOpacity = readF64LE(frame, extStart + 32);
+            int testIdUnits = readI32LE(frame, extStart + 40);
+            int extReserved = readI32LE(frame, extStart + 44);
+            if (extReserved != 0) {
+                return null;
+            }
+            if (!Double.isFinite(hitSlopTop)
+                    || hitSlopTop < 0.0
+                    || !Double.isFinite(hitSlopLeft)
+                    || hitSlopLeft < 0.0
+                    || !Double.isFinite(hitSlopBottom)
+                    || hitSlopBottom < 0.0
+                    || !Double.isFinite(hitSlopRight)
+                    || hitSlopRight < 0.0
+                    || !Double.isFinite(pressedOpacity)
+                    || pressedOpacity < 0.0
+                    || pressedOpacity > 1.0) {
+                return null;
+            }
+            int testIdStart = extStart + 48;
+            int availTestId = recEnd - testIdStart;
+            if (testIdUnits < 0 || testIdUnits > availTestId / 2) {
+                return null;
+            }
+            int testIdBytes = testIdUnits * 2;
+            int testIdAligned = align8(testIdBytes);
+            if (testIdAligned != availTestId) {
+                return null;
+            }
+            if (!isValidUtf16LE(frame, testIdStart, testIdUnits)
+                    || !isZeroBytes(frame, testIdStart + testIdBytes, recEnd)) {
+                return null;
+            }
+            testId = readUtf16LE(frame, testIdStart, testIdUnits);
+        }
+
+        return new DecodedBoxStyle(
+                viewId,
+                bgRgba,
+                borderRgba,
+                a11yRole,
+                normalizeZero(borderWidth),
+                normalizeZero(cornerRadius),
+                normalizeZero(opacity),
+                boxStyleFlags,
+                label,
+                normalizeZero(hitSlopTop),
+                normalizeZero(hitSlopLeft),
+                normalizeZero(hitSlopBottom),
+                normalizeZero(hitSlopRight),
+                normalizeZero(pressedOpacity),
+                testId);
     }
 }
