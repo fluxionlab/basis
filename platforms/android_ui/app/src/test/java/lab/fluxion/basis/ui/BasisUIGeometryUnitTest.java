@@ -486,8 +486,13 @@ public final class BasisUIGeometryUnitTest {
                         "A", false, 0, 0, 0, 0, 1.0, "", 0);
         assertNull(BasisUIGeometry.decodeSetBoxStyle(truncatedExt, 0, truncatedExt.length));
 
-        // Non-zero padding byte after test_id.
-        byte[] badPad = Arrays.copyOf(extRec, extRec.length);
+        // Non-zero padding byte after test_id (use a 3-unit test_id so 6B rounds up to 8B with 2B padding).
+        byte[] paddedRec =
+                buildBoxStyleRecord(
+                        1, 0, 0, 0, 0.0, 0.0, 1.0, BasisUIGeometry.BOX_STYLE_FLAG_HAS_EXT,
+                        "A", true, 0, 0, 0, 0, 1.0, "tid", 0);
+        assertNotNull(BasisUIGeometry.decodeSetBoxStyle(paddedRec, 0, paddedRec.length));
+        byte[] badPad = Arrays.copyOf(paddedRec, paddedRec.length);
         badPad[badPad.length - 1] = 1;
         assertNull(BasisUIGeometry.decodeSetBoxStyle(badPad, 0, badPad.length));
 
