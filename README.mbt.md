@@ -1,63 +1,28 @@
-# fluxionlab/basis
+<h1 align="center">basis</h1>
 
-Basis compiles MoonBit business logic to native code. The same application drives an in-memory host, UIKit and Android Views. Start with the counter. None of the samples requires an account, an SMS or a verification service.
+<p align="center"><strong>One app. Real native views on iOS and Android.</strong></p>
 
-## Run the example
+<p align="center">
+  Write your mobile app once in MoonBit. basis compiles it to machine code<br>
+  and drives UIKit on iPhone and Android Views on Android.
+</p>
 
-Use a Git checkout with symlinks, the [CI toolchain and dependency revisions](.github/workflows/ci.yml), MoonBit in `$HOME/.moon`, Node 22 or later, Python 3.10+ and Clang. Put matching checkouts of `delta`, `layout`, `locus`, and `headless` next to basis, or export `DELTA_DIR`, `LAYOUT_DIR`, `LOCUS_DIR`, and `HEADLESS_DIR` with their absolute paths (linked read-only under `.deps/{delta,layout,locus,headless}`). The workspace uses those sources directly (pinned Wave 1 upstream SHAs: `delta` `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`, `layout` `4639a577273d97fd9635fa73a875f631819d268f`, `locus` `51ecabf64e1aa16a222e028e22092f531191ebab`, `headless` `c0b970aba56d39059986fb3fc1bf9ca65e6ab001`). Run the following from the repository root.
+<p align="center">
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#what-you-get">What you get</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="docs/guide.md">Guide</a>
+</p>
 
-```bash
-export PATH="$HOME/.moon/bin:$PATH"
-bash scripts/ensure-deps.sh
-for target in native js wasm-gc; do
-  moon test --target "$target" ./src -v || exit 1
-done
-```
+---
 
-Each run should report all three README tests as `ok` (the baseline check, the Phase 1 `@app` roots, and the Phase 2 composable `@ui` card). Run the package so Moon discovers the linked README. The [root package](src/pkg.generated.mbti) provides the version. Import [fluxionlab/basis/app](src/app/pkg.generated.mbti) for Phase 1 fixed-slot roots, [fluxionlab/basis/ui](src/ui/pkg.generated.mbti) for Phase 2 arbitrary-depth `ViewCtx` components, and `fluxionlab/delta` / `fluxionlab/layout` for reactive state and box styles.
+Sharing one codebase between iOS and Android usually costs you something: a JavaScript engine in the middle, or widgets that only look like the system's.
 
-```mbt check
-///|
-test "readme: workspace baseline" {
-  assert_eq(@basis.version(), "0.1.0")
-}
+basis has neither. A text field is the system's own text field, so autocorrect, input methods and selection behave the way people expect. Scrolling is the system's own scrolling. Your logic is compiled ahead of time and talks to those views directly.
 
-///|
-fn by_fives(rt : @delta.Runtime) -> @app.Column {
-  let count = @delta.atom(rt, 20)
-  @app.column()
-  ..text(() => count.get().to_string())
-  ..button(() => count.update(n => n + 5))
-}
+## See it work
 
-///|
-test "readme: press and close three business roots" {
-  for
-    (root, before, after) in [
-      (@app.counter, "0", "1"),
-      (@app.pairs, "10", "12"),
-      (by_fives, "20", "25"),
-    ] {
-    let app = @app.mount(root, 1, 320, 480, 2).unwrap()
-    let host = @app.Memory::new(app, (_, size) => (40, size, size * 0.8))
-    assert_true(host.tick())
-    let label = host.view(2).unwrap()
-    assert_eq(label.text, Some(before))
-    assert_true(host.send(Press))
-    assert_true(host.tick())
-    assert_eq(label.text, Some(after))
-    assert_true(physical_equal(label, host.view(2).unwrap()))
-    assert_true(host.close())
-    assert_true(host.is_drained())
-  }
-}
-```
-
-The root runs once inside its owner scope. Mount takes a host generation, logical width and height, and display scale. The memory host supplies deterministic width, height and baseline measurements. Its first tick publishes the label in slot 2. The next tick delivers the press and updates that same view. Closing releases the application and its presentation resources.
-
-## Phase 2 composable UI (`src/ui/`)
-
-For arbitrary-depth nested mobile layouts, import [fluxionlab/basis/ui](src/ui/pkg.generated.mbti). Each component function receives a `@ui.ViewCtx`, cascades builder properties with `..`, and terminates with `.mount() -> Unit` (zero `ignore(...)` warnings under `--deny-warn`) or `.handle() -> @ui.ViewHandle` when a handle is needed. Each component runs once in its own `@delta.OwnerScope`, with view-scoped callback slots backed by `@delta.ScopedAction` / `@delta.ScopedCallback` / `@delta.ScopedCell` that clear automatically in `on_cleanup` to prevent Perceus RC reference cycles. Internally, `src/ui/` delegates virtual list height/max-width trees and reorder validation to `@headless` (`FenwickSizes`, `SpanMaxTree`, `validate_reorder_info`) without leaking `@headless` into the public `.mbti` facade and converts 31-bit text pool handles through `@layout.ShapedTextId::{from_pool_index, to_pool_index}`, while `src/ui_wire/` delegates embedded `@locus` v1 frame validation to zero-allocation `@locus.validate_frame_view`.
+A card with a counter and a section that opens and closes:
 
 ```mbt check
 ///|
@@ -120,7 +85,14 @@ fn composable_counter_card(ctx : @ui.ViewCtx) -> Unit {
   })
   .mount()
 }
+```
 
+The same function runs on an iPhone, on an Android phone, and in memory for tests.
+
+<details>
+<summary><strong>Show the test, which taps the buttons without a phone</strong></summary>
+
+```mbt check
 ///|
 test "readme: composable ui card with zero ignore" {
   let app = @ui.UiApp::mount(
@@ -174,106 +146,118 @@ test "readme: composable ui card with zero ignore" {
 }
 ```
 
-## Run on a phone or simulator
+</details>
 
-For Phase 2 composable `ViewCtx` apps (`src/ui/` + `src/ui_native/`), follow the [Phase 2 UI v2 guide](docs/ui-v2/run.md) to build and package either an **external multi-package MoonBit repository** (recommended for real apps) or a single-file custom root without modifying C11, UIKit, JNI or Java host code.
+## What you get
 
-### External multi-package business repository & standalone app packaging
+- **The building blocks of an app.** Text, images, buttons, text fields, scrolling, long lists, navigation, bottom sheets, dialogs and a canvas for custom drawing.
+- **Updates that stay small.** When a value changes, only the view that shows it changes. There is no virtual tree to rebuild and compare.
+- **Long lists that keep their place.** Only the rows near the screen exist. The text field you are typing in keeps its focus when it scrolls away.
+- **Native manners.** Dark mode, larger text sizes, safe areas, haptics, back gestures and accessibility labels are part of the API.
+- **Hot reload on the iOS Simulator.** Save a file and the running app picks up the change, with its navigation, typed text and scroll position restored.
+- **Tests without devices.** The same app runs in memory, so you can press buttons and check text in ordinary unit tests.
 
-Create an independent MoonBit module outside the `basis` repository with its own `moon.mod` and business sub-packages (for example `src/models/` and `src/pages/`):
+## Get started
 
-```text
-# <external-app>/moon.mod
-name = "acme/field_notes"
-version = "0.1.0"
-source = "src"
-
-import {
-  "fluxionlab/basis@0.1.0",
-  "fluxionlab/delta@0.1.0",
-  "fluxionlab/layout@0.1.0",
-  "fluxionlab/locus@0.1.0",
-}
-```
-
-Export your composable root entry (for example `pub fn field_notes_root(ctx : @ui.ViewCtx) -> Unit` in `acme/field_notes/pages`, referencing bundled static images via `"asset://icons/badge.png"` and using zero `ignore(...)`). Because MoonBit's C backend emits `#export_name` symbols only from the final `foreign_library` root package, register the entry via `@ui_native.register_app_root` either automatically through `scripts/build-ui-root.sh --external-mod` (which bridges all four read-only upstreams `delta`/`layout`/`locus`/`headless` and generates a read-only temporary `foreign_library` wrapper forwarding all `basis_ui_*` exports) or from a thin `foreign_library` entry package inside your own repository:
-
-```moonbit nocheck
-///|
-fn init {
-  @ui_native.register_app_root(@pages.field_notes_root)
-}
-```
-
-Place static image files under an external assets directory (for example `<external-assets>/icons/badge.png` for `"asset://icons/badge.png"`), then build the single release native archive (`moonbit_init == 1`) and package standalone iOS / Android apps from the `basis` repository root without modifying `basis` or writing into the external repository:
+You need the MoonBit toolchain ([the version our CI uses](.github/workflows/ci.yml)), Node.js 22+, Python 3.10+ and Clang, plus Xcode for iOS or the Android SDK and NDK for Android. basis and its four libraries are not on mooncakes.io yet, so check them out side by side:
 
 ```bash
-# 1. Build read-only external multi-package module into a single release archive & verify ABI + C11
-bash scripts/build-ui-root.sh \
-  --external-mod /path/to/external-app \
-  --entry-pkg acme/field_notes/pages \
-  --entry-fn field_notes_root \
-  --out _build/hosts/external_app
-
-_build/hosts/external_app/basis_ui_roundtrip --verify-default-root
-
-# 2. Package standalone iOS Simulator .app with external assets (no BasisUIHostTests attached) and smoke-test
-bash scripts/build-ios-ui.sh \
-  --custom-root _build/hosts/external_app/ui_native.c \
-  --assets-dir /path/to/external-assets \
-  --bundle-id lab.fluxion.external.fieldnotes \
-  --app-name FieldNotes \
-  --expect-asset asset://icons/badge.png \
-  --smoke-test
-
-# 3. Package Android dual-ABI APK (arm64-v8a + x86_64) with read-only Gradle asset merge and optional API 35 smoke test
-bash scripts/build-android-ui.sh build \
-  --custom-root _build/hosts/external_app/ui_native.c \
-  --assets-dir /path/to/external-assets \
-  --application-id lab.fluxion.external.fieldnotes \
-  --expect-asset asset://icons/badge.png
-
-# With an API 35 emulator/device connected:
-bash scripts/build-android-ui.sh smoke \
-  --custom-root _build/hosts/external_app/ui_native.c \
-  --assets-dir /path/to/external-assets \
-  --application-id lab.fluxion.external.fieldnotes \
-  --expect-asset asset://icons/badge.png
-
-# Run the built-in out-of-repo multi-package end-to-end verification script
-bash scripts/test-external-app.sh
+for repo in basis delta layout locus headless; do
+  git clone https://github.com/fluxionlab/$repo
+done
 ```
 
-### iOS Simulator in-process hot reload, state replay & native Dev HUD (macOS)
+```bash
+cd basis && bash scripts/ensure-deps.sh && moon test --target native ./src
+```
 
-For fast UI iteration directly on real UIKit and CoreText without `python3` or `npm` runtime dependencies, use `scripts/preview-ios-ui.sh` (backed by the native MoonBit helper `tools/basis_tool`). After one cold install, `--watch` incrementally compiles and signs `app_v<N>.dylib` (`dlopen` with `RTLD_NOW | RTLD_LOCAL`) and stages updated `assets/` inside the running simulator process (constant `PID`, zero `xcodebuild` or `simctl install` during hot reload). Production builds and `iphoneos` remain statically linked with `#if TARGET_OS_SIMULATOR` isolation and `_moonbit_init == 1`:
+On a Mac, open the demo in the iOS Simulator with hot reload:
 
 ```bash
-# Default built-in root, single-file custom root, or read-only external multi-package module
 bash scripts/preview-ios-ui.sh --watch
-bash scripts/preview-ios-ui.sh --custom docs/ui-v2/custom_root_template.mbt custom_orders_root --watch
-bash scripts/preview-ios-ui.sh \
-  --external-mod /path/to/external-app \
-  --entry-pkg acme/field_notes/pages \
-  --entry-fn field_notes_root \
-  --assets-dir /path/to/external-assets \
-  --watch
-
-# End-to-end automated verifier (also wired into scripts/test-native-hosts.sh and scripts/ci.sh on macOS)
-bash scripts/test-ios-preview.sh
 ```
 
-Development mode (`BASIS_DEV_MODE=1`) also enables `BasisUIDevReplay` (bounded uplink event recording and fault-tolerant cross-generation state replay across `NavigationStack`, `BottomSheet`, `TextField`, and `ScrollView`, with one-tap reset) and the container-isolated native UIKit `BasisUIDevHUD` (wireframe/frame/CoreText inspector, `modalA11yIsolate`-aware `< 44×44pt` touch-target audit, and persistent Dark Mode / `fontScale` overrides). Pass `--no-open` in headless runs. See the [Phase 2 UI v2 guide](docs/ui-v2/run.md) for details.
+Ready for your own app? Keep it in its own repository. The [guide](docs/guide.md#run-on-a-phone-or-simulator) shows how to turn it into an iOS app and an Android APK without touching any Swift, Objective-C or Java.
 
-For Phase 1 fixed-slot roots (`src/app/` + `src/button_native/`), keep the root and switch hosts via the [native entry](src/button_native/entry.mbt), or keep the host and change the function passed to `@app.mount`. The [counter guide](docs/native-button-app/run.md) shows how to build, check symbols and install a selected root. Follow the platform prerequisites in that guide before running the full suite with `bash scripts/ci.sh`.
+## Samples
 
-| Root | Try it |
+| Sample | Try it |
 | --- | --- |
-| ui-v2 (`src/ui/`) | [Replace a composable `ViewCtx` business root and run C11 / iOS / Android](docs/ui-v2/run.md) |
-| counter, pairs | [Increment a label by one or two](docs/native-button-app/run.md) |
-| editor | [Edit a keyed list with native text fields](docs/keyed-editor/run.md) |
-| windowed | [Scroll 10,000 rows while retaining focus](docs/windowed-list/run.md) |
-| article | [Edit an illustrated page](docs/adaptive-content/run.md) and [cancel or finish a back gesture](docs/interactive-navigation/run.md) |
-| canvas | [Drag a chart marker and undo a whiteboard layer](docs/embedded-canvas/run.md) |
+| Composable interface | [Build your own screen and run it on iOS and Android](docs/ui-v2/run.md) |
+| Long list | [Scroll 10,000 rows without losing focus](docs/windowed-list/run.md) |
+| Form editor | [Edit a list with native text fields](docs/keyed-editor/run.md) |
+| Article | [An illustrated page](docs/adaptive-content/run.md) with a [back gesture you can cancel](docs/interactive-navigation/run.md) |
+| Canvas | [Drag a chart marker, undo on a whiteboard](docs/embedded-canvas/run.md) |
+| Sign-in | [One-time codes and passkeys](docs/credential-entry/run.md) |
 
-[One-time codes and Passkey sign-in](docs/credential-entry/run.md) are optional. The guide covers configuration, application-provided verification, cancellation and unavailable services. Device measurements and live identity services require separate verification. See the [project profile](docs/agent-project-profile.md), [architecture and validation plan](docs/mobile-architecture-overview.md) and [integration tests](src/upstream_contract_test.mbt).
+## Status
+
+Version 0.1.0, in active development. Good for prototypes and for following along; the API can still change before 1.0. Hot reload works on the iOS Simulator only for now. [Tell us what your app needs](https://github.com/fluxionlab/basis/issues).
+
+More detail: [guide](docs/guide.md) · [architecture](docs/mobile-architecture-overview.md) · [project goals](docs/agent-project-profile.md)
+
+<details>
+<summary><strong>More runnable examples</strong></summary>
+
+<a id="more-runnable-examples"></a>
+
+These use the earlier, fixed-layout API in `src/app/`. They run as tests together with the example above.
+
+```mbt check
+///|
+test "readme: workspace baseline" {
+  assert_eq(@basis.version(), "0.1.0")
+}
+
+///|
+fn by_fives(rt : @delta.Runtime) -> @app.Column {
+  let count = @delta.atom(rt, 20)
+  @app.column()
+  ..text(() => count.get().to_string())
+  ..button(() => count.update(n => n + 5))
+}
+
+///|
+test "readme: press and close three business roots" {
+  for
+    (root, before, after) in [
+      (@app.counter, "0", "1"),
+      (@app.pairs, "10", "12"),
+      (by_fives, "20", "25"),
+    ] {
+    let app = @app.mount(root, 1, 320, 480, 2).unwrap()
+    let host = @app.Memory::new(app, (_, size) => (40, size, size * 0.8))
+    assert_true(host.tick())
+    let label = host.view(2).unwrap()
+    assert_eq(label.text, Some(before))
+    assert_true(host.send(Press))
+    assert_true(host.tick())
+    assert_eq(label.text, Some(after))
+    assert_true(physical_equal(label, host.view(2).unwrap()))
+    assert_true(host.close())
+    assert_true(host.is_drained())
+  }
+}
+```
+
+</details>
+
+## Part of FluxionLab
+
+One language, [MoonBit](https://www.moonbitlang.com), from the database to the screen. Each project works on its own.
+
+| Project | What it gives you |
+| --- | --- |
+| [delta](https://github.com/fluxionlab/delta) | State that updates itself, for values and collections |
+| [facet](https://github.com/fluxionlab/facet) | Web apps, without a virtual DOM |
+| **basis** (you are here) | iOS and Android apps with real native views |
+| [prism](https://github.com/fluxionlab/prism) | macOS and Windows desktop apps |
+| [axiom](https://github.com/fluxionlab/axiom) | Backends: declare the business rules, keep the data right |
+| [layout](https://github.com/fluxionlab/layout) | Flexbox and Grid anywhere, no browser needed |
+| [locus](https://github.com/fluxionlab/locus) | 2D scenes that redraw only what changed |
+| [headless](https://github.com/fluxionlab/headless) | The hard logic behind lists, trees, text and popovers |
+| [facet-benchmark](https://github.com/fluxionlab/facet-benchmark) | facet measured against Solid, Vue and Svelte |
+
+## License
+
+Apache-2.0
