@@ -8960,6 +8960,310 @@ static NSSet<NSString *> *auditViolationLabels(NSArray<BasisUIDevHUDAuditViolati
     [stage removeFromSuperview];
 }
 
+- (void)testDef01OverlayHiddenAndStyleHiddenSurviveDetachReorderAndReparent {
+    UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    UIView *stage = [[UIView alloc] initWithFrame:window.bounds];
+    [window addSubview:stage];
+    [window makeKeyAndVisible];
+
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:73
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    void (^assertHiddenInvariants)(BasisUINodeView *, NSString *) =
+        ^(BasisUINodeView *node, NSString *ctx) {
+            XCTAssertNotNil(node, @"%@", ctx);
+            XCTAssertEqual(node.hidden, (node.styleHidden || node.overlayHidden),
+                           @"hidden mismatch (%@): hidden=%d style=%d overlay=%d",
+                           ctx, node.hidden, node.styleHidden, node.overlayHidden);
+            XCTAssertEqual(node.accessibilityElementsHidden,
+                           (node.styleHidden || node.a11yIsolated),
+                           @"a11y mismatch (%@): a11yHidden=%d style=%d isolated=%d",
+                           ctx, node.accessibilityElementsHidden, node.styleHidden, node.a11yIsolated);
+        };
+
+    uint8_t frame[4096];
+    // Frame 1:
+    //   1: RootStack
+    //  12: SheetHost -> 2: BottomSheet -> 3 (active), 4 (inactive), 8 (inactive)
+    //  14: ModalHost -> 5: ModalDialog -> 6 (active), 7 (inactive)
+    //  13: FreeContainer (no open overlay sibling, target for detached/reparented nodes)
+    //  10: Col -> 9 (styleHidden=true), 11 (styleHidden=true)
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_MODAL_DIALOG);
+    off += appendCreateView(frame + off, 6, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 7, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 8, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 9, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 10, BASIS_UI_VIEW_COLUMN);
+    off += appendCreateView(frame + off, 11, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 12, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 13, BASIS_UI_VIEW_COLUMN);
+    off += appendCreateView(frame + off, 14, BASIS_UI_VIEW_STACK);
+
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 12, 0);
+    off += appendInsertChild(frame + off, 12, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 2, 4, 1);
+    off += appendInsertChild(frame + off, 2, 8, 2);
+    off += appendInsertChild(frame + off, 1, 14, 1);
+    off += appendInsertChild(frame + off, 14, 5, 0);
+    off += appendInsertChild(frame + off, 5, 6, 0);
+    off += appendInsertChild(frame + off, 5, 7, 1);
+    off += appendInsertChild(frame + off, 1, 13, 2);
+    off += appendInsertChild(frame + off, 1, 10, 3);
+    off += appendInsertChild(frame + off, 10, 9, 0);
+    off += appendInsertChild(frame + off, 10, 11, 1);
+
+    off += appendSetNavOverlayProps(
+        frame + off, 2, 3, 1,
+        BASIS_UI_NAV_FLAG_SHEET_OPEN | BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    off += appendSetNavOverlayProps(
+        frame + off, 5, 6, 1,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    off += appendSetBoxStyleExt(frame + off, 9, 0U, 1.0, BASIS_UI_A11Y_GROUP,
+                                "H1", BASIS_UI_BOX_STYLE_FLAG_HIDDEN,
+                                0.0, 0.0, 0.0, 0.0, 1.0, "");
+    off += appendSetBoxStyleExt(frame + off, 11, 0U, 1.0, BASIS_UI_A11Y_GROUP,
+                                "H2", BASIS_UI_BOX_STYLE_FLAG_HIDDEN,
+                                0.0, 0.0, 0.0, 0.0, 1.0, "");
+    initDownlinkHeader(frame, (uint32_t)off, 73, 1, 0, 32, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *pageB = [host viewForId:4];
+    BasisUINodeView *pageD = [host viewForId:7];
+    BasisUINodeView *pageE = [host viewForId:8];
+    BasisUINodeView *h1 = [host viewForId:9];
+    BasisUINodeView *h2 = [host viewForId:11];
+
+    XCTAssertTrue(pageB.overlayHidden);
+    XCTAssertTrue(pageB.a11yIsolated);
+    XCTAssertTrue(pageD.overlayHidden);
+    XCTAssertTrue(pageD.a11yIsolated);
+    XCTAssertTrue(pageE.overlayHidden);
+    XCTAssertTrue(pageE.a11yIsolated);
+    XCTAssertTrue(h1.styleHidden);
+    XCTAssertTrue(h2.styleHidden);
+    assertHiddenInvariants(pageB, @"frame1-pageB");
+    assertHiddenInvariants(pageD, @"frame1-pageD");
+    assertHiddenInvariants(pageE, @"frame1-pageE");
+    assertHiddenInvariants(h1, @"frame1-h1");
+    assertHiddenInvariants(h2, @"frame1-h2");
+
+    // Frame 2 (Path A1): REMOVE_CHILD inactive BottomSheet page 4, move to FreeContainer(13), SetBoxStyle(hidden=false).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendRemoveChild(frame + off, 2, 4);
+    off += appendInsertChild(frame + off, 13, 4, 0);
+    off += appendSetBoxStyleExt(frame + off, 4, 0xffffffffU, 1.0, BASIS_UI_A11Y_GROUP,
+                                "PageB", 0, 0.0, 0.0, 0.0, 0.0, 1.0, "");
+    initDownlinkHeader(frame, (uint32_t)off, 73, 2, 1, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(pageB.overlayHidden);
+    XCTAssertFalse(pageB.a11yIsolated);
+    XCTAssertFalse(pageB.hidden);
+    XCTAssertFalse(pageB.accessibilityElementsHidden);
+    assertHiddenInvariants(pageB, @"frame2-pageB");
+
+    // Frame 3 (Path A2): REORDER_CHILDREN drops inactive ModalDialog page 7, move to FreeContainer(13), SetBoxStyle(hidden=false).
+    int32_t modalKeep[1] = {6};
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendReorderChildren(frame + off, 5, modalKeep, 1);
+    off += appendInsertChild(frame + off, 13, 7, 1);
+    off += appendSetBoxStyleExt(frame + off, 7, 0xffffffffU, 1.0, BASIS_UI_A11Y_GROUP,
+                                "PageD", 0, 0.0, 0.0, 0.0, 0.0, 1.0, "");
+    initDownlinkHeader(frame, (uint32_t)off, 73, 3, 2, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(pageD.overlayHidden);
+    XCTAssertFalse(pageD.a11yIsolated);
+    XCTAssertFalse(pageD.hidden);
+    XCTAssertFalse(pageD.accessibilityElementsHidden);
+    assertHiddenInvariants(pageD, @"frame3-pageD");
+
+    // Frame 4 (Path A3): Direct cross-parent INSERT_CHILD moves inactive page 8 from BottomSheet(2) to FreeContainer(13).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendInsertChild(frame + off, 13, 8, 2);
+    initDownlinkHeader(frame, (uint32_t)off, 73, 4, 3, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(pageE.overlayHidden);
+    XCTAssertFalse(pageE.a11yIsolated);
+    XCTAssertFalse(pageE.hidden);
+    XCTAssertFalse(pageE.accessibilityElementsHidden);
+    assertHiddenInvariants(pageE, @"frame4-pageE");
+
+    // Frame 5 (Path B1 & B2 detach): REMOVE_CHILD H1(9), REORDER_CHILDREN drop H2(11).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendRemoveChild(frame + off, 10, 9);
+    off += appendReorderChildren(frame + off, 10, NULL, 0);
+    initDownlinkHeader(frame, (uint32_t)off, 73, 5, 4, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(h1.styleHidden);
+    XCTAssertTrue(h1.hidden);
+    XCTAssertTrue(h1.accessibilityElementsHidden);
+    XCTAssertTrue(h2.styleHidden);
+    XCTAssertTrue(h2.hidden);
+    XCTAssertTrue(h2.accessibilityElementsHidden);
+    assertHiddenInvariants(h1, @"frame5-h1");
+    assertHiddenInvariants(h2, @"frame5-h2");
+
+    // Frame 6 (Path B1 & B2 re-insert without SetBoxStyle): must stay hidden & a11y-hidden!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendInsertChild(frame + off, 13, 9, 3);
+    off += appendInsertChild(frame + off, 13, 11, 4);
+    initDownlinkHeader(frame, (uint32_t)off, 73, 6, 5, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(h1.styleHidden);
+    XCTAssertTrue(h1.hidden);
+    XCTAssertTrue(h1.accessibilityElementsHidden);
+    XCTAssertTrue(h2.styleHidden);
+    XCTAssertTrue(h2.hidden);
+    XCTAssertTrue(h2.accessibilityElementsHidden);
+    assertHiddenInvariants(h1, @"frame6-h1");
+    assertHiddenInvariants(h2, @"frame6-h2");
+
+    [host destroyAllViews];
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual(host.textPool->violation_count, 0);
+    XCTAssertEqual(host.textPool->premature_release_count, 0);
+    XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testButtonDisabledPressedOpacityAndHitSlopDirectTouch {
+    UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    UIView *stage = [[UIView alloc] initWithFrame:window.bounds];
+    [window addSubview:stage];
+    [window makeKeyAndVisible];
+
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:74
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    // Frame 1:
+    //   1: RootColumn
+    //   2: Tight non-clipping parent box (20,20,30,30)
+    //   3: Enabled Button (0,0,30,30), opacity=0.8, pressed_opacity=0.4, hit_slop=10 all around
+    //   4: Disabled Button (20,100,120,44), opacity=0.9, pressed_opacity=0.3
+    uint8_t frame[2048];
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_COLUMN);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_BUTTON);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BUTTON);
+
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 1, 4, 1);
+
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 844.0);
+    off += appendSetLayoutFrame(frame + off, 2, 20.0, 20.0, 30.0, 30.0);
+    off += appendSetLayoutFrame(frame + off, 3, 0.0, 0.0, 30.0, 30.0);
+    off += appendSetLayoutFrame(frame + off, 4, 20.0, 100.0, 120.0, 44.0);
+
+    off += appendSetBoxStyleExt(frame + off, 2, 0U, 1.0, BASIS_UI_A11Y_GROUP,
+                                "TightParent", 0, 0.0, 0.0, 0.0, 0.0, 1.0, "");
+    off += appendSetBoxStyleExt(frame + off, 3, 0x2563ebffU, 0.8, BASIS_UI_A11Y_BUTTON,
+                                "ActiveBtn", 0, 10.0, 10.0, 10.0, 10.0, 0.4, "btn-active");
+    off += appendSetBoxStyleExt(frame + off, 4, 0x94a3b8ffU, 0.9, BASIS_UI_A11Y_BUTTON,
+                                "DisabledBtn", BASIS_UI_BOX_STYLE_FLAG_DISABLED,
+                                0.0, 0.0, 0.0, 0.0, 0.3, "btn-disabled");
+    initDownlinkHeader(frame, (uint32_t)off, 74, 1, 0, 15, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *tightParent = [host viewForId:2];
+    BasisUIButtonView *activeBtn = (BasisUIButtonView *)[host viewWithTestId:@"btn-active"];
+    BasisUIButtonView *disabledBtn = (BasisUIButtonView *)[host viewWithTestId:@"btn-disabled"];
+    XCTAssertTrue([activeBtn isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([disabledBtn isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8, 0.001);
+    XCTAssertEqualWithAccuracy(disabledBtn.alpha, 0.9, 0.001);
+    XCTAssertTrue(CGRectEqualToRect(activeBtn.bounds, CGRectMake(0.0, 0.0, 30.0, 30.0)));
+
+    BasisUIRecordingHostSink *spy = [[BasisUIRecordingHostSink alloc] init];
+    activeBtn.hostSink = spy;
+    disabledBtn.hostSink = spy;
+
+    // 1. pressed_opacity: press -> dim; move outside -> restore; move into hit_slop -> dim; cancel -> restore & 0 Press.
+    BasisUIRealTouch *inBtn = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(15.0, 15.0)];
+    BasisUIRealTouch *outBtn = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(80.0, 15.0)];
+    BasisUIRealTouch *inSlop = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(-8.0, 15.0)];
+    [activeBtn touchesBegan:[NSSet setWithObject:inBtn] withEvent:nil];
+    XCTAssertTrue(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8 * 0.4, 0.001);
+    XCTAssertEqual(spy.pointerEvents.count, 1U);
+
+    [activeBtn touchesMoved:[NSSet setWithObject:outBtn] withEvent:nil];
+    XCTAssertFalse(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8, 0.001);
+
+    [activeBtn touchesMoved:[NSSet setWithObject:inSlop] withEvent:nil];
+    XCTAssertTrue(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8 * 0.4, 0.001);
+
+    [activeBtn touchesCancelled:[NSSet setWithObject:inSlop] withEvent:nil];
+    XCTAssertFalse(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8, 0.001);
+    XCTAssertEqual(spy.pressViewIds.count, 0U);
+    XCTAssertEqual(spy.pointerEvents.count, 2U);
+
+    // 2. hit_slop overflow hit outside tight non-clipping parent & touch end triggers 1 Press.
+    XCTAssertEqual([tightParent hitTest:CGPointMake(-8.0, 15.0) withEvent:nil], activeBtn);
+    XCTAssertNil([tightParent hitTest:CGPointMake(-12.0, 15.0) withEvent:nil]);
+    [spy reset];
+    [activeBtn touchesBegan:[NSSet setWithObject:inSlop] withEvent:nil];
+    [activeBtn touchesEnded:[NSSet setWithObject:inSlop] withEvent:nil];
+    XCTAssertFalse(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8, 0.001);
+    XCTAssertEqual(spy.pressViewIds.count, 1U);
+    XCTAssertEqualObjects(spy.pressViewIds[0], @(3));
+
+    // 3. Disabled Button: UIAccessibilityTraitNotEnabled & blocks triggerPress/accessibilityActivate/touches with 0 uplink.
+    XCTAssertTrue((disabledBtn.accessibilityTraits & UIAccessibilityTraitNotEnabled) != 0);
+    [spy reset];
+    XCTAssertFalse([disabledBtn triggerPress]);
+    XCTAssertFalse([disabledBtn accessibilityActivate]);
+    [disabledBtn touchesBegan:[NSSet setWithObject:inBtn] withEvent:nil];
+    XCTAssertFalse(disabledBtn.isPressed);
+    XCTAssertEqualWithAccuracy(disabledBtn.alpha, 0.9, 0.001);
+    [disabledBtn touchesEnded:[NSSet setWithObject:inBtn] withEvent:nil];
+    XCTAssertEqual(spy.pressViewIds.count, 0U);
+    XCTAssertEqual(spy.pointerEvents.count, 0U);
+
+    // 4. Mid-press disable via SetBoxStyle clears pressed state and restores baseOpacity.
+    [activeBtn touchesBegan:[NSSet setWithObject:inBtn] withEvent:nil];
+    XCTAssertTrue(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8 * 0.4, 0.001);
+    activeBtn.hostSink = host;
+    disabledBtn.hostSink = host;
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetBoxStyleExt(frame + off, 3, 0x2563ebffU, 0.8, BASIS_UI_A11Y_BUTTON,
+                                "ActiveBtn", BASIS_UI_BOX_STYLE_FLAG_DISABLED,
+                                10.0, 10.0, 10.0, 10.0, 0.4, "btn-active");
+    initDownlinkHeader(frame, (uint32_t)off, 74, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(activeBtn.isDisabled);
+    XCTAssertFalse(activeBtn.isPressed);
+    XCTAssertEqualWithAccuracy(activeBtn.alpha, 0.8, 0.001);
+    XCTAssertTrue((activeBtn.accessibilityTraits & UIAccessibilityTraitNotEnabled) != 0);
+    XCTAssertFalse([activeBtn triggerPress]);
+
+    [host destroyAllViews];
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual(host.textPool->violation_count, 0);
+    XCTAssertEqual(host.textPool->premature_release_count, 0);
+    XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
 @end
 
 typedef struct BasisUICustomTreeScan {

@@ -1384,6 +1384,8 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                         [child removeFromSuperview];
                     } else if (oldParent != nil) {
                         [child removeFromSuperview];
+                        child.a11yIsolated = NO;
+                        child.overlayHidden = NO;
                         (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
                     }
                     NSInteger idx = (NSInteger)op.index;
@@ -1412,7 +1414,7 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                     if (child.parentViewId == op.parent_id) {
                         child.parentViewId = -1;
                         child.a11yIsolated = NO;
-                        child.hidden = NO;
+                        child.overlayHidden = NO;
                     }
                     if (oldParent != nil) {
                         (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
@@ -1449,7 +1451,7 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                                 if (node.parentViewId == op.parent_id) {
                                     node.parentViewId = -1;
                                     node.a11yIsolated = NO;
-                                    node.hidden = NO;
+                                    node.overlayHidden = NO;
                                 }
                             }
                         }
@@ -1458,6 +1460,8 @@ static const char *basisUIViewKindShortName(basis_ui_view_kind_t kind) {
                         if (child.superview != parent) {
                             if (child.superview != nil) {
                                 [touchedOldParents addObject:child.superview];
+                                child.a11yIsolated = NO;
+                                child.overlayHidden = NO;
                             }
                             [parent addSubview:child];
                         }
