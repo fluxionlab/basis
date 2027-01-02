@@ -1542,6 +1542,14 @@ pub fn NavStackBuilder::on_transaction_commit(
 }
 
 ///|
+pub fn NavStackBuilder::test_id(self : NavStackBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `navigation_stack` cascade with `Unit` (zero `ignore(...)` warnings).
 pub fn NavStackBuilder::mount(self : NavStackBuilder) -> Unit {
   ignore(self)
@@ -1826,6 +1834,17 @@ pub fn BottomSheetBuilder::on_transaction_commit(
 }
 
 ///|
+pub fn BottomSheetBuilder::test_id(
+  self : BottomSheetBuilder,
+  id : String,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `bottom_sheet` cascade with `Unit` (zero `ignore(...)` warnings).
 pub fn BottomSheetBuilder::mount(self : BottomSheetBuilder) -> Unit {
   ignore(self)
@@ -2095,6 +2114,17 @@ pub fn ModalDialogBuilder::on_transaction_commit(
         o.on_tx_commit_slot,
         handler,
       )
+    None => ()
+  }
+}
+
+///|
+pub fn ModalDialogBuilder::test_id(
+  self : ModalDialogBuilder,
+  id : String,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
     None => ()
   }
 }

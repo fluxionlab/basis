@@ -27,7 +27,7 @@ pub const FLAG_FULL_SYNC : Int32 = 1
 pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
 
 ///|
-/// Downlink `SetBoxStyle` flag bit 0: view accepts native pointer events (`on_pointer`).
+/// Downlink `SetBoxStyle` flag bit 0: view accepts native pointer events (`on_pointer` / `on_press_state`).
 pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
 
 ///|
@@ -35,8 +35,24 @@ pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
 pub const BOX_STYLE_FLAG_CLIPS_TO_BOUNDS : Int32 = 2
 
 ///|
+/// Downlink `SetBoxStyle` flag bit 2: container blocks hit-testing passthrough without emitting uplink pointer events.
+pub const BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS : Int32 = 4
+
+///|
+/// Downlink `SetBoxStyle` flag bit 3: interactive view is disabled (blocks press/pointer and exposes disabled accessibility trait).
+pub const BOX_STYLE_FLAG_DISABLED : Int32 = 8
+
+///|
+/// Downlink `SetBoxStyle` flag bit 4: view is keep-alive hidden (excluded from layout, hidden on host and accessibility tree).
+pub const BOX_STYLE_FLAG_HIDDEN : Int32 = 16
+
+///|
+/// Downlink `SetBoxStyle` flag bit 5: optional 8-byte-aligned extension payload follows `a11y_label`.
+pub const BOX_STYLE_FLAG_HAS_EXT : Int32 = 32
+
+///|
 /// Valid bitmask for downlink `SetBoxStyle` flags.
-pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 3
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 63
 
 ///|
 /// Downlink `SetScrollProps` flag bit 0: apply programmatic scroll offset correction.
@@ -297,6 +313,7 @@ pub(all) enum ViewKind {
   BottomSheet
   CanvasView
   ModalDialog
+  Pressable
 }
 
 ///|
@@ -316,6 +333,7 @@ pub fn ViewKind::to_code(self : ViewKind) -> Int32 {
     BottomSheet => 12
     CanvasView => 13
     ModalDialog => 14
+    Pressable => 15
   }
 }
 
@@ -336,6 +354,7 @@ pub fn ViewKind::from_code(code : Int32) -> ViewKind? {
     12 => Some(BottomSheet)
     13 => Some(CanvasView)
     14 => Some(ModalDialog)
+    15 => Some(Pressable)
     _ => None
   }
 }
@@ -837,6 +856,15 @@ pub struct WireBoxStyle {
   priv a11y_label : String
   priv pointer_events : Bool
   priv clips_to_bounds : Bool
+  priv blocks_pointer_events : Bool
+  priv disabled : Bool
+  priv hidden : Bool
+  priv hit_slop_top : Double
+  priv hit_slop_left : Double
+  priv hit_slop_bottom : Double
+  priv hit_slop_right : Double
+  priv pressed_opacity : Double
+  priv test_id : String
 }
 
 ///|
@@ -850,6 +878,15 @@ pub fn WireBoxStyle::try_new(
   a11y_label~ : String = "",
   pointer_events~ : Bool = false,
   clips_to_bounds~ : Bool = false,
+  blocks_pointer_events~ : Bool = false,
+  disabled~ : Bool = false,
+  hidden~ : Bool = false,
+  hit_slop_top~ : Double = 0.0,
+  hit_slop_left~ : Double = 0.0,
+  hit_slop_bottom~ : Double = 0.0,
+  hit_slop_right~ : Double = 0.0,
+  pressed_opacity~ : Double = 1.0,
+  test_id~ : String = "",
 ) -> WireBoxStyle? {
   if is_finite(border_width) &&
     border_width >= 0.0 &&
@@ -857,7 +894,18 @@ pub fn WireBoxStyle::try_new(
     corner_radius >= 0.0 &&
     is_finite(opacity) &&
     opacity >= 0.0 &&
-    opacity <= 1.0 {
+    opacity <= 1.0 &&
+    is_finite(hit_slop_top) &&
+    hit_slop_top >= 0.0 &&
+    is_finite(hit_slop_left) &&
+    hit_slop_left >= 0.0 &&
+    is_finite(hit_slop_bottom) &&
+    hit_slop_bottom >= 0.0 &&
+    is_finite(hit_slop_right) &&
+    hit_slop_right >= 0.0 &&
+    is_finite(pressed_opacity) &&
+    pressed_opacity >= 0.0 &&
+    pressed_opacity <= 1.0 {
     Some({
       bg_rgba,
       border_rgba,
@@ -868,6 +916,15 @@ pub fn WireBoxStyle::try_new(
       a11y_label,
       pointer_events,
       clips_to_bounds,
+      blocks_pointer_events,
+      disabled,
+      hidden,
+      hit_slop_top: normalize_zero(hit_slop_top),
+      hit_slop_left: normalize_zero(hit_slop_left),
+      hit_slop_bottom: normalize_zero(hit_slop_bottom),
+      hit_slop_right: normalize_zero(hit_slop_right),
+      pressed_opacity: normalize_zero(pressed_opacity),
+      test_id,
     })
   } else {
     None
@@ -885,6 +942,15 @@ pub fn WireBoxStyle::new(
   a11y_label~ : String = "",
   pointer_events~ : Bool = false,
   clips_to_bounds~ : Bool = false,
+  blocks_pointer_events~ : Bool = false,
+  disabled~ : Bool = false,
+  hidden~ : Bool = false,
+  hit_slop_top~ : Double = 0.0,
+  hit_slop_left~ : Double = 0.0,
+  hit_slop_bottom~ : Double = 0.0,
+  hit_slop_right~ : Double = 0.0,
+  pressed_opacity~ : Double = 1.0,
+  test_id~ : String = "",
 ) -> WireBoxStyle {
   {
     bg_rgba,
@@ -896,6 +962,15 @@ pub fn WireBoxStyle::new(
     a11y_label,
     pointer_events,
     clips_to_bounds,
+    blocks_pointer_events,
+    disabled,
+    hidden,
+    hit_slop_top: sanitize_non_negative_double(hit_slop_top),
+    hit_slop_left: sanitize_non_negative_double(hit_slop_left),
+    hit_slop_bottom: sanitize_non_negative_double(hit_slop_bottom),
+    hit_slop_right: sanitize_non_negative_double(hit_slop_right),
+    pressed_opacity: sanitize_unit_interval(pressed_opacity),
+    test_id,
   }
 }
 
@@ -942,6 +1017,61 @@ pub fn WireBoxStyle::pointer_events(self : WireBoxStyle) -> Bool {
 ///|
 pub fn WireBoxStyle::clips_to_bounds(self : WireBoxStyle) -> Bool {
   self.clips_to_bounds
+}
+
+///|
+pub fn WireBoxStyle::blocks_pointer_events(self : WireBoxStyle) -> Bool {
+  self.blocks_pointer_events
+}
+
+///|
+pub fn WireBoxStyle::disabled(self : WireBoxStyle) -> Bool {
+  self.disabled
+}
+
+///|
+pub fn WireBoxStyle::hidden(self : WireBoxStyle) -> Bool {
+  self.hidden
+}
+
+///|
+pub fn WireBoxStyle::hit_slop_top(self : WireBoxStyle) -> Double {
+  self.hit_slop_top
+}
+
+///|
+pub fn WireBoxStyle::hit_slop_left(self : WireBoxStyle) -> Double {
+  self.hit_slop_left
+}
+
+///|
+pub fn WireBoxStyle::hit_slop_bottom(self : WireBoxStyle) -> Double {
+  self.hit_slop_bottom
+}
+
+///|
+pub fn WireBoxStyle::hit_slop_right(self : WireBoxStyle) -> Double {
+  self.hit_slop_right
+}
+
+///|
+pub fn WireBoxStyle::pressed_opacity(self : WireBoxStyle) -> Double {
+  self.pressed_opacity
+}
+
+///|
+pub fn WireBoxStyle::test_id(self : WireBoxStyle) -> String {
+  self.test_id
+}
+
+///|
+pub fn WireBoxStyle::has_ext(self : WireBoxStyle) -> Bool {
+  self.hit_slop_top > 0.0 ||
+  self.hit_slop_left > 0.0 ||
+  self.hit_slop_bottom > 0.0 ||
+  self.hit_slop_right > 0.0 ||
+  self.pressed_opacity != 1.0 ||
+  self.test_id.length() > 0
 }
 
 ///|

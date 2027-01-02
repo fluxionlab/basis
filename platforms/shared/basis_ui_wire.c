@@ -357,7 +357,7 @@ int32_t basis_ui_wire_next_op(
       }
       int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
       int32_t kind_code = basis_ui_wire_read_i32_le(rec + 12);
-      if (view_id <= 0 || kind_code < 1 || kind_code > 14) {
+      if (view_id <= 0 || kind_code < 1 || kind_code > 15) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       out_op->opcode = BASIS_UI_OP_CREATE_VIEW;
@@ -486,9 +486,67 @@ int32_t basis_ui_wire_next_op(
       if ((box_flags & ~BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK) != 0) {
         return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
       }
-      int32_t str_rc = validate_utf16le_slice(cur->bytes, cur->offset + 56U, units, rec_end);
-      if (str_rc != BASIS_UI_WIRE_OK) {
-        return str_rc;
+      int has_ext = (box_flags & BASIS_UI_BOX_STYLE_FLAG_HAS_EXT) != 0;
+      double hit_slop_top = 0.0;
+      double hit_slop_left = 0.0;
+      double hit_slop_bottom = 0.0;
+      double hit_slop_right = 0.0;
+      double pressed_opacity = 1.0;
+      const uint8_t *test_id_bytes = NULL;
+      int32_t test_id_units = 0;
+      if (!has_ext) {
+        int32_t str_rc = validate_utf16le_slice(cur->bytes, cur->offset + 56U, units, rec_end);
+        if (str_rc != BASIS_UI_WIRE_OK) {
+          return str_rc;
+        }
+      } else {
+        if (units < 0) {
+          return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+        }
+        size_t avail = rec_end - (cur->offset + 56U);
+        if ((size_t)units > avail / 2U) {
+          return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        uint32_t label_aligned = 0U;
+        if (!align8_u32((uint32_t)units * 2U, &label_aligned)) {
+          return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+        }
+        if ((size_t)label_aligned > avail) {
+          return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        size_t ext_start = cur->offset + 56U + (size_t)label_aligned;
+        int32_t str_rc = validate_utf16le_slice(cur->bytes, cur->offset + 56U, units, ext_start);
+        if (str_rc != BASIS_UI_WIRE_OK) {
+          return str_rc;
+        }
+        if (rec_end - ext_start < 48U) {
+          return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        const uint8_t *ext = cur->bytes + ext_start;
+        hit_slop_top = basis_ui_wire_read_f64_le(ext + 0);
+        hit_slop_left = basis_ui_wire_read_f64_le(ext + 8);
+        hit_slop_bottom = basis_ui_wire_read_f64_le(ext + 16);
+        hit_slop_right = basis_ui_wire_read_f64_le(ext + 24);
+        pressed_opacity = basis_ui_wire_read_f64_le(ext + 32);
+        test_id_units = basis_ui_wire_read_i32_le(ext + 40);
+        int32_t ext_reserved = basis_ui_wire_read_i32_le(ext + 44);
+        if (ext_reserved != 0) {
+          return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+        }
+        int32_t tid_rc = validate_utf16le_slice(
+            cur->bytes, ext_start + 48U, test_id_units, rec_end);
+        if (tid_rc != BASIS_UI_WIRE_OK) {
+          return tid_rc;
+        }
+        if (!is_finite_double(hit_slop_top) || hit_slop_top < 0.0 ||
+            !is_finite_double(hit_slop_left) || hit_slop_left < 0.0 ||
+            !is_finite_double(hit_slop_bottom) || hit_slop_bottom < 0.0 ||
+            !is_finite_double(hit_slop_right) || hit_slop_right < 0.0 ||
+            !is_finite_double(pressed_opacity) ||
+            pressed_opacity < 0.0 || pressed_opacity > 1.0) {
+          return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+        }
+        test_id_bytes = (test_id_units > 0) ? (ext + 48U) : NULL;
       }
       if (!is_finite_double(border_width) || border_width < 0.0 ||
           !is_finite_double(corner_radius) || corner_radius < 0.0 ||
@@ -504,6 +562,13 @@ int32_t basis_ui_wire_next_op(
       out_op->border_width = normalize_zero(border_width);
       out_op->corner_radius = normalize_zero(corner_radius);
       out_op->opacity = normalize_zero(opacity);
+      out_op->hit_slop_top = normalize_zero(hit_slop_top);
+      out_op->hit_slop_left = normalize_zero(hit_slop_left);
+      out_op->hit_slop_bottom = normalize_zero(hit_slop_bottom);
+      out_op->hit_slop_right = normalize_zero(hit_slop_right);
+      out_op->pressed_opacity = normalize_zero(pressed_opacity);
+      out_op->test_id_utf16le_bytes = test_id_bytes;
+      out_op->test_id_utf16_units = test_id_units;
       out_op->utf16le_bytes = rec + 56U;
       out_op->utf16_units = units;
       break;
@@ -1649,6 +1714,8 @@ const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind) {
       return "CanvasView";
     case BASIS_UI_VIEW_MODAL_DIALOG:
       return "ModalDialog";
+    case BASIS_UI_VIEW_PRESSABLE:
+      return "Pressable";
   }
   return "Unknown";
 }

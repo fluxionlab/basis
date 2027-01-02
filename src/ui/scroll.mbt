@@ -346,6 +346,17 @@ pub fn ScrollViewBuilder::children(
 }
 
 ///|
+pub fn ScrollViewBuilder::test_id(
+  self : ScrollViewBuilder,
+  id : String,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `scroll_view` cascade with `Unit` (zero `ignore(...)` warnings).
 pub fn ScrollViewBuilder::mount(self : ScrollViewBuilder) -> Unit {
   ignore(self)

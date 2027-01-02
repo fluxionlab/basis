@@ -837,6 +837,14 @@ pub fn TextFieldBuilder::on_pointer(
 }
 
 ///|
+pub fn TextFieldBuilder::test_id(self : TextFieldBuilder, id : String) -> Unit {
+  match self.record {
+    Some(rec) => set_box_test_id(self.core, rec, id)
+    None => ()
+  }
+}
+
+///|
 /// Terminates a `text_field` / `multiline_text_field` cascade with `Unit` (zero `ignore(...)`).
 pub fn TextFieldBuilder::mount(self : TextFieldBuilder) -> Unit {
   ignore(self)

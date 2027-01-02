@@ -80,6 +80,7 @@ static void free_view(basis_ui_view_t *v) {
   }
   free(v->children);
   free(v->a11y_label);
+  free(v->test_id);
   free(v->text);
   free(v->image_source);
   free(v->image_decoded_rgba8);
@@ -1377,6 +1378,7 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           v->kind = op.view_kind;
           v->parent_id = -1;
           v->opacity = 1.0;
+          v->pressed_opacity = 1.0;
           v->a11y_role = BASIS_UI_A11Y_NONE;
           v->pointer_events = 0;
           v->text_input_marked_start = -1;
@@ -1485,8 +1487,21 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
               (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0 ? 1 : 0;
           v->clips_to_bounds =
               (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0 ? 1 : 0;
+          v->blocks_pointer_events =
+              (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS) != 0 ? 1 : 0;
+          v->disabled =
+              (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_DISABLED) != 0 ? 1 : 0;
+          v->hidden =
+              (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_HIDDEN) != 0 ? 1 : 0;
+          v->hit_slop_top = op.hit_slop_top;
+          v->hit_slop_left = op.hit_slop_left;
+          v->hit_slop_bottom = op.hit_slop_bottom;
+          v->hit_slop_right = op.hit_slop_right;
+          v->pressed_opacity = op.pressed_opacity;
           (void)copy_utf16le_slice(
               op.utf16le_bytes, op.utf16_units, &v->a11y_label, &v->a11y_label_len);
+          (void)copy_utf16le_slice(
+              op.test_id_utf16le_bytes, op.test_id_utf16_units, &v->test_id, &v->test_id_len);
         }
         break;
       }
@@ -1848,6 +1863,25 @@ const basis_ui_view_t *basis_ui_host_find_by_a11y_label(
   for (size_t i = 0; i < host->view_count; i++) {
     const basis_ui_view_t *v = host->views[i];
     if (utf16_equals_ascii(v->a11y_label, v->a11y_label_len, ascii_or_utf8_label)) {
+      if (best == NULL || v->view_id < best->view_id) {
+        best = v;
+      }
+    }
+  }
+  return best;
+}
+
+const basis_ui_view_t *basis_ui_host_find_by_test_id(
+    const basis_ui_host_t *host,
+    const char *ascii_or_utf8_test_id) {
+  if (host == NULL || ascii_or_utf8_test_id == NULL || ascii_or_utf8_test_id[0] == '\0') {
+    return NULL;
+  }
+  const basis_ui_view_t *best = NULL;
+  for (size_t i = 0; i < host->view_count; i++) {
+    const basis_ui_view_t *v = host->views[i];
+    if (v->test_id_len > 0 &&
+        utf16_equals_ascii(v->test_id, v->test_id_len, ascii_or_utf8_test_id)) {
       if (best == NULL || v->view_id < best->view_id) {
         best = v;
       }

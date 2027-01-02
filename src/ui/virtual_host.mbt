@@ -612,6 +612,30 @@ pub fn VirtualMobileHost::find_by_a11y_label(
 }
 
 ///|
+/// Finds the first live view (by ascending `view_id`) whose non-empty `test_id`
+/// equals `test_id`. Empty queries always return `None`.
+pub fn VirtualMobileHost::find_by_test_id(
+  self : VirtualMobileHost,
+  test_id : String,
+) -> VirtualView? {
+  if test_id.length() == 0 {
+    return None
+  }
+  let ids : Array[Int32] = []
+  for id, _ in self.views {
+    ids.push(id)
+  }
+  ids.sort()
+  for id in ids {
+    match self.views.get(id) {
+      Some(v) if v.box_style.test_id() == test_id => return Some(v)
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
 fn VirtualMobileHost::next_seq(self : VirtualMobileHost) -> Int32 {
   let s = self.next_event_seq
   self.next_event_seq = s + 1

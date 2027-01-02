@@ -27,6 +27,15 @@ priv struct BoxVisualState {
   mut a11y_label : String
   mut pointer_events : Bool
   mut clips_to_bounds : Bool
+  mut blocks_pointer_events : Bool
+  mut disabled : Bool
+  hidden : Bool
+  mut hit_slop_top : Double
+  mut hit_slop_left : Double
+  mut hit_slop_bottom : Double
+  mut hit_slop_right : Double
+  mut pressed_opacity : Double
+  mut test_id : String
 }
 
 ///|
@@ -41,6 +50,15 @@ fn BoxVisualState::default(role : @ui_wire.A11yRole) -> BoxVisualState {
     a11y_label: "",
     pointer_events: false,
     clips_to_bounds: false,
+    blocks_pointer_events: false,
+    disabled: false,
+    hidden: false,
+    hit_slop_top: 0.0,
+    hit_slop_left: 0.0,
+    hit_slop_bottom: 0.0,
+    hit_slop_right: 0.0,
+    pressed_opacity: 1.0,
+    test_id: "",
   }
 }
 
@@ -56,6 +74,15 @@ fn BoxVisualState::to_wire(self : BoxVisualState) -> @ui_wire.WireBoxStyle {
     a11y_label=self.a11y_label,
     pointer_events=self.pointer_events,
     clips_to_bounds=self.clips_to_bounds,
+    blocks_pointer_events=self.blocks_pointer_events,
+    disabled=self.disabled,
+    hidden=self.hidden,
+    hit_slop_top=self.hit_slop_top,
+    hit_slop_left=self.hit_slop_left,
+    hit_slop_bottom=self.hit_slop_bottom,
+    hit_slop_right=self.hit_slop_right,
+    pressed_opacity=self.pressed_opacity,
+    test_id=self.test_id,
   )
 }
 
@@ -261,10 +288,13 @@ priv struct ViewRecord {
   mut border_effect : @delta.EffectHandle?
   mut opacity_effect : @delta.EffectHandle?
   mut a11y_effect : @delta.EffectHandle?
+  mut disabled_effect : @delta.EffectHandle?
   mut text_color_effect : @delta.EffectHandle?
   mut font_weight_effect : @delta.EffectHandle?
   mut image_tint_effect : @delta.EffectHandle?
   mut press_slot : @delta.ScopedAction?
+  mut press_state_slot : @delta.ScopedCallback[Bool, Unit]?
+  mut is_pressed : Bool
   mut pointer_slot : @delta.ScopedCallback[PointerEvent, Unit]?
   mut image_loaded_slot : @delta.ScopedCallback[(Double, Double), Unit]?
   mut image_failed_slot : @delta.ScopedAction?
@@ -411,6 +441,7 @@ priv struct UiCore {
   views : Map[Int32, ViewRecord]
   root_slots : Array[ChildSlot]
   press_handlers : Map[Int32, @delta.ScopedAction]
+  press_state_handlers : Map[Int32, @delta.ScopedCallback[Bool, Unit]]
   pointer_handlers : Map[Int32, @delta.ScopedCallback[PointerEvent, Unit]]
   image_loaded_handlers : Map[
     Int32,
@@ -830,6 +861,7 @@ fn UiCore::register_view_cleanup(
     record.border_effect = None
     record.opacity_effect = None
     record.a11y_effect = None
+    record.disabled_effect = None
     record.text_color_effect = None
     record.font_weight_effect = None
     record.image_tint_effect = None
@@ -844,6 +876,12 @@ fn UiCore::register_view_cleanup(
       None => ()
     }
     record.press_slot = None
+    match record.press_state_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.press_state_slot = None
+    record.is_pressed = false
     match record.pointer_slot {
       Some(s) => s.clear()
       None => ()
@@ -902,6 +940,7 @@ fn UiCore::register_view_cleanup(
       None => ()
     }
     self.press_handlers.remove(vid)
+    self.press_state_handlers.remove(vid)
     self.pointer_handlers.remove(vid)
     self.image_loaded_handlers.remove(vid)
     self.image_failed_handlers.remove(vid)
@@ -1365,31 +1404,104 @@ fn UiCore::dispatch_single_event(
   self.last_event_seq = event.event_seq
   match event.kind {
     Press =>
-      match self.press_handlers.get(event.view_id) {
-        Some(slot) => slot.run()
-        None => false
+      match self.views.get(event.view_id) {
+        Some(v) if v.visual.disabled => false
+        _ =>
+          match self.press_handlers.get(event.view_id) {
+            Some(slot) => slot.run()
+            None => false
+          }
       }
-    PointerDown(pt) =>
+    PointerDown(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if !v.is_pressed =>
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) => {
+              v.is_pressed = true
+              if slot.call(true) is Some(_) {
+                handled = true
+              }
+            }
+            None => ()
+          }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
-    PointerUp(pt) =>
+      handled
+    }
+    PointerUp(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if v.is_pressed => {
+          v.is_pressed = false
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) =>
+              if slot.call(false) is Some(_) {
+                handled = true
+              }
+            None => ()
+          }
+        }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
-    PointerCancel(pt) =>
+      handled
+    }
+    PointerCancel(pt) => {
+      let view_opt = self.views.get(event.view_id)
+      match view_opt {
+        Some(v) if v.visual.disabled => return false
+        _ => ()
+      }
+      let mut handled = false
+      match view_opt {
+        Some(v) if v.is_pressed => {
+          v.is_pressed = false
+          match self.press_state_handlers.get(event.view_id) {
+            Some(slot) =>
+              if slot.call(false) is Some(_) {
+                handled = true
+              }
+            None => ()
+          }
+        }
+        _ => ()
+      }
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          slot.call(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
-          is Some(_)
-        None => false
+          if slot.call(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
+            is Some(_) {
+            handled = true
+          }
+        None => ()
       }
+      handled
+    }
     ImageLoaded(request_id~, size~) =>
       match self.views.get(event.view_id) {
         Some(v) if v.kind == @ui_wire.ViewKind::Image &&
@@ -1553,7 +1665,7 @@ fn UiCore::reorder_children_internal(
     None => return false
   }
   match parent.kind {
-    Column | Row | Stack | Box => ()
+    Column | Row | Stack | Box | Pressable => ()
     ScrollView => if self.virtual_lists.contains(parent_id) { return false }
     Text
     | Button
@@ -1712,6 +1824,7 @@ pub fn UiApp::mount(
     views: {},
     root_slots: [],
     press_handlers: {},
+    press_state_handlers: {},
     pointer_handlers: {},
     image_loaded_handlers: {},
     image_failed_handlers: {},
@@ -2933,6 +3046,13 @@ pub fn UiApp::reconnect(
       None => ()
     }
     // D-03 / B-01: reset native_version = 0 and clear old pending_write while preserving live_state.
+    if v.is_pressed {
+      v.is_pressed = false
+      match c.press_state_handlers.get(v.id) {
+        Some(slot) => ignore(slot.call(false))
+        None => ()
+      }
+    }
     match v.text_input {
       Some(ti) => {
         ti.native_version = 0
@@ -3097,6 +3217,11 @@ pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
       count = count + 1
     }
   }
+  for _, s in self.core.press_state_handlers {
+    if s.is_alive() {
+      count = count + 1
+    }
+  }
   for _, s in self.core.pointer_handlers {
     if s.is_alive() {
       count = count + 1
@@ -3186,6 +3311,7 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.active_callback_slot_count() == 0 &&
   self.core.virtual_lists.is_empty() &&
   self.core.press_handlers.is_empty() &&
+  self.core.press_state_handlers.is_empty() &&
   self.core.pointer_handlers.is_empty() &&
   self.core.image_loaded_handlers.is_empty() &&
   self.core.image_failed_handlers.is_empty() &&

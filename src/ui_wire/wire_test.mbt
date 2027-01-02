@@ -548,7 +548,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
     expect_decode_frame_err(Bytes::from_array(cv_bad_id))
     is Some(@ui_wire.WireError::InvalidPayload(_)),
   )
-  for bad_kind in [-1, 0, 15, 99] {
+  for bad_kind in [-1, 0, 16, 99] {
     let a = single_op_bytes(
       @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Column),
     )
@@ -724,9 +724,9 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
       is Some(@ui_wire.WireError::InvalidPayload(_)),
     )
   }
-  // non-zero reserved at offset+52 (frame offset 84)
+  // non-zero reserved flag bit at offset+52 (frame offset 84, bit 6 outside VALID_MASK=63)
   let bs_res = bs_base.copy()
-  write_i32_le_arr(bs_res, 84, 7)
+  write_i32_le_arr(bs_res, 84, 64)
   assert_true(
     expect_decode_frame_err(Bytes::from_array(bs_res))
     is Some(@ui_wire.WireError::NonZeroReserved(84)),
@@ -1912,7 +1912,7 @@ test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputPr
     @ui_wire.ViewKind::from_code(10),
     Some(@ui_wire.ViewKind::MultilineTextField),
   )
-  for bad_vk in [-1, 0, 15, 99] {
+  for bad_vk in [-1, 0, 16, 99] {
     assert_true(@ui_wire.ViewKind::from_code(bad_vk) is None)
     let cv = single_op_bytes(
       @ui_wire.DownlinkOp::CreateView(
@@ -2590,7 +2590,11 @@ test "Q-03 downlink/uplink wire roundtrip (nav, sheet, canvas, a11y, haptic, env
     @ui_wire.ViewKind::from_code(14),
     Some(@ui_wire.ViewKind::ModalDialog),
   )
-  assert_eq(@ui_wire.ViewKind::from_code(15), None)
+  assert_eq(
+    @ui_wire.ViewKind::from_code(15),
+    Some(@ui_wire.ViewKind::Pressable),
+  )
+  assert_eq(@ui_wire.ViewKind::from_code(16), None)
   assert_eq(@ui_wire.A11yRole::from_code(8), Some(@ui_wire.A11yRole::Canvas))
   assert_eq(
     @ui_wire.A11yRole::from_code(9),
@@ -3292,8 +3296,8 @@ test "SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and 
     _ => fail("expected SetBoxStyle")
   }
 
-  // Any unknown flag bit outside BOX_STYLE_FLAGS_VALID_MASK (3) MUST be rejected.
-  for bad_flags in [4, 7, 8, -1, 0x40000000] {
+  // Any unknown flag bit outside BOX_STYLE_FLAGS_VALID_MASK (63) MUST be rejected.
+  for bad_flags in [64, 127, 128, -1, 0x40000000] {
     let mutated = ptr_bytes.copy()
     write_i32_le_arr(mutated, 84, bad_flags)
     assert_true(
@@ -3301,6 +3305,198 @@ test "SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and 
       is Some(@ui_wire.WireError::NonZeroReserved(84)),
     )
   }
+}
+
+///|
+test "SetBoxStyle 6-bit flags & HAS_EXT optional extension roundtrip and negative validation" {
+  // 1. ViewKind::Pressable wire code = 15 roundtrips cleanly.
+  let create_pressable = single_op_bytes(
+    @ui_wire.DownlinkOp::CreateView(
+      view_id=9,
+      kind=@ui_wire.ViewKind::Pressable,
+    ),
+  )
+  let dec_create = @ui_wire.decode_frame(Bytes::from_array(create_pressable))
+  assert_eq(dec_create.ops.length(), 1)
+  match dec_create.ops[0] {
+    CreateView(view_id=9, kind=@ui_wire.ViewKind::Pressable) => ()
+    _ => fail("expected CreateView(Pressable)")
+  }
+
+  // 2. Non-ext flags (blocks_pointer_events, disabled, hidden) keep exact base record length (HAS_EXT=0).
+  let base_style = @ui_wire.WireBoxStyle::try_new(
+    a11y_role=@ui_wire.A11yRole::Button,
+    a11y_label="Action",
+    blocks_pointer_events=true,
+    disabled=true,
+    hidden=true,
+  ).unwrap()
+  assert_false(base_style.has_ext())
+  let base_bytes = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(view_id=10, style=base_style),
+  )
+  // Header 32 + base 56 + "Action" (6 units = 12B -> aligned 16B) = 104B
+  assert_eq(base_bytes.length(), 104)
+  assert_eq(
+    base_bytes[84],
+    (@ui_wire.BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS |
+    @ui_wire.BOX_STYLE_FLAG_DISABLED |
+    @ui_wire.BOX_STYLE_FLAG_HIDDEN).to_byte(),
+  )
+  let dec_base = @ui_wire.decode_frame(Bytes::from_array(base_bytes))
+  match dec_base.ops[0] {
+    SetBoxStyle(view_id=10, style~) => {
+      assert_eq(style, base_style)
+      assert_false(style.pointer_events())
+      assert_true(style.blocks_pointer_events())
+      assert_true(style.disabled())
+      assert_true(style.hidden())
+      assert_eq(style.hit_slop_top(), 0.0)
+      assert_eq(style.pressed_opacity(), 1.0)
+      assert_eq(style.test_id(), "")
+    }
+    _ => fail("expected SetBoxStyle")
+  }
+
+  // 3. HAS_EXT=1 with hit_slop, pressed_opacity, and non-ASCII/surrogate test_id roundtrips cleanly.
+  let ext_style = @ui_wire.WireBoxStyle::try_new(
+    bg_rgba=0x112233ffU,
+    border_rgba=0x445566ffU,
+    border_width=1.5,
+    corner_radius=12.0,
+    opacity=0.95,
+    a11y_role=@ui_wire.A11yRole::Button,
+    a11y_label="Tap Me",
+    pointer_events=true,
+    clips_to_bounds=true,
+    blocks_pointer_events=true,
+    disabled=false,
+    hidden=false,
+    hit_slop_top=8.0,
+    hit_slop_left=10.5,
+    hit_slop_bottom=12.0,
+    hit_slop_right=14.25,
+    pressed_opacity=0.65,
+    test_id="btn.pay.🚀",
+  ).unwrap()
+  assert_true(ext_style.has_ext())
+  let ext_bytes = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(view_id=11, style=ext_style),
+  )
+  // Header 32 + base 56 + label "Tap Me" (6 units=12B -> 16B) + ext 48 + test_id (10 units=20B -> 24B) = 176B
+  assert_eq(ext_bytes.length(), 176)
+  let dec_ext = @ui_wire.decode_frame(Bytes::from_array(ext_bytes))
+  match dec_ext.ops[0] {
+    SetBoxStyle(view_id=11, style~) => {
+      assert_eq(style, ext_style)
+      assert_eq(style.a11y_label(), "Tap Me")
+      assert_eq(style.test_id(), "btn.pay.🚀")
+      assert_eq(style.hit_slop_top(), 8.0)
+      assert_eq(style.hit_slop_left(), 10.5)
+      assert_eq(style.hit_slop_bottom(), 12.0)
+      assert_eq(style.hit_slop_right(), 14.25)
+      assert_eq(style.pressed_opacity(), 0.65)
+    }
+    _ => fail("expected SetBoxStyle")
+  }
+
+  // 4. Negative checks on try_new
+  assert_true(@ui_wire.WireBoxStyle::try_new(hit_slop_top=-1.0) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(hit_slop_left=0.0 / 0.0) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(hit_slop_bottom=-0.5) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(hit_slop_right=1.0 / 0.0) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(pressed_opacity=-0.01) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(pressed_opacity=1.01) is None)
+  assert_true(@ui_wire.WireBoxStyle::try_new(pressed_opacity=0.0 / 0.0) is None)
+
+  // 5. Negative checks on wire decode (ext_start = 32 + 56 + 16 = 104)
+  // 5a. ext_reserved != 0 (offset 104 + 44 = 148)
+  let bad_res = ext_bytes.copy()
+  write_i32_le_arr(bad_res, 148, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_res))
+    is Some(@ui_wire.WireError::NonZeroReserved(148)),
+  )
+
+  // 5b. negative hit_slop_top & NaN hit_slop_right & out-of-range pressed_opacity
+  fn write_f64_le_arr(arr : Array[Byte], offset : Int32, v : Double) -> Unit {
+    let bits = v.reinterpret_as_uint64()
+    write_i32_le_arr(arr, offset, (bits & 0xffffffffUL).to_uint().reinterpret_as_int())
+    write_i32_le_arr(arr, offset + 4, ((bits >> 32) & 0xffffffffUL).to_uint().reinterpret_as_int())
+  }
+  let bad_hs_neg = ext_bytes.copy()
+  write_f64_le_arr(bad_hs_neg, 104, -2.0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_hs_neg))
+    is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let bad_hs_nan = ext_bytes.copy()
+  write_f64_le_arr(bad_hs_nan, 128, 0.0 / 0.0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_hs_nan))
+    is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let bad_po_hi = ext_bytes.copy()
+  write_f64_le_arr(bad_po_hi, 136, 1.5)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_po_hi))
+    is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let bad_po_nan = ext_bytes.copy()
+  write_f64_le_arr(bad_po_nan, 136, 0.0 / 0.0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_po_nan))
+    is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // 5c. Truncated extension segment (HAS_EXT set on base-only 104B packet)
+  let trunc_ext = base_bytes.copy()
+  write_i32_le_arr(trunc_ext, 84, @ui_wire.BOX_STYLE_FLAG_HAS_EXT)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(trunc_ext))
+    is Some(@ui_wire.WireError::RecordTruncated(104)),
+  )
+
+  // 5d. Non-zero tail padding in test_id (offset 175)
+  let bad_pad = ext_bytes.copy()
+  bad_pad[175] = b'\x01'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_pad))
+    is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+
+  // 5e. Lone UTF-16 surrogate in test_id (offset 152 = ext_start + 48)
+  let bad_utf16 = ext_bytes.copy()
+  bad_utf16[152] = b'\x00'
+  bad_utf16[153] = b'\xd8' // lone high surrogate followed by ASCII 't'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_utf16))
+    is Some(@ui_wire.WireError::InvalidUtf16(_)),
+  )
+
+  // 5f. HAS_EXT=1 with odd-unit a11y_label ("A" = 2B + 6B zero pad) and empty test_id ("")
+  let empty_tid_style = @ui_wire.WireBoxStyle::try_new(
+    a11y_label="A",
+    pressed_opacity=0.5,
+  ).unwrap()
+  assert_true(empty_tid_style.has_ext())
+  let empty_tid_bytes = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(view_id=12, style=empty_tid_style),
+  )
+  // Header 32 + base 56 + "A"(2B -> 8B) + ext 48 + ""(0B) = 144B
+  assert_eq(empty_tid_bytes.length(), 144)
+  let dec_empty_tid = @ui_wire.decode_frame(Bytes::from_array(empty_tid_bytes))
+  match dec_empty_tid.ops[0] {
+    SetBoxStyle(view_id=12, style~) => assert_eq(style, empty_tid_style)
+    _ => fail("expected SetBoxStyle")
+  }
+  // Non-zero pad byte between a11y_label and ext_start (offset 32+56+2..95) MUST be rejected.
+  let bad_mid_pad = empty_tid_bytes.copy()
+  bad_mid_pad[95] = b'\x01'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_mid_pad))
+    is Some(@ui_wire.WireError::NonZeroReserved(95)),
+  )
 }
 
 ///|

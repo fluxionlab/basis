@@ -6,9 +6,17 @@ import {
 }
 
 // Values
-pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 3
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 63
+
+pub const BOX_STYLE_FLAG_BLOCKS_POINTER_EVENTS : Int32 = 4
 
 pub const BOX_STYLE_FLAG_CLIPS_TO_BOUNDS : Int32 = 2
+
+pub const BOX_STYLE_FLAG_DISABLED : Int32 = 8
+
+pub const BOX_STYLE_FLAG_HAS_EXT : Int32 = 32
+
+pub const BOX_STYLE_FLAG_HIDDEN : Int32 = 16
 
 pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
 
@@ -304,6 +312,7 @@ pub(all) enum ViewKind {
   BottomSheet
   CanvasView
   ModalDialog
+  Pressable
 }
 pub fn ViewKind::from_code(Int32) -> Self?
 pub fn ViewKind::to_code(Self) -> Int32
@@ -315,14 +324,24 @@ pub struct WireBoxStyle {
 pub fn WireBoxStyle::a11y_label(Self) -> String
 pub fn WireBoxStyle::a11y_role(Self) -> A11yRole
 pub fn WireBoxStyle::bg_rgba(Self) -> UInt32
+pub fn WireBoxStyle::blocks_pointer_events(Self) -> Bool
 pub fn WireBoxStyle::border_rgba(Self) -> UInt32
 pub fn WireBoxStyle::border_width(Self) -> Double
 pub fn WireBoxStyle::clips_to_bounds(Self) -> Bool
 pub fn WireBoxStyle::corner_radius(Self) -> Double
-pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool) -> Self
+pub fn WireBoxStyle::disabled(Self) -> Bool
+pub fn WireBoxStyle::has_ext(Self) -> Bool
+pub fn WireBoxStyle::hidden(Self) -> Bool
+pub fn WireBoxStyle::hit_slop_bottom(Self) -> Double
+pub fn WireBoxStyle::hit_slop_left(Self) -> Double
+pub fn WireBoxStyle::hit_slop_right(Self) -> Double
+pub fn WireBoxStyle::hit_slop_top(Self) -> Double
+pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool, blocks_pointer_events? : Bool, disabled? : Bool, hidden? : Bool, hit_slop_top? : Double, hit_slop_left? : Double, hit_slop_bottom? : Double, hit_slop_right? : Double, pressed_opacity? : Double, test_id? : String) -> Self
 pub fn WireBoxStyle::opacity(Self) -> Double
 pub fn WireBoxStyle::pointer_events(Self) -> Bool
-pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool) -> Self?
+pub fn WireBoxStyle::pressed_opacity(Self) -> Double
+pub fn WireBoxStyle::test_id(Self) -> String
+pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool, blocks_pointer_events? : Bool, disabled? : Bool, hidden? : Bool, hit_slop_top? : Double, hit_slop_left? : Double, hit_slop_bottom? : Double, hit_slop_right? : Double, pressed_opacity? : Double, test_id? : String) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub struct WireCanvasA11yNode {

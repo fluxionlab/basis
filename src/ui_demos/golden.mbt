@@ -94,6 +94,7 @@ fn view_kind_name(kind : @ui_wire.ViewKind) -> String {
     BottomSheet => "BottomSheet"
     CanvasView => "CanvasView"
     ModalDialog => "ModalDialog"
+    Pressable => "Pressable"
   }
 }
 
